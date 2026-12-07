@@ -34,4 +34,25 @@ describe('miniature PNG color processing', () => {
       197, 195, 204, 180, 255, 255, 255, 255,
     ]);
   });
+
+  it('recolors shaded skin while preserving light and shadow contrast and alpha', () => {
+    const input = new Uint8ClampedArray([255, 180, 110, 255, 150, 85, 48, 128, 25, 20, 18, 255]);
+    const result = recolorMiniaturePixels(input, { skin: '#ffb46f' }, { skin: '#3388aa' }, { skin: 'shaded-skin' });
+    expect([...result.slice(0, 4)]).toEqual([74, 197, 246, 255]);
+    expect(result[4]).toBeLessThan(51);
+    expect(result[5]).toBeLessThan(136);
+    expect(result[6]).toBeLessThan(170);
+    expect(result[7]).toBe(128);
+    expect([...result.slice(8)]).toEqual([25, 20, 18, 255]);
+  });
+
+  it('recolors shaded amber irises while leaving highlights and alpha intact', () => {
+    const input = new Uint8ClampedArray([218, 149, 52, 255, 170, 102, 37, 180, 255, 255, 255, 255]);
+    const result = recolorMiniaturePixels(input, { iris: '#d99534' }, { iris: '#4b9bd3' }, { iris: 'shaded-iris' });
+    expect([...result.slice(0, 3)]).not.toEqual([218, 149, 52]);
+    expect([...result.slice(4, 7)]).not.toEqual([170, 102, 37]);
+    expect(result[3]).toBe(255);
+    expect(result[7]).toBe(180);
+    expect([...result.slice(8)]).toEqual([255, 255, 255, 255]);
+  });
 });

@@ -2,7 +2,7 @@
 export const CHARACTER_MINIATURE_FORMAT_VERSION = 1 as const;
 
 export const MINIATURE_COMPONENT_TYPES = [
-  'body', 'skin-tone', 'face', 'eyes', 'hair', 'beard', 'species-trait',
+  'body', 'skin-tone', 'face', 'eyes', 'eyebrows', 'nose', 'mouth', 'hair', 'beard', 'species-trait',
   'clothing', 'armor', 'weapon', 'shield', 'accessory',
 ] as const;
 

@@ -9,12 +9,13 @@ export class MiniatureImageProcessorService {
     imagePath: string,
     sourceSlots: Readonly<Record<string, string>>,
     colors: Readonly<Record<string, string>>,
+    colorSlotModes: Readonly<Record<string, 'exact' | 'shaded-skin' | 'shaded-iris'>> = {},
   ): Promise<string> {
     if (!Object.keys(colors).length) return Promise.resolve(imagePath);
-    const key = JSON.stringify([imagePath, stableColors(sourceSlots), stableColors(colors)]);
+    const key = JSON.stringify([imagePath, stableColors(sourceSlots), stableColors(colors), colorSlotModes]);
     const cached = this.colorizedSources.get(key);
     if (cached) return cached;
-    const processing = this.createColorizedSource(imagePath, sourceSlots, colors);
+    const processing = this.createColorizedSource(imagePath, sourceSlots, colors, colorSlotModes);
     this.colorizedSources.set(key, processing);
     if (this.colorizedSources.size > 256) this.colorizedSources.delete(this.colorizedSources.keys().next().value!);
     void processing.catch(() => { if (this.colorizedSources.get(key) === processing) this.colorizedSources.delete(key); });
@@ -25,6 +26,7 @@ export class MiniatureImageProcessorService {
     imagePath: string,
     sourceSlots: Readonly<Record<string, string>>,
     colors: Readonly<Record<string, string>>,
+    colorSlotModes: Readonly<Record<string, 'exact' | 'shaded-skin' | 'shaded-iris'>>,
   ): Promise<string> {
     const image = await loadImage(imagePath);
     const canvas = document.createElement('canvas');
@@ -34,7 +36,7 @@ export class MiniatureImageProcessorService {
     if (!context) throw new Error('Não foi possível processar a imagem da miniatura.');
     context.drawImage(image, 0, 0);
     const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
-    const pixels = recolorMiniaturePixels(imageData.data, sourceSlots, colors);
+    const pixels = recolorMiniaturePixels(imageData.data, sourceSlots, colors, colorSlotModes);
     imageData.data.set(pixels);
     context.putImageData(imageData, 0, 0);
     return canvas.toDataURL('image/png');

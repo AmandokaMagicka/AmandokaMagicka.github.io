@@ -13,6 +13,8 @@ import { CatalogDataService } from '../../core/services/catalog-data.service';
 import { MiniatureCatalogService } from '../../core/characters/miniature-catalog.service';
 import { MiniatureAppearanceEditorComponent } from './miniature-appearance-editor';
 import { MiniatureCompositionComponent } from '../../shared/components/miniature-composition/miniature-composition';
+import { composeCharacterMiniature } from '../../../engine/characters/miniature-composition';
+import { MiniatureImageProcessorService } from '../../core/characters/miniature-image-processor.service';
 
 @Component({
   selector: 'app-character-library-page', standalone: true, imports: [DatePipe, RouterLink, MiniatureAppearanceEditorComponent, MiniatureCompositionComponent],
@@ -36,8 +38,10 @@ import { MiniatureCompositionComponent } from '../../shared/components/miniature
             <p class="character-summary">{{ referenceName(character.species) }} · {{ classSummary(character) }}</p>
             <p class="character-background">{{ referenceName(character.background) }}</p>
             <div class="character-actions">
-              @if (character.status === 'draft') { <button type="button" class="text-action" (click)="resume(character)">Continuar rascunho</button> }
+              <button type="button" class="text-action" (click)="resume(character)">{{ character.status === 'draft' ? 'Continuar rascunho' : 'Editar personagem' }}</button>
               <button type="button" class="secondary-action appearance-action" (click)="openAppearance(character)" [disabled]="busy">Personalizar miniatura</button>
+              <button type="button" class="secondary-action" (click)="exportMiniature(character,false)" [disabled]="busy || !miniatureCatalog">PNG sem moldura</button>
+              <button type="button" class="secondary-action" (click)="exportMiniature(character,true)" [disabled]="busy || !miniatureCatalog">PNG com moldura</button>
               <button type="button" class="secondary-action" (click)="exportCharacter(character)" [disabled]="busy">Exportar JSON</button>
             </div>
             <details class="character-details"><summary>Ver ficha</summary>
@@ -79,6 +83,7 @@ export class CharacterLibraryPage implements OnInit {
   private readonly catalogData = inject(CatalogDataService);
   private readonly miniatureCatalogs = inject(MiniatureCatalogService);
   private readonly router = inject(Router);
+  private readonly imageProcessor = inject(MiniatureImageProcessorService);
   private readonly changeDetector = inject(ChangeDetectorRef);
   readonly abilityNames: readonly AbilityName[] = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'];
   readonly abilityLabels: Record<AbilityName, string> = {
@@ -218,6 +223,34 @@ export class CharacterLibraryPage implements OnInit {
     finally { this.busy = false; this.changeDetector.detectChanges(); }
   }
 
+  async exportMiniature(character: CharacterRecord, withFrame: boolean): Promise<void> {
+    if (!this.miniatureCatalog || this.busy) return;
+    this.busy = true; this.error = ''; this.message = '';
+    try {
+      const composition = composeCharacterMiniature(this.miniatureAppearanceFor(character), this.miniatureCatalog,
+        character.species?.id ?? '__unknown_species__', this.miniatureBodyTypeFor(character));
+      if (!composition.layers.length) throw new Error('A miniatura não possui camadas de arte disponíveis para exportação.');
+      const canvas = document.createElement('canvas');
+      canvas.width = composition.width; canvas.height = composition.height;
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Não foi possível preparar a imagem PNG.');
+      for (const layer of composition.layers) {
+        const source = await this.imageProcessor.colorize(layer.source, layer.sourceColors, layer.colors);
+        const image = await loadMiniatureImage(source);
+        context.drawImage(image, layer.left * canvas.width, layer.top * canvas.height,
+          layer.width / 100 * canvas.width, layer.height / 100 * canvas.height);
+      }
+      if (withFrame) drawMiniatureFrame(context, canvas.width, canvas.height);
+      const blob = await canvasBlob(canvas);
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url; anchor.download = `${safeFilename(character.name)}-miniatura${withFrame ? '-com-moldura' : ''}.png`;
+      anchor.click(); URL.revokeObjectURL(url);
+      this.message = `Miniatura PNG de “${character.name}” exportada${withFrame ? ' com moldura' : ''}.`;
+    } catch (error) { this.error = errorMessage(error); }
+    finally { this.busy = false; this.changeDetector.detectChanges(); }
+  }
+
   resume(character: CharacterRecord): void { void this.router.navigate(['/personagens/criar'], { queryParams: { draft: character.id } }); }
   referenceName(reference?: CharacterCatalogReference): string {
     if (!reference) return 'Ainda não escolhido';
@@ -238,6 +271,32 @@ export class CharacterLibraryPage implements OnInit {
 
 function safeFilename(value: string): string {
   return value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'personagem';
+}
+
+function loadMiniatureImage(source: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image(); image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error('Uma camada da miniatura não pôde ser carregada.'));
+    image.src = source;
+    if (image.complete && image.naturalWidth) resolve(image);
+  });
+}
+
+function canvasBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Não foi possível gerar o arquivo PNG.')), 'image/png'));
+}
+
+function drawMiniatureFrame(context: CanvasRenderingContext2D, width: number, height: number): void {
+  const inset = Math.min(width, height) * .035;
+  context.save(); context.strokeStyle = '#c6a56a'; context.lineWidth = Math.max(3, Math.min(width, height) * .008);
+  context.shadowColor = '#2b193d'; context.shadowBlur = Math.min(width, height) * .012;
+  context.strokeRect(inset, inset, width - inset * 2, height - inset * 2);
+  const corner = Math.min(width, height) * .035;
+  for (const x of [inset, width - inset]) for (const y of [inset, height - inset]) {
+    context.beginPath(); context.moveTo(x, y + (y === inset ? corner : -corner));
+    context.lineTo(x, y); context.lineTo(x + (x === inset ? corner : -corner), y); context.stroke();
+  }
+  context.restore();
 }
 
 function errorMessage(error: unknown): string { return error instanceof Error ? error.message : 'Não foi possível concluir a operação.'; }

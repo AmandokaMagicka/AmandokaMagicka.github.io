@@ -58,12 +58,26 @@
       <section class="category-content" [attr.aria-labelledby]="'category-' + activeCategory">
         <div class="category-heading"><div><p class="eyebrow">{{ categoryLabel(activeCategory) }}</p>
           <h3 [id]="'category-' + activeCategory">{{ categoryDescription(activeCategory) }}</h3></div>
-          @if (isSelectableCategory(activeCategory) && selectedLayer) {
+          @if (isSelectableCategory(activeCategory) && activeCategory !== 'skin-tone' && selectedLayer) {
             <button class="remove-button" type="button" (click)="removeSelected()">Remover</button>
           }
         </div>
 
-        @if (activeCategory === 'armor' || activeCategory === 'weapon' || activeCategory === 'shield') {
+        @if (activeCategory === 'skin-tone') {
+          <p class="category-note">A cor preserva o sombreamento muscular da base corporal selecionada.</p>
+          @if (skinColorVariants.length) {
+            <div class="skin-palette" aria-label="Tons de pele">
+              @for (variant of skinColorVariants; track variant.id) {
+                <button type="button" class="skin-swatch" [class.selected]="colorVariantSelected(variant.colors)"
+                  [style.--swatch-color]="variant.colors['skin']" [attr.aria-label]="variant.name" [attr.title]="variant.name"
+                  [attr.aria-pressed]="colorVariantSelected(variant.colors)" (click)="selectColor(variant.id)"><span></span></button>
+              }
+            </div>
+            <label class="custom-color-control">Cor personalizada <input type="color" [value]="currentSkinColor" (change)="selectCustomSkinColor($any($event.target).value)" /></label>
+          } @else {
+            <p class="empty-category">Escolha uma base corporal disponível para editar o tom de pele.</p>
+          }
+        } @else if (activeCategory === 'armor' || activeCategory === 'weapon' || activeCategory === 'shield') {
           <p class="category-note">Esta camada acompanha o equipamento já equipado na ficha. Para alterar o item, use os controles mecânicos da personagem.</p>
           @if (equipmentRows.filter(row => row.component?.category === activeCategory).length) {
             <ul class="mapped-equipment-list">@for (item of equipmentRows.filter(row => row.component?.category === activeCategory); track item.slot) {
@@ -72,11 +86,13 @@
           } @else { <p class="empty-category">Nenhum item desta categoria está equipado.</p> }
         } @else {
           @if (visibleComponents.length) {
+            <label class="component-search">Buscar opção <input type="search" [(ngModel)]="searchQuery" placeholder="Nome ou identificador" /></label>
             <div class="component-options" role="list" [attr.aria-label]="'Opções de ' + categoryLabel(activeCategory)">
               @for (component of visibleComponents; track component.id) {
-                <button type="button" class="component-option" role="listitem" [class.selected]="isSelected(component)"
+                <button type="button" class="component-option" [class.selected]="isSelected(component)"
                   [disabled]="!compatibleIds.has(component.id)" [attr.aria-pressed]="isSelected(component)"
                   (click)="selectComponent(component)">
+                  @if (component.artworkStatus === 'available') { <img class="component-thumbnail" [src]="component.asset.path" alt="" loading="lazy" /> }
                   <span class="option-name">{{ component.name }}</span>
                   <span class="option-status" [class.pending]="component.artworkStatus === 'pending' || component.availability === 'pending'"
                     [class.ready]="componentStatus(component) === 'Disponível'">{{ componentStatus(component) }}</span>
@@ -92,12 +108,20 @@
               }</div>
             </section>
           }
+          @if (customColorSlot === 'iris') {
+            <label class="custom-color-control">Cor personalizada da íris <input type="color" [value]="customColorValue" (change)="selectCustomColor('iris', $any($event.target).value)" /></label>
+          }
         }
       </section>
 
       <footer class="editor-actions">
         <button class="restore-button" type="button" (click)="restoreDefault()" [disabled]="saving">Restaurar padrão</button>
-        <div><button class="cancel-button" type="button" (click)="cancel()" [disabled]="saving">Cancelar</button>
+        <div class="editor-action-group">
+          <button class="history-button" type="button" (click)="undo()" [disabled]="saving || !canUndo">Desfazer</button>
+          <button class="history-button" type="button" (click)="redo()" [disabled]="saving || !canRedo">Refazer</button>
+          <button class="history-button" type="button" (click)="exportAppearance()" [disabled]="saving">Exportar JSON</button>
+          <label class="history-button import-button">Importar JSON<input type="file" accept="application/json,.json" (change)="importAppearance($event)" [disabled]="saving" /></label>
+          <button class="cancel-button" type="button" (click)="cancel()" [disabled]="saving">Cancelar</button>
           <button class="save-button" type="button" (click)="save()" [disabled]="saving || !!error">{{ saving ? 'Salvando…' : 'Salvar aparência' }}</button></div>
       </footer>
     </section>

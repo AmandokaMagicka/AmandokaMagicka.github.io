@@ -10,17 +10,22 @@ const compatibility: MiniatureCatalogComponent['compatibility'] = { speciesIds: 
 
 function visualComponent(id: string, category: MiniatureCatalogComponent['category'], options: {
   artworkStatus?: 'available' | 'pending'; colorSlots?: Record<string, string>; colorVariants?: MiniatureCatalogComponent['colorVariants'];
+  colorSlotModes?: MiniatureCatalogComponent['colorSlotModes'];
 } = {}): MiniatureCatalogComponent {
   return { id, name: id, category,
     asset: { path: `assets/miniatures/components/${category}/${id.split('.').at(-1)}.png`, format: 'png', transparency: 'alpha' },
     order: (MINIATURE_COMPONENT_TYPES.indexOf(category) + 1) * 10, availability: 'available', artworkStatus: options.artworkStatus ?? 'available',
     dimensions: { width: MINIATURE_CANVAS_SIZE, height: MINIATURE_CANVAS_SIZE }, position: { x: 0, y: 0 }, anchors: { neck: { x: .5, y: .23 } },
-    compatibility, ...(options.colorSlots ? { colorSlots: options.colorSlots } : {}), ...(options.colorVariants ? { colorVariants: options.colorVariants } : {}) };
+    compatibility, ...(options.colorSlots ? { colorSlots: options.colorSlots } : {}), ...(options.colorSlotModes ? { colorSlotModes: options.colorSlotModes } : {}),
+    ...(options.colorVariants ? { colorVariants: options.colorVariants } : {}) };
 }
 
-const body = visualComponent('body.standard', 'body');
+const body = visualComponent('body.standard', 'body', { colorSlots: { skin: '#ffb46f' }, colorSlotModes: { skin: 'shaded-skin' },
+  colorVariants: [{ id: 'skin.warm', name: 'Quente', colors: { skin: '#b9875c' } }] });
 const skin = visualComponent('skin.base', 'skin-tone', { colorSlots: { skin: '#ff00ff' },
   colorVariants: [{ id: 'skin.warm', name: 'Quente', colors: { skin: '#b9875c' } }, { id: 'skin.cool', name: 'Fria', colors: { skin: '#c8a9a0' } }] });
+const eyes = visualComponent('eyes.angular', 'eyes', { colorSlots: { iris: '#d99534' }, colorSlotModes: { iris: 'shaded-iris' },
+  colorVariants: [{ id: 'iris.blue', name: 'Azul', colors: { iris: '#4b9bd3' } }] });
 const hair = visualComponent('hair.short', 'hair', { colorSlots: { hair: '#00ffff' },
   colorVariants: [{ id: 'hair.silver', name: 'Prateado', colors: { hair: '#c5c3cc' } }] });
 const pendingClothes = visualComponent('clothing.travelers', 'clothing', { artworkStatus: 'pending' });
@@ -29,7 +34,7 @@ const catalog: MiniatureCatalog = {
   coordinateSystem: { canvasWidth: MINIATURE_CANVAS_SIZE, canvasHeight: MINIATURE_CANVAS_SIZE, unit: 'px', anchorUnit: 'normalized', origin: 'top-left' },
   standardAnchors: ['neck'], availableImagePaths: [body.asset.path, skin.asset.path, hair.asset.path],
   bodyTypes: [{ id: 'humanoid-standard', name: 'Humanoide padrão' }],
-  categories: { ...emptyCategories, body: [body], 'skin-tone': [skin], hair: [hair], clothing: [pendingClothes] }, incompatibilities: [],
+  categories: { ...emptyCategories, body: [body], 'skin-tone': [skin], eyes: [eyes], hair: [hair], clothing: [pendingClothes] }, incompatibilities: [],
 };
 const originalAppearance: CharacterMiniatureAppearance = { formatVersion: 1, layers: [
   { id: 'layer:body', component: 'body', asset: { id: body.id, ...body.asset }, order: 10 },
@@ -60,7 +65,7 @@ describe('MiniatureAppearanceEditorComponent', () => {
     const fixture = createEditor();
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('app-miniature-composition')).not.toBeNull();
-    expect(element.querySelectorAll('.category-tab')).toHaveLength(12);
+    expect(element.querySelectorAll('.category-tab')).toHaveLength(15);
     expect(element.querySelector('.preview-pending')).toBeNull();
     [...element.querySelectorAll<HTMLButtonElement>('.category-tab')].find((button) => button.textContent?.includes('Roupas'))?.click();
     fixture.detectChanges();
@@ -100,9 +105,33 @@ describe('MiniatureAppearanceEditorComponent', () => {
     editor.selectComponent(hair);
     editor.selectColor('hair.silver');
     editor.restoreDefault();
-    expect(editor.appearance.layers.map((layer) => layer.asset.id)).toEqual(['body.standard', 'skin.base']);
+    expect(editor.appearance.layers.map((layer) => layer.asset.id)).toContain('body.standard');
+    expect(editor.appearance.layers.map((layer) => layer.asset.id)).toContain('eyes.angular');
+    expect(editor.appearance.layers.map((layer) => layer.asset.id)).toContain('hair.short');
     editor.save();
     expect(saved).toHaveBeenCalledWith(expect.objectContaining({ bodyTypeId: 'humanoid-standard', layers: expect.any(Array) }));
     expect(character.miniatureAppearance).toEqual(originalAppearance);
+  });
+
+  it('provides shaded and custom skin colors with undo and redo', () => {
+    const fixture = createEditor();
+    const editor = fixture.componentInstance;
+    editor.selectCategory('skin-tone');
+    editor.selectColor('skin.warm');
+    expect(editor.bodyLayer?.colors?.['skin']).toBe('#b9875c');
+    editor.selectCustomSkinColor('#3b83a4');
+    expect(editor.currentSkinColor).toBe('#3b83a4');
+    editor.undo();
+    expect(editor.currentSkinColor).toBe('#b9875c');
+    editor.redo();
+    expect(editor.currentSkinColor).toBe('#3b83a4');
+    editor.selectCategory('eyes');
+    editor.selectComponent(eyes);
+    editor.selectColor('iris.blue');
+    expect(editor.customColorValue).toBe('#4b9bd3');
+    editor.selectCustomColor('iris', '#693aa8');
+    expect(editor.customColorValue).toBe('#693aa8');
+    editor.undo();
+    expect(editor.customColorValue).toBe('#4b9bd3');
   });
 });

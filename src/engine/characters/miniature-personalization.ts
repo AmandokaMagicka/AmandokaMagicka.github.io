@@ -2,7 +2,7 @@ import { CharacterMiniatureAppearance, CharacterMiniatureLayer,
   MiniatureComponentType, createCharacterMiniatureAppearance, validateCharacterMiniatureAppearance } from './miniature-appearance';
 import { MiniatureCatalog, MiniatureCatalogComponent, getMiniatureComponents, isMiniatureSelectionCompatible } from './miniature-catalog';
 
-export const PERSONALIZABLE_MINIATURE_CATEGORIES = ['body', 'skin-tone', 'face', 'eyes', 'hair', 'beard', 'species-trait', 'clothing', 'accessory'] as const;
+export const PERSONALIZABLE_MINIATURE_CATEGORIES = ['body', 'skin-tone', 'face', 'eyes', 'eyebrows', 'nose', 'mouth', 'hair', 'beard', 'species-trait', 'clothing', 'accessory'] as const;
 export type PersonalizableMiniatureCategory = typeof PERSONALIZABLE_MINIATURE_CATEGORIES[number];
 
 export class MiniatureAppearanceError extends Error {
@@ -117,7 +117,7 @@ export function restoreDefaultMiniatureAppearance(
     throw new MiniatureAppearanceError(`Tipo de corpo inexistente: ${bodyTypeId ?? ''}.`, 'body-type-not-found');
   }
   let appearance: CharacterMiniatureAppearance = { ...createCharacterMiniatureAppearance(), bodyTypeId };
-  for (const category of ['body', 'skin-tone', 'face', 'eyes'] as const) {
+  for (const category of ['body', 'skin-tone', 'face', 'hair', 'eyes', 'eyebrows', 'nose', 'mouth'] as const) {
     const available = getCompatibleMiniatureComponents(appearance, catalog, category, speciesId, bodyTypeId);
     if (available[0]) appearance = selectMiniatureComponent(appearance, catalog, available[0].id, speciesId);
   }
@@ -212,12 +212,8 @@ function pruneIncompatibleLayers(
 }
 
 function allowedColors(component: MiniatureCatalogComponent, colors: Readonly<Record<string, string>>): Record<string, string> {
-  const allowed = new Map<string, Set<string>>();
-  for (const variant of component.colorVariants ?? []) for (const [slot, color] of Object.entries(variant.colors)) {
-    if (!allowed.has(slot)) allowed.set(slot, new Set());
-    allowed.get(slot)!.add(color.toLowerCase());
-  }
-  return Object.fromEntries(Object.entries(colors).filter(([slot, color]) => allowed.get(slot)?.has(color.toLowerCase())));
+  return Object.fromEntries(Object.entries(colors).filter(([slot, color]) => Object.hasOwn(component.colorSlots ?? {}, slot)
+    && /^#[\da-fA-F]{6}$/.test(color)));
 }
 
 function pruneMissingDependencies(componentIds: readonly string[], catalog: MiniatureCatalog): string[] {

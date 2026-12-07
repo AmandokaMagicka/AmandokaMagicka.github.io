@@ -109,6 +109,14 @@ describe('CharacterService (F04-A)', () => {
     expect(storage.get<{ formatVersion: number; records: CharacterRecord[] }>(characterStoreKeyForAccount(account.nickname, account.createdAt))?.formatVersion).toBe(1);
   });
 
+  it('saves an incomplete draft with rule warnings and reopens it under the same character ID', async () => {
+    const draft = await service.createDraft('Rascunho aberto');
+    const saved = await service.save({ ...draft, name: 'Ficha incompleta' });
+    expect(saved.id).toBe(draft.id);
+    expect(saved.name).toBe('Ficha incompleta');
+    expect(await service.getById(draft.id)).toMatchObject({ id: draft.id, name: 'Ficha incompleta', status: 'draft' });
+  });
+
   it('exports a character as JSON and imports it as a separate validated record for the active account', async () => {
     const draft = await service.createDraft('Mira');
     const exported = await service.exportJson(draft.id);
@@ -438,6 +446,8 @@ describe('CharacterService (F04-A)', () => {
     const completed = await service.complete(draft.id);
     expect(completed.status).toBe('complete');
     await expect(service.update(draft.id, { abilities: undefined })).rejects.toThrow('Rascunho incompleto');
+    expect(await service.updateProgress(draft.id, { abilities: undefined })).toMatchObject({ id: draft.id, status: 'complete', abilities: undefined });
+    await service.updateProgress(draft.id, { abilities: completed.abilities });
 
     const exported = JSON.parse(await service.exportJson(draft.id));
     exported.character.status = 'in-adventure'; exported.character.campaignId = 'campaign-external';

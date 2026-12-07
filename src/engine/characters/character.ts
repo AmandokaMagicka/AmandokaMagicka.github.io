@@ -259,7 +259,7 @@ export function isCatalogSnapshotCompatible(character: Pick<CharacterRecord, 'ca
     && character.catalogSnapshot.sourceVersion === manifest.sourceVersion;
 }
 
-export function validateCharacter(value: unknown, index: CharacterCatalogIndex, requireComplete = false): CharacterRecord {
+export function validateCharacter(value: unknown, index: CharacterCatalogIndex, requireComplete = false, allowRuleWarnings = false): CharacterRecord {
   if (!isRecord(value) || !validId(value['id']) || !validText(value['name']) || !['draft', 'complete', 'in-adventure'].includes(value['status'] as string)
       || !Number.isSafeInteger(value['experience']) || (value['experience'] as number) < 0
       || !Array.isArray(value['classProgression']) || !Array.isArray(value['selectedSkills']) || !Array.isArray(value['proficiencies'])
@@ -333,7 +333,7 @@ export function validateCharacter(value: unknown, index: CharacterCatalogIndex, 
   if (character.status === 'in-adventure' && !validId(character.campaignId)) throw invalid('Personagem em aventura exige uma campanha vinculada.');
   if (character.status !== 'in-adventure' && character.campaignId !== undefined) throw invalid('Campanha só pode ser vinculada ao estado em aventura.');
   validateReferences(character, index);
-  if (character.spellSelections?.length) {
+  if (character.spellSelections?.length && !allowRuleWarnings) {
     try { validateSpellSelectionRules(character.spellSelections, character.classProgression,
       index.catalogs.get('spells')?.records ?? [], requireComplete || character.status !== 'draft', index.catalogs.get('classes')?.records ?? []); }
     catch (error) {
@@ -345,30 +345,33 @@ export function validateCharacter(value: unknown, index: CharacterCatalogIndex, 
   try {
     validateCharacterAbilityDistribution(character, index, requireComplete || character.status !== 'draft');
   } catch (error) {
-    if (error instanceof CharacterAbilityDistributionError) {
-      throw new CharacterValidationError(error.message, error.code === 'incomplete' ? 'incomplete'
-        : 'invalid-record');
+    if (!allowRuleWarnings) {
+      if (error instanceof CharacterAbilityDistributionError) {
+        throw new CharacterValidationError(error.message, error.code === 'incomplete' ? 'incomplete' : 'invalid-record');
+      }
+      if (error instanceof Error) throw new CharacterValidationError(error.message, 'invalid-record');
+      throw new CharacterValidationError('Distribuição de atributos inválida.', 'invalid-record');
     }
-    if (error instanceof Error) throw new CharacterValidationError(error.message, 'invalid-record');
-    throw new CharacterValidationError('Distribuição de atributos inválida.', 'invalid-record');
   }
-  validateCharacterFeatChoices(character, index, !requireComplete && character.status === 'draft');
-  validateCharacterLanguageChoices(character, index);
+  if (!allowRuleWarnings) {
+    validateCharacterFeatChoices(character, index, !requireComplete && character.status === 'draft');
+    validateCharacterLanguageChoices(character, index);
+  }
   {
-    try { validateCharacterProficiencyChoices(character, index, requireComplete || character.status !== 'draft'); }
+    try { if (!allowRuleWarnings) validateCharacterProficiencyChoices(character, index, requireComplete || character.status !== 'draft'); }
     catch (error) {
       if (error instanceof CharacterProficiencyError) throw new CharacterValidationError(error.message, error.code === 'incomplete' ? 'incomplete' : 'invalid-record');
       throw error;
     }
   }
-  try { validateCharacterStartingEquipment(character, index, requireComplete || character.status !== 'draft'); }
+  try { if (!allowRuleWarnings) validateCharacterStartingEquipment(character, index, requireComplete || character.status !== 'draft'); }
   catch (error) {
     if (error instanceof StartingEquipmentError) throw new CharacterValidationError(error.message,
       error.code === 'incomplete' ? 'incomplete' : error.code === 'missing-reference' ? 'missing-reference' : 'invalid-record');
     throw error;
   }
-  if (requireComplete || character.status !== 'draft') validatePlayableCharacter(character, index);
-  else {
+  if (!allowRuleWarnings && (requireComplete || character.status !== 'draft')) validatePlayableCharacter(character, index);
+  else if (!allowRuleWarnings) {
     const issue = validateClassSpeciesChoices(character, index);
     if (issue) throw new CharacterValidationError(issue.message, issue.code);
   }

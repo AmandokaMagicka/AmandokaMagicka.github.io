@@ -39,15 +39,17 @@ function validCatalog(): MiniatureCatalog {
 describe('character miniature component catalog', () => {
   it('validates the checked-in static catalog against the available species references', () => {
     const catalog = validateMiniatureCatalog(rawMiniatureCatalog as unknown, { speciesIds });
-    expect(Object.keys(catalog.categories)).toEqual(MINIATURE_COMPONENT_TYPES);
-    expect(getMiniatureComponents(catalog)).toHaveLength(13);
-    expect(getMiniatureComponents(catalog).every((component) => component.artworkStatus === 'pending')).toBe(true);
-    expect(catalog.availableImagePaths).toEqual([]);
+    expect(Object.keys(catalog.categories)).toEqual([...MINIATURE_COMPONENT_TYPES]);
+    expect(getMiniatureComponents(catalog)).toHaveLength(20);
+    expect(getMiniatureComponents(catalog, 'body').filter((component) => component.artworkStatus === 'available').map((component) => component.id))
+      .toEqual(['miniature.body.humanoid-masculine', 'miniature.body.humanoid-feminine']);
+    expect(catalog.availableImagePaths).toHaveLength(7);
+    expect(catalog.categories.eyes.find((item) => item.id === 'miniature.eyes.angular-serious')?.colorSlotModes).toEqual({ iris: 'shaded-iris' });
   });
 
-  it('validates and organizes all twelve categories with stable data-only entries', () => {
+  it('validates and organizes all fifteen categories with stable data-only entries', () => {
     const catalog = validateMiniatureCatalog(validCatalog(), { speciesIds });
-    expect(Object.keys(catalog.categories)).toHaveLength(12);
+    expect(Object.keys(catalog.categories)).toHaveLength(15);
     expect(getMiniatureComponents(catalog, 'hair').map((item) => item.id)).toEqual(['hair.short']);
     expect(getMiniatureComponents(catalog)).toHaveLength(4);
     expect(getMiniatureComponents(catalog).every((item) => item.asset.path.endsWith('.png')

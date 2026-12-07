@@ -25,6 +25,7 @@ export interface MiniatureCompositionLayer {
   width: number;
   height: number;
   sourceColors: Record<string, string>;
+  colorSlotModes: Record<string, 'exact' | 'shaded-skin' | 'shaded-iris'>;
   colors: Record<string, string>;
 }
 
@@ -174,7 +175,8 @@ export function composeCharacterMiniature(
     }
     composition.layers.push({ layerId: appearanceLayer.id, componentId: component.id, component: component.category,
       source: component.asset.path, sourceWidth: component.dimensions.width, sourceHeight: component.dimensions.height,
-      order: appearanceLayer.order, left, top, width, height, sourceColors, colors });
+      order: appearanceLayer.order, left, top, width, height, sourceColors,
+      colorSlotModes: component.colorSlotModes ?? {}, colors });
   }
   return composition;
 }

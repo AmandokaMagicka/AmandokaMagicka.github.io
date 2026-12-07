@@ -3,6 +3,7 @@ export function recolorMiniaturePixels(
   pixels: Uint8ClampedArray,
   sourceSlots: Readonly<Record<string, string>>,
   targetColors: Readonly<Record<string, string>>,
+  colorSlotModes: Readonly<Record<string, 'exact' | 'shaded-skin' | 'shaded-iris'>> = {},
 ): Uint8ClampedArray {
   if (pixels.length % 4 !== 0) throw new Error('Dados de pixels RGBA inválidos.');
   const replacements = new Map<string, readonly [number, number, number]>();
@@ -19,10 +20,26 @@ export function recolorMiniaturePixels(
     if (result[index + 3] === 0) continue;
     const key = `#${toHex(result[index])}${toHex(result[index + 1])}${toHex(result[index + 2])}`;
     const replacement = replacements.get(key);
-    if (!replacement) continue;
-    result[index] = replacement[0];
-    result[index + 1] = replacement[1];
-    result[index + 2] = replacement[2];
+    if (replacement) {
+      result[index] = replacement[0];
+      result[index + 1] = replacement[1];
+      result[index + 2] = replacement[2];
+      continue;
+    }
+    const [red, green, blue] = [result[index], result[index + 1], result[index + 2]];
+    const max = Math.max(red, green, blue), min = Math.min(red, green, blue);
+    const hue = getHue(red, green, blue, max, min);
+    for (const [slot, mode] of Object.entries(colorSlotModes)) {
+      const target = parseHexColor(targetColors[slot]);
+      if (!target || !matchesShadedColor(mode, red, green, blue, max, min, hue)) continue;
+      const sourceLuma = red * 0.2126 + green * 0.7152 + blue * 0.0722;
+      const targetLuma = target[0] * 0.2126 + target[1] * 0.7152 + target[2] * 0.0722;
+      const shade = Math.min(1.45, Math.max(0.3, sourceLuma / Math.max(1, targetLuma)));
+      result[index] = Math.min(255, target[0] * shade);
+      result[index + 1] = Math.min(255, target[1] * shade);
+      result[index + 2] = Math.min(255, target[2] * shade);
+      break;
+    }
   }
   return result;
 }
@@ -33,3 +50,18 @@ function parseHexColor(value: string | undefined): readonly [number, number, num
 }
 
 function toHex(value: number): string { return value.toString(16).padStart(2, '0'); }
+function getHue(red: number, green: number, blue: number, max: number, min: number): number {
+  const delta = max - min;
+  if (delta === 0) return 0;
+  const hue = max === red ? ((green - blue) / delta) % 6 : max === green
+    ? (blue - red) / delta + 2 : (red - green) / delta + 4;
+  return (hue * 60 + 360) % 360;
+}
+function matchesShadedColor(
+  mode: 'exact' | 'shaded-skin' | 'shaded-iris', red: number, green: number, blue: number,
+  max: number, min: number, hue: number,
+): boolean {
+  if (mode === 'shaded-skin') return red > green && green > blue && hue >= 14 && hue <= 48 && max > 52 && max - min > 24;
+  if (mode === 'shaded-iris') return red > green && green > blue && hue >= 14 && hue <= 52 && max > 60 && (max - min) / max > 0.22;
+  return false;
+}

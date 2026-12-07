@@ -22,7 +22,7 @@ function emptyMiniatureCatalog() {
   return { formatVersion: 1 as const,
     coordinateSystem: { canvasWidth: 1024 as const, canvasHeight: 1024 as const, unit: 'px' as const, anchorUnit: 'normalized' as const, origin: 'top-left' as const },
     standardAnchors: ['neck'], availableImagePaths: [], bodyTypes: [{ id: 'humanoid-standard', name: 'Humanoide padrão' }],
-    categories: { body: [], 'skin-tone': [], face: [], eyes: [], hair: [], beard: [], 'species-trait': [], clothing: [], armor: [], weapon: [], shield: [], accessory: [] },
+    categories: { body: [], 'skin-tone': [], face: [], eyes: [], eyebrows: [], nose: [], mouth: [], hair: [], beard: [], 'species-trait': [], clothing: [], armor: [], weapon: [], shield: [], accessory: [] },
     incompatibilities: [] };
 }
 
@@ -38,7 +38,7 @@ describe('CharacterLibraryPage', () => {
         { provide: MiniatureCatalogService, useValue: { load: vi.fn().mockResolvedValue({ formatVersion: 1,
           coordinateSystem: { canvasWidth: 1024, canvasHeight: 1024, unit: 'px', anchorUnit: 'normalized', origin: 'top-left' },
           standardAnchors: ['neck'], availableImagePaths: [], bodyTypes: [{ id: 'humanoid-standard', name: 'Humanoide padrão' }],
-          categories: { body: [], 'skin-tone': [], face: [], eyes: [], hair: [], beard: [], 'species-trait': [], clothing: [], armor: [], weapon: [], shield: [], accessory: [] },
+          categories: { body: [], 'skin-tone': [], face: [], eyes: [], eyebrows: [], nose: [], mouth: [], hair: [], beard: [], 'species-trait': [], clothing: [], armor: [], weapon: [], shield: [], accessory: [] },
           incompatibilities: [] }) } },
         { provide: CatalogDataService, useValue: { loadBundle: vi.fn().mockResolvedValue({ catalogs: new Map(), locale: { locale: 'pt-BR', translations: {} } }) } },
       ],
@@ -62,6 +62,9 @@ describe('CharacterLibraryPage', () => {
     ] });
     const fixture = TestBed.createComponent(CharacterLibraryPage);
     fixture.detectChanges(); await new Promise((resolve) => setTimeout(resolve, 0)); fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Editar personagem');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('PNG sem moldura');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('PNG com moldura');
     (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.appearance-action')?.click();
     await fixture.whenStable(); fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('app-miniature-appearance-editor')).not.toBeNull();

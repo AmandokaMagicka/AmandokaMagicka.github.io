@@ -27,6 +27,8 @@ export interface MiniatureCatalogComponent {
   };
   /** Reserved RGB source pixels in the PNG for precise, alpha-preserving recoloring. */
   colorSlots?: Record<string, string>;
+  /** Pixel recoloring mode for each declared slot. */
+  colorSlotModes?: Record<string, 'exact' | 'shaded-skin' | 'shaded-iris'>;
   colorVariants?: MiniatureColorVariant[];
   /** Exact SRD item references represented by this visual-only component. */
   equipmentRefs?: MiniatureEquipmentReference[];
@@ -79,7 +81,7 @@ export function validateMiniatureCatalog(value: unknown, references: MiniatureCa
   const categoryKeys = Object.keys(categories);
   if (categoryKeys.length !== MINIATURE_COMPONENT_TYPES.length
     || MINIATURE_COMPONENT_TYPES.some((category) => !Array.isArray(categories[category]))) {
-    throw new Error('O catálogo deve declarar exatamente as 12 categorias de miniatura.');
+    throw new Error(`O catálogo deve declarar exatamente as ${MINIATURE_COMPONENT_TYPES.length} categorias de miniatura.`);
   }
 
   const ids = new Set<string>();
@@ -204,6 +206,10 @@ function validateComponent(
     || value['compatibility']['speciesIds'].includes('*') && value['compatibility']['speciesIds'].length !== 1
     || value['compatibility']['bodyTypeIds'].some((id) => !bodyTypes.has(id))
     || value['colorSlots'] !== undefined && !validColorSlots(value['colorSlots'])
+    || value['colorSlotModes'] !== undefined && (!isRecord(value['colorSlotModes'])
+      || Object.entries(value['colorSlotModes']).some(([slot, mode]) => !validStableId(slot)
+        || !['exact', 'shaded-skin', 'shaded-iris'].includes(mode as string)
+        || !isRecord(value['colorSlots']) || !Object.hasOwn(value['colorSlots'], slot)))
     || value['colorVariants'] !== undefined && (!validColorVariants(value['colorVariants'])
       || !isRecord(value['colorSlots']) || value['colorVariants'].some((variant) =>
         Object.keys(variant['colors']).some((slot) => !Object.hasOwn(value['colorSlots'] as object, slot))))

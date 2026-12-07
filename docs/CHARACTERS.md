@@ -207,3 +207,33 @@ Produzir um PNG RGBA transparente por componente catalogado, usando o caminho de
 Os IDs, caminhos, ordem de camada, posição, âncoras, compatibilidade, cores reservadas e variantes do catálogo são a referência normativa para produção e integração das artes. A escala de personagem e a ocupação do token são calculadas pelos motores; a arte não deve ser redimensionada para o tamanho da célula.
 
 Validação integrada F05-I: 530 testes em 57 arquivos aprovados (`npm.cmd test -- --watch=false`); TypeScript de aplicação e testes aprovado (`npx.cmd tsc -p tsconfig.app.json --noEmit` e `npx.cmd tsc -p tsconfig.spec.json --noEmit`); `npm.cmd run build:pages` aprovado; `git diff --check` aprovado. O build produz bundle inicial de 640,64 kB e reporta avisos de orçamento existentes; não impede a compilação. Interfaces F05-F e F05-G têm aprovação visual registrada. Publicação e commit exclusivos da F05 serão registrados em `MEMORY.md` após confirmação do Pages.
+
+## F04-I — criação, retomada e edição
+
+O fluxo em `CharacterCreatorPage` grava o mesmo registro por ID. Salvar não exige que os requisitos de conclusão tenham sido atendidos e retorna à biblioteca `/personagens`; a ação de concluir continua usando a validação mecânica completa. `CharacterService.updateProgress` permite que a tela de criação/edição persista escolhas intermediárias com avisos, enquanto `update` e `complete` preservam a validação estrita usada pelos demais fluxos. A biblioteca oferece edição para rascunhos, fichas concluídas e personagens em aventura, restaurando campos persistidos no criador sem duplicar o registro.
+
+Pendências de regras são reunidas em um indicador expansível. A etapa de perícias apresenta cartões responsivos com estado selecionado e descrições localizadas. A etapa de magias inicia com todos os filtros neutros e lista o catálogo; fonte, círculo, escola, busca e tipo podem restringir a lista. A elegibilidade é indicada por cartão, e escolhas selecionadas continuam removíveis.
+
+Descrições de perícias usadas pelos cartões estão traduzidas em `public/data/locales/pt-BR.json`. Os catálogos e os textos da interface são mantidos em UTF-8 (`.editorconfig`). A inspeção encontrou duas origens diferentes: a leitura padrão do PowerShell pode exibir corretamente gravados caracteres acentuados como sequências corrompidas; além disso, 22 linhas antigas de `docs/ROADMAP.md` continham mojibake real por recodificação anterior. As linhas afetadas foram recuperadas; para inspecionar arquivos UTF-8 no PowerShell, usar `Get-Content -Encoding utf8`.
+
+## Exportação da miniatura
+
+A biblioteca compõe as camadas visuais persistidas e exporta diretamente PNG com transparência, sem capturar elementos da tela. A opção com moldura desenha um contorno ornamental dourado no próprio canvas; a opção sem moldura mantém apenas a composição. Ambas preservam dimensões, cores e camadas do catálogo.
+
+### Validação F04-I/J
+
+`npm.cmd test -- --watch=false`: 533 testes em 57 arquivos aprovados. `npx.cmd tsc -p tsconfig.app.json --noEmit`, `npx.cmd tsc -p tsconfig.spec.json --noEmit`, `npm.cmd run build:pages` e `git diff --check` aprovados. Edge confirmou gravação de rascunho incompleto na biblioteca, reabertura do mesmo registro com o nome restaurado, 339 magias com filtros neutros e classificação de elegibilidade. Capturas reais: `artifacts/character-create-desktop.png`, `artifacts/character-create-mobile.png`, `artifacts/character-skills-desktop.png`, `artifacts/character-skills-mobile.png`, `artifacts/character-spells-desktop.png` e `artifacts/character-spells-mobile.png`. O Edge exportou `artifacts/miniatura-sem-moldura.png` e `artifacts/miniatura-com-moldura.png`; ambos sao PNG RGBA 1024x1024 com pixels externos transparentes, e apenas o segundo inclui moldura. As telas mobile em 390 px não apresentaram overflow e o navegador não registrou erros de página.
+
+Na validação publicada da F05-I, o catálogo ainda declarava `availableImagePaths: []` e mantinha as 13 artes pendentes, portanto a exportação não produzia uma miniatura composta. A F05-J disponibiliza as duas bases corporais listadas abaixo; os demais componentes continuam pendentes.
+
+## F05-J — bases corporais e modularização inicial
+
+O criador e a biblioteca reutilizam o mesmo editor visual, persistindo as escolhas no CharacterRecord. As bases masculina e feminina em PNG RGBA 1024×1024 mantêm a pose aprovada em ¾, o contorno forte e o sombreamento angular. As artes originais com rosto fechado foram preservadas; o catálogo agora referencia versões sem traços faciais para compor cada rosto em camadas.
+
+Há camadas iniciais independentes para olhos, sobrancelhas, nariz, boca e um estilo de cabelo curto. O editor separa as categorias e oferece cinco cores de íris, cor personalizada preservando os tons de sombra, 35 opções de pele e cor personalizada de pele. A base feminina foi refeita a partir da referência enviada, preservando a silhueta atlética, as coxas marcadas e os punhos fechados, já sem rosto. As âncoras posicionam as novas artes sobre as duas bases; as opções de sobrancelhas, nariz, boca e cabelo ainda têm uma variação cada e são o ponto de partida da biblioteca modular.
+
+O catálogo contém 20 componentes, 7 artes PNG disponíveis e 13 componentes ainda pendentes. Continuam pendentes outras variações de rosto e cabelo, barba, orelhas e espécies, roupas, armaduras, armas, tatuagens e acessórios, além de pontos de ancoragem e variações de pegada para equipamento. A cobertura artística aprovada segue restrita à pose ¾; as outras sete direções exigem bases e camadas compatíveis. A escolha entre as bases masculina e feminina não tem consequência mecânica, e o tipo corporal existente continua ligado ao tamanho.
+
+As entradas pendentes ainda cadastradas são body/humanoid-standard.png, skin-tone/base.png, face/neutral.png, eyes/default.png, hair/short.png, beard/short.png, species-trait/dragonborn-horns.png, clothing/traveler.png, clothing/robe.png, armor/leather.png, weapon/short-sword.png, shield/round.png e accessory/pendant.png. As camadas faciais e de cabelo disponíveis usam arquivos separados e não substituem essas entradas pendentes.
+
+Validação desta etapa: 534 testes em 57 arquivos; TypeScript de aplicação e testes, build Pages e diff-check aprovados. Chromium confirmou seis camadas carregadas a 1024×1024, acesso às categorias de olhos, sobrancelhas, nariz, boca e cabelo, recoloração da íris e nenhum erro de página. Em viewport mobile de 390 px, não houve overflow horizontal. Capturas: artifacts/character-appearance-modular-desktop.png e artifacts/character-appearance-modular-mobile.png. A aprovação visual e a publicação continuam pendentes.

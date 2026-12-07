@@ -71,7 +71,10 @@ export class MiniatureCompositionComponent implements OnChanges, OnDestroy {
 
   private processColors(layer: MiniatureCompositionLayer, revision: number): void {
     if (!Object.keys(layer.colors).length) return;
-    void this.imageProcessor.colorize(layer.source, layer.sourceColors, layer.colors).then((source) => {
+    const colorized = Object.keys(layer.colorSlotModes).length
+      ? this.imageProcessor.colorize(layer.source, layer.sourceColors, layer.colors, layer.colorSlotModes)
+      : this.imageProcessor.colorize(layer.source, layer.sourceColors, layer.colors);
+    void colorized.then((source) => {
       if (revision !== this.processRevision) return;
       this.renderedSources = { ...this.renderedSources, [layer.layerId]: source };
       this.changeDetector.markForCheck();

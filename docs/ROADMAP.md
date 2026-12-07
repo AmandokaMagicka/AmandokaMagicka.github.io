@@ -1,22 +1,22 @@
 # Roadmap
 
-Estados possÃ­veis: **planejada**, **em andamento**, **concluÃ­da**. SÃ³ marque uma etapa como concluÃ­da apÃ³s validar sua evidÃªncia.
+Estados possíveis: **planejada**, **em andamento**, **concluída**. Só marque uma etapa como concluída após validar sua evidência.
 
 | ID | Funcionalidade | Estado |
 |---|---|---|
-| F00 | FundaÃ§Ã£o do projeto | ConcluÃ­da â€” 8 testes aprovados, build de produÃ§Ã£o e smoke test HTTP local aprovados |
-| F01 | Perfil local | ConcluÃ­da â€” 13 testes aprovados; build de produÃ§Ã£o aprovado |
-| F01-R1 | ExpansÃ£o do perfil | ConcluÃ­da â€” 186 testes aprovados; build de produÃ§Ã£o e `git diff --check` aprovados; migraÃ§Ã£o, 39 avatares, fotos IndexedDB, identidade local da Criadora e polÃ­tica de nicknames |
-| F01-R2 | PolÃ­tica definitiva de nicknames reservados | ConcluÃ­da â€” 190 testes em 15 arquivos e build de produÃ§Ã£o aprovados; algoritmo dinÃ¢mico, proteÃ§Ã£o local da identidade e tÃ­tulo documentados |
+| F00 | Fundação do projeto | Concluída — 8 testes aprovados, build de produção e smoke test HTTP local aprovados |
+| F01 | Perfil local | Concluída — 13 testes aprovados; build de produção aprovado |
+| F01-R1 | Expansão do perfil | Concluída — 186 testes aprovados; build de produção e `git diff --check` aprovados; migração, 39 avatares, fotos IndexedDB, identidade local da Criadora e política de nicknames |
+| F01-R2 | Política definitiva de nicknames reservados | Concluída — 190 testes em 15 arquivos e build de produção aprovados; algoritmo dinâmico, proteção local da identidade e título documentados |
 | F01-R3 | Identidade, personalização e Legado do Aventureiro | Em andamento — perfil, abas, capa, símbolos, conquistas temporais, notificações/áudio e tempo visível; itens restantes descritos em `PROFILE.md` |
 | F01-R4 | Correção do fluxo de acesso e criação de perfil | Concluída — 271 testes em 22 arquivos aprovados; cabeçalho contextual, retomada local sem credenciais e criação explícita com signo obrigatório |
 | F01-R6 | Separação de cadastro, acesso e perfil | Em andamento — modal, credenciais locais com Web Crypto, perfis e drafts por conta; capturas reais entregues, revisão visual da Criadora pendente |
 | F01-R7 | Apresentação Seu Legado | Em andamento — rota `/legado`, apresentação ilustrada e CTAs por sessão implementados; suíte com 330 testes aprovados e uma falha em F04-A; build Angular gerado com avisos; capturas Edge de visitante desktop/mobile entregues; verificação visual conectada e aprovação da Criadora pendentes |
-| F02 | Motor de dados e rolagens | ConcluÃ­da â€” motor, histÃ³rico e interface F02-R1; validaÃ§Ã£o F02-R1 registrada em `DICE_ENGINE.md` |
-| F02-R1 | ReformulaÃ§Ã£o da interface de rolagem | Em andamento â€” suÃ­te e build bloqueados por erros TypeScript preexistentes em `profile-page.ts`; detalhes em `DICE_ENGINE.md` |
+| F02 | Motor de dados e rolagens | Concluída — motor, histórico e interface F02-R1; validação F02-R1 registrada em `DICE_ENGINE.md` |
+| F02-R1 | Reformulação da interface de rolagem | Em andamento — suíte e build bloqueados por erros TypeScript preexistentes em `profile-page.ts`; detalhes em `DICE_ENGINE.md` |
 | F02-R3 | Mesa arcana e resultados contextualizados | Em andamento — implementação inicial em `/dados`; validação por testes/build/capturas e aprovação visual pendentes |
 | F03 | Motor de regras D&D 2024 | Concluída — F03-A–H integradas; 305 testes em 26 arquivos, TypeScript, build e checagem de catálogos/referências aprovados; limites e pendências em `RULES_INTEGRATION.md` |
-| F04 | Criação de personagens | Em andamento — F04-A–H integradas; F04-I–J aguardam autorização |
+| F04 | Criação de personagens | F04-A–J implementadas e validadas; exportação PNG depende das artes de miniatura pendentes em F05 |
 | F04-A | Modelo e persistência de personagens | Concluída — agregado tipado, migração defensiva, referências SRD, conclusão validada, acesso por sessão; 328 testes, TypeScript e build aprovados em worktree limpo |
 | F04-B | Escolha de classe e espécie | Concluída — referências F03-G validadas, classes limitadas ao suporte F03, subclasses por classe/ nível e pré-requisitos SRD de multiclasse; sem interface ou concessões automáticas; 347 testes, TypeScript, build e `git diff --check` aprovados |
 | F04-C | Antecedentes, talentos e idiomas | Concluída — quatro antecedentes com benefícios estruturados por IDs F03-G, talentos categorizados/pré-requisitos/repetibilidade validados, idiomas Standard/Rare e fontes preservadas; 354 testes, TypeScript, build Pages e `git diff --check` aprovados em worktree limpa baseada na baseline `1d12e86` |
@@ -25,11 +25,11 @@ Estados possÃ­veis: **planejada**, **em andamento**, **concluÃ­da**. SÃ³ m
 | F04-F | Equipamentos iniciais | Concluída e publicada — 382 testes, TypeScript, build Pages e diff-check aprovados; Actions Pages SUCCESS e site/bundles em HTTP 200; bloqueio CSS da Home resolvido separadamente em `f048af6` (7,81 kB < teto de 8 kB); detalhes em `CHARACTERS.md` |
 | F04-G | Magias iniciais | Concluída — seleção, atributos, espaços convencionais/Pacto, multiclasse, características especiais, descansos, persistência/reconciliação; 432 testes em 40 arquivos, TypeScript app/spec, build Pages e `git diff --check` aprovados; limites em `SPELLCASTING.md` |
 | F04-H | Nome, identidade e história | Concluída — identidade biográfica e narrativa persistidas, validadas na conclusão e compatíveis com registros antigos; 434 testes, TypeScript app/spec, build Pages e `git diff --check` aprovados |
-| F04-I | Interface integrada | Planejada |
-| F04-J | Validação final | Planejada |
-| F05 | Personalização visual de miniaturas | Concluída e publicada — F05-A–I integradas; sistema funcional com 13 artes pendentes; interfaces F/G aprovadas; tabuleiro permanece futuro |
+| F04-I | Interface integrada | Implementada — seleção, avisos, retomada/edição, gravação sem bloqueio por regras e exportação PNG da miniatura |
+| F04-J | Validação final | Concluída — 533 testes, TypeScript app/spec, build Pages, diff-check e revisão Edge desktop/mobile aprovados; estado da arte PNG documentado em `CHARACTERS.md` |
+| F05 | Personalização visual de miniaturas | F05-A–I publicadas; F05-J em andamento — duas bases sem rosto e camadas iniciais de olhos, sobrancelhas, nariz, boca e cabelo curto integradas; expansão artística permanece pendente |
 | F05-A | Modelo de miniaturas de personagens | Implementada — modelo visual versionado, camadas PNG alfa, ordem/cores, validação e persistência por personagem/conta; validação registrada em `CHARACTERS.md` |
-| F05-B | Catálogo de componentes visuais | Implementada — JSON estático em 12 categorias, geometrias padronizadas, compatibilidade, variações de cor e estados de arte; 486 testes, TypeScript, build Pages e diff-check aprovados |
+| F05-B | Catálogo de componentes visuais | Implementada — JSON estático em 15 categorias, geometria, compatibilidade, âncoras, variações de cor e estado de arte |
 | F05-C | Motor de composição de miniaturas | Implementada — composição pura, componente standalone, alinhamento por âncoras, PNG alfa e recoloração seletiva; 499 testes, TypeScript, build Pages e diff-check aprovados |
 | F05-D | Motor de personalização de aparência | Implementada — seleção, cores, compatibilidade, reconciliação e persistência visual sem efeitos mecânicos; 506 testes, TypeScript, build Pages e diff-check aprovados |
 | F05-E | Personalização visual de equipamentos | Implementada — associações tipadas com itens SRD, espelhamento de espaços equipados, compatibilidade e camadas pendentes tratadas; 511 testes, TypeScript, build Pages e diff-check aprovados |
@@ -37,38 +37,39 @@ Estados possÃ­veis: **planejada**, **em andamento**, **concluÃ­da**. SÃ³ m
 | F05-G | Integração das miniaturas com a ficha | Concluída — compositor na ficha, editor, compatibilidade legada e equipamento sincronizado; capturas desktop/mobile e aprovação visual registradas |
 | F05-H | Preparação das miniaturas para o tabuleiro tático | Concluída — ocupação, âncoras, token reutilizável e cache de recoloração; nenhuma regra de tabuleiro/movimento/combate |
 | F05-I | Validação integrada e publicação | Concluída — 530 testes, TypeScript app/spec, build Pages e diff-check aprovados; commit e deploy registrados em `MEMORY.md`; 13 artes transparentes pendentes especificadas em `CHARACTERS.md` |
+| F05-J | Bases corporais e modularização no criador | Em andamento — bases masculina/feminina sem rosto, camadas faciais e um cabelo, paleta de pele/íris e personalização; mais estilos, espécies, equipamento, perspectivas e assimetria pendentes |
 | F06 | Ficha de personagem | Planejada |
-| F07 | InventÃ¡rio e equipamentos | Planejada |
+| F07 | Inventário e equipamentos | Planejada |
 | F08 | Tabuleiro 2D | Planejada |
-| F09 | MovimentaÃ§Ã£o e colisÃµes | Planejada |
-| F10 | InteraÃ§Ã£o com objetos | Planejada |
+| F09 | Movimentação e colisões | Planejada |
+| F10 | Interação com objetos | Planejada |
 | F11 | Sistema de combate | Planejada |
 | F12 | Magias e habilidades | Planejada |
 | F13 | Comportamento dos inimigos | Planejada |
-| F14 | DiÃ¡logos ramificados | Planejada |
-| F15 | Eventos e condiÃ§Ãµes | Planejada |
-| F16 | MissÃµes e recompensas | Planejada |
-| F17 | ProgressÃ£o de personagens | Planejada |
+| F14 | Diálogos ramificados | Planejada |
+| F15 | Eventos e condições | Planejada |
+| F16 | Missões e recompensas | Planejada |
+| F17 | Progressão de personagens | Planejada |
 | F18 | Salvamento de campanhas | Planejada |
 | F19 | Editor de mapas | Planejada |
 | F20 | Editor de campanhas | Planejada |
-| F21 | ImportaÃ§Ã£o e exportaÃ§Ã£o | Planejada |
-| F22 | Comunidade online e publicaÃ§Ã£o | Planejada |
+| F21 | Importação e exportação | Planejada |
+| F22 | Comunidade online e publicação | Planejada |
 
-F00 limita-se ao shell, navegaÃ§Ã£o, tema, serviÃ§os de infraestrutura, testes e documentaÃ§Ã£o. Nenhuma mecÃ¢nica de jogo foi implementada.
+F00 limita-se ao shell, navegação, tema, serviços de infraestrutura, testes e documentação. Nenhuma mecânica de jogo foi implementada.
 
 | Subetapa | Escopo | Estado |
 |---|---|---|
-| F03-A | Atributos e modificadores | ConcluÃ­da â€” correÃ§Ãµes do domÃ­nio 1â€“30 e limites contextuais validadas por testes de regressÃ£o |
-| F03-B | PerÃ­cias, proficiÃªncia e especializaÃ§Ã£o | ConcluÃ­da â€” revalidada; 186 testes, build de produÃ§Ã£o e `git diff --check` aprovados |
-| F03-C | Testes de atributo e salvaguardas | ConcluÃ­da â€” revalidada; 187 testes, build de produÃ§Ã£o sem avisos e `git diff --check` aprovados |
-| F03-D | Pontos de vida e classe de armadura | ConcluÃ­da â€” 206 testes em 16 arquivos, build de produÃ§Ã£o sem avisos e `git diff --check` aprovados |
+| F03-A | Atributos e modificadores | Concluída — correções do domínio 1–30 e limites contextuais validadas por testes de regressão |
+| F03-B | Perícias, proficiência e especialização | Concluída — revalidada; 186 testes, build de produção e `git diff --check` aprovados |
+| F03-C | Testes de atributo e salvaguardas | Concluída — revalidada; 187 testes, build de produção sem avisos e `git diff --check` aprovados |
+| F03-D | Pontos de vida e classe de armadura | Concluída — 206 testes em 16 arquivos, build de produção sem avisos e `git diff --check` aprovados |
 | F03-E | Condições e estados | Concluída — 246 testes em 19 arquivos; build de produção e `git diff --check` aprovados |
 | F03-F | Descansos e recuperação | Concluída — 267 testes em 22 arquivos e build aprovados em worktree limpo; working tree compartilhado bloqueado por erro preexistente no perfil |
 | F03-G | Catálogos e modelos de dados SRD | Concluída — 15 catálogos/867 registros; contagens e referências verificadas na integração final |
 | F03-H | Validação integrada | Concluída — 305 testes, TypeScript e build aprovados; 15 catálogos/867 registros e referências conferidos; aviso CSS da home registrado |
 
-AtualizaÃ§Ã£o F03-E (2026-12-01): concluÃ­da â€” 246 testes em 19 arquivos, build de produÃ§Ã£o aprovado e `git diff --check` aprovado. Escopo, efeitos que aguardam sistemas futuros e referÃªncias estÃ£o em `CONDITIONS.md`.
+Atualização F03-E (2026-12-01): concluída — 246 testes em 19 arquivos, build de produção aprovado e `git diff --check` aprovado. Escopo, efeitos que aguardam sistemas futuros e referências estão em `CONDITIONS.md`.
 
 
 F01-R4 — mystical visual redesign and player identity: in progress. Palette, four-step profile flow, zodiac requirement, four zodiac art samples, and original illustrations for all 22 Major Arcana are implemented. Remaining zodiac art awaits Creator approval.
@@ -92,9 +93,9 @@ Validação F01-R6: 317 testes em 28 arquivos aprovados; npm run build aprovado 
 
 A Criadora deve revisar as capturas reais desktop, vantagem e mobile de F02-R4. Não iniciar a próxima funcionalidade antes dessa revisão. A captura de crítico natural não foi obtida e não é critério visual validado.
 
-## UX � pr�via de identidade m�stica (2026-12-02)
+## UX — prévia de identidade mística (2026-12-02)
 
-Implementado componente standalone compartilhado para a consulta informativa de zod�aco e arcanos durante a cria��o/personaliza��o. A sele��o final continua no modal Aplicar/Voltar; signo obrigat�rio, arcano opcional, identidade separada de foto e efeitos mec�nicos preservados. Testes: 337 executados: 336 aprovados e 1 falha em `LocalAccountService` (rollback de persist�ncia de sess�o).. Build bloqueado pelo or�amento de `home-page.css` (8,33 kB > 8 kB); nenhuma captura de navegador real foi gerada nesta execu��o por falta de controlador de navegador instalado. Desktop/mobile e aprova��o visual aguardam capturas revis�veis da Criadora.
+Implementado componente standalone compartilhado para a consulta informativa de zodíaco e arcanos durante a criação/personalização. A seleção final continua no modal Aplicar/Voltar; signo obrigatório, arcano opcional, identidade separada de foto e efeitos mecânicos preservados. Testes: 337 executados, 336 aprovados e 1 falha em `LocalAccountService` (rollback de persistência de sessão). Build bloqueado pelo orçamento de `home-page.css` (8,33 kB > 8 kB); nenhuma captura de navegador real foi gerada nesta execução por falta de controlador de navegador instalado. Desktop/mobile e aprovação visual aguardam capturas revisáveis da Criadora.
 
 ## Perfil — P01 aprovada (2026-12-04)
 

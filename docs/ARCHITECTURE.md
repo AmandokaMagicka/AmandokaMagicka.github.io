@@ -97,6 +97,8 @@ Esta autenticação é uma camada de teste local, sujeita a alteração pelo pr�
 
 `src/engine/characters` contém modelo, validação, derivação e migração puros, compostos pelos tipos dos motores F02/F03. `CharacterService` exige sessão ativa local e persiste uma coleção mult personagem por conta via `LocalStorageService`, com namespace pela conta e sua data de criação; IDs usados permanecem reservados mesmo após exclusão. `CatalogDataService.loadBundle()` fornece catálogo e manifesto para validar IDs e registrar compatibilidade do snapshot. Rascunhos só ficam jogáveis pela operação validada `complete`; campanhas não são vinculadas nesta etapa.
 
+O editor visual da miniatura (MiniatureAppearanceEditorComponent) é reutilizado na etapa de aparência do criador e na edição pela biblioteca. Suas configurações continuam dentro de CharacterRecord.miniatureAppearance; o catálogo public/data/character/miniature-components.json declara as artes, compatibilidade, âncoras, cores e estado de produção. A F05-J disponibiliza duas bases corporais sem rosto e camadas iniciais independentes para olhos, sobrancelhas, nariz, boca e cabelo curto, com recoloração sombreada de pele e íris. As versões corporais originais com rosto fechado foram preservadas. Componentes sem arte permanecem pendentes.
+
 Esquema, estados, migração e limites estão em [CHARACTERS.md](CHARACTERS.md). F04-A não altera interface, perfil ou imagens. Progressão detalhada de XP e integração de campanha permanecem pendentes.
 
 ## F02-R4 — fronteira da física 3D

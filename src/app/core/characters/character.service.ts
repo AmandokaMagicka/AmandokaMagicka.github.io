@@ -68,7 +68,7 @@ export class CharacterService {
     const mechanical = reconcileCharacterSpellState(reconcileCharacterStartingEquipment(
       reconcileCharacterProficiencies({ ...clone(character), updatedAt: this.now() }, index), index), index);
     const candidate = await this.reconcileMiniatureChanges(previous, mechanical);
-    const updated = validateCharacter(candidate, index, previous.status !== 'draft');
+    const updated = validateCharacter(candidate, index, false, true);
     store.records[position] = updated;
     this.writeStore(store);
     return clone(updated);
@@ -78,13 +78,13 @@ export class CharacterService {
     const index = await this.catalogIndex();
     const store = await this.readStore(index);
     const record = store.records.find((item) => item.id === id);
-    return record ? clone(validateCharacter(record, index)) : null;
+    return record ? clone(validateCharacter(record, index, false, true)) : null;
   }
 
   async list(): Promise<CharacterRecord[]> {
     const index = await this.catalogIndex();
     const store = await this.readStore(index);
-    return store.records.map((record) => clone(validateCharacter(record, index)));
+    return store.records.map((record) => clone(validateCharacter(record, index, false, true)));
   }
 
   async exportJson(id: string): Promise<string> {
@@ -122,6 +122,14 @@ export class CharacterService {
   }
 
   async update(id: string, changes: Partial<Omit<CharacterRecord, 'id' | 'createdAt' | 'updatedAt'>>): Promise<CharacterRecord> {
+    return this.updateInternal(id, changes, false);
+  }
+
+  async updateProgress(id: string, changes: Partial<Omit<CharacterRecord, 'id' | 'createdAt' | 'updatedAt'>>): Promise<CharacterRecord> {
+    return this.updateInternal(id, changes, true);
+  }
+
+  private async updateInternal(id: string, changes: Partial<Omit<CharacterRecord, 'id' | 'createdAt' | 'updatedAt'>>, allowRuleWarnings: boolean): Promise<CharacterRecord> {
     const index = await this.catalogIndex();
     const store = await this.readStore(index);
     const position = store.records.findIndex((record) => record.id === id);
@@ -142,7 +150,7 @@ export class CharacterService {
     const mechanical = reconcileCharacterSpellState(reconcileCharacterStartingEquipment(reconcileCharacterProficiencies(
       { ...clone(previous), ...clone(changes), id, createdAt: previous.createdAt, updatedAt: this.now() }, index), index), index);
     const candidate = await this.reconcileMiniatureChanges(previous, mechanical);
-    const updated = validateCharacter(candidate, index, previous.status !== 'draft');
+    const updated = validateCharacter(candidate, index, previous.status !== 'draft' && !allowRuleWarnings, allowRuleWarnings || previous.status === 'draft');
     store.records[position] = updated;
     this.writeStore(store);
     return clone(updated);
@@ -225,7 +233,7 @@ export class CharacterService {
       store = migrateCharacterStore(value, index.manifest, this.now());
       const ids = new Set<string>();
       store.records = store.records.map((record) => {
-        const valid = validateCharacter(record, index);
+        const valid = validateCharacter(record, index, false, true);
         if (ids.has(valid.id)) throw new Error(`Identificador duplicado: ${valid.id}`);
         ids.add(valid.id);
         return valid;

@@ -128,7 +128,7 @@ describe('miniature appearance personalization rules', () => {
     expect(appearance.layers.map((layer) => layer.component)).toEqual(['body', 'skin-tone', 'face', 'eyes', 'hair']);
     const reset = restoreDefaultMiniatureAppearance(catalog, 'species.human', 'humanoid-small');
     expect(reset.bodyTypeId).toBe('humanoid-small');
-    expect(reset.layers.map((layer) => layer.asset.id)).toEqual(['body.small', 'skin.base', 'face.default', 'eyes.default']);
+    expect(reset.layers.map((layer) => layer.asset.id)).toEqual(['body.small', 'skin.base', 'face.default', 'hair.short', 'eyes.default']);
   });
 
   it('removes stale assets and keeps legacy appearances without invented artwork', () => {

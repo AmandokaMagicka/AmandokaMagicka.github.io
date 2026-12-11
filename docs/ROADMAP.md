@@ -464,7 +464,6 @@ Validação local: `npm.cmd test -- --watch=false` aprovou **725 testes em 77 ar
 
 - CI remoto [run 48872011328](https://github.com/AmandokaMagicka/AmandokaMagicka.github.io/actions/runs/48872011328), evento `push`, `success`, commit `72452fac1fe6fee117e4669111032db03fa0cb2f`; passaram instalação, Chromium, suíte, builds padrão/Pages e Playwright. O percurso E2E incluiu a F05-J em 1024 e 390 CSS px.
 - Validação local: 725 testes/77 arquivos; builds padrão e Pages sequenciais; `node --check` e `git diff --check` aprovados. Bundle inicial 647,52 kB; sem aviso CSS.
-- A publicação e o smoke test de produção são complementados no registro final desta entrega.
 
 ### 17. F22-A — Preparar e publicar a entrega do MVP
 
@@ -497,15 +496,30 @@ Validação local: `npm.cmd test -- --watch=false` aprovou **725 testes em 77 ar
 | F16-A | F10-A, F13-A, F14-B, F15-A, F17-A |
 | F18-A | estado integrado de F06-A–F17-A, especialmente F16-A |
 | F00-R1 | Fluxos integrados de F06-A–F18-A |
+
 | F22-A | F00-R1 |
 
 ### Caminho crítico
 
-F06-A → F07-A → F08-A → F09-A → F10-A → F15-A → F11-A → F12-A → F13-A; em paralelo, F10-A → F14-A → F14-B e F06-A/F07-A/F12-A → F17-A; os ramos convergiram em F16-A → F18-A. F00-R1 está em execução parcial; depois de fechar seus gates, segue F22-A.
+F06-A → F07-A → F08-A → F09-A → F10-A → F15-A → F11-A → F12-A → F13-A; em paralelo, F10-A → F14-A → F14-B e F06-A/F07-A/F12-A → F17-A; os ramos convergiram em F16-A → F18-A. F00-R1 e F22-A foram concluídas no recorte aprovado do MVP.
 
 F05-J foi formalmente transferida ao pós-MVP e não é gate de publicação. Sua homologação continua pendente e a transferência não aceita as bases, proporções, encaixes ou outras artes existentes.
 
 Há três ramos que convergiram em F16-A: F13-A pelo combate; F10-A → F14-A → F14-B para NPCs/investigação; e F06-A/F07-A/F12-A → F17-A para recompensas/evolução. F16-A, F18-A, F00-R1 e F22-A foram concluídas no recorte do MVP. A expansão artística F05, os editores F19/F20 e a plataforma social não estão no caminho crítico e constam no backlog pós-MVP.
+
+#### Homologação em produção F22-A (2026-12-11)
+
+| Verificação | Resultado | Evidência e limite |
+|---|---|---|
+| Workflow Pages | **Sucesso** | [Run 48873469740](https://github.com/AmandokaMagicka/AmandokaMagicka.github.io/actions/runs/48873469740), evento `push`, commit `5e87c6207c4441553beb8fb6a390bac880a5b549`. Suíte, build Pages, fallback SPA e deploy passaram. |
+| Site e artefato | **Sucesso** | `https://amandokamagicka.github.io/` respondeu 200. JS (557.506 bytes) e CSS (90.010 bytes) publicados retornaram 200 e têm SHA-256 idêntico ao build local validado. |
+| Jornada desktop/mobile | **Sucesso** | Playwright percorreu em 1440×960 e 390×844 criação/acesso de conta local, personagem, ficha/inventário/equipamento, O Eco Sem Nome, exploração, diálogo, pistas, combate, recompensa, edição e save/resume. Sem overflow ou erro de página; Axe sem violações nos estados percorridos. |
+| Personalização F05-J | **Sucesso técnico; arte não aprovada** | Editor, bases e composição, importação/exportação de aparência e PNG com/sem moldura percorridos em 1024 e 390 px. Isso não equivale a homologação artística; F05-J está no pós-MVP. |
+| Rotas diretas/reload | **Sucesso** | Rota autenticada de tabuleiro abriu diretamente e permaneceu após reload. GitHub Pages respondeu com status HTTP 404 no fallback SPA, servindo `404.html`; aplicação resolvida a rota e retomou a campanha. |
+| Rede/console | **Sucesso no smoke executado** | Home 1440/390 px: HTTP 200, assets estáticos 200, sem erros de console/página, recursos HTTP inválidos ou falhas de rede. Fluxo completo não mostrou exceções JavaScript. |
+| Capturas | **Registradas localmente** | Arquivos `artifacts/f22-production-*`, ignorados pelo Git conforme regra de capturas locais. |
+
+O commit `5e87c6207c4441553beb8fb6a390bac880a5b549` publicou o código `v0.1.0-mvp`; o tag de release aponta para esse commit. A homologação F05-J continua pendente por decisão da Criadora e não certifica as artes.
 
 ## Riscos e bloqueios
 
@@ -515,12 +529,12 @@ Há três ramos que convergiram em F16-A: F13-A pelo combate; F10-A → F14-A �
 | Regras/catalogação tratadas como sistema executável | Erro de combate, magia ou progressão apesar de catálogos e testes isolados | Executar somente o recorte usado na aventura e auditar cada campo mecânico desse recorte contra SRD 5.2.1 |
 | LocalStorage/conta local confundidos com segurança remota | Falsa promessa de autenticação, recuperação ou proteção contra edição no dispositivo | Declarar escopo local; não alegar sincronização; backend e mudanças de política exigem decisão/autorização separada |
 | Arte modular atual não está visualmente fechada | Encaixes incorretos ou aparência inconsistente em personagens | Concluir F05-J com navegador real e aprovação; usar só combinações compatíveis disponíveis |
-| Workflow de Pages ainda sem execução remota aprovada | A alteração do workflow não tem resultado registrado no GitHub Actions | Executar/verificar CI e smoke test em F22-A, mediante autorização de publicação |
+| F05-J artística adiada | A diversidade e integração de arte permanecem limitadas | Manter a homologação no backlog pós-MVP; não considerar artes existentes aprovadas |
 | Orçamento CSS do editor excedido | Crescimento do bundle/folha e manutenção do editor | Acompanhar durante F05-J; reduzir somente se melhorar o fluxo sem refatoração fora de escopo |
-| Homologação do MVP incompleta | O playthrough F16-A não cobre persistência após reload, todos os viewports, teclado e isolamento entre contas | F18-A implementa save/resume; F00-R1 fecha a homologação completa em desktop/mobile |
+| Cobertura de homologação não exaustiva | A matriz ainda identifica combinações de viewport/teclado que não foram percorridas integralmente | Manter as lacunas documentadas no backlog e não alegar validação além das evidências registradas |
 | Escopo cresce para editor, arte e plataforma social | Adia a experiência central do MVP | Congelar MVP no conjunto F05-J–F18-A; mover expansões para pós-MVP |
 
-F18-A persiste o runtime e a campanha em snapshots versionados; não há migração entre versões, apenas rejeição preservadora de payload incompatível. Concentração foi retomada em navegador e os estados temporários são cobertos pelo motor; a UI atual não expõe relógio para acionar a expiração em navegador. Permanecem gates abrangentes de F00-R1 antes da publicação.
+F18-A persiste o runtime e a campanha em snapshots versionados; não há migração entre versões, apenas rejeição preservadora de payload incompatível. Concentração foi retomada em navegador e os estados temporários são cobertos pelo motor; a UI atual não expõe relógio para acionar a expiração em navegador. A matriz de cobertura e as limitações mecânicas continuam documentadas; não são gates adicionais de publicação para o escopo aprovado do MVP.
 
 ## Checklist de homologação
 

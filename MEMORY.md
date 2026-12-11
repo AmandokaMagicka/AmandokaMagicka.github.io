@@ -9,7 +9,14 @@ A revisão partiu de `main`/`origin/main` em `d9d5e9906805df5fb04aab51d72a3860ff
 - `node --check tools/f00-responsive-e2e.cjs` e `git diff --check`: aprovados.
 - CI remoto [run 48872011328](https://github.com/AmandokaMagicka/AmandokaMagicka.github.io/actions/runs/48872011328): `push`, commit `72452fac1fe6fee117e4669111032db03fa0cb2f`, `success` (5m49s). Passaram npm ci, Chromium, testes, builds padrão/Pages, jornada E2E em cinco larguras e revisão F05-J em 1024/390 px.
 
-Publicação e smoke test em produção: registrados após conclusão abaixo.
+Publicação e smoke test concluídos:
+
+- GitHub Actions [Pages run 48873469740](https://github.com/AmandokaMagicka/AmandokaMagicka.github.io/actions/runs/48873469740): `push`, commit `5e87c6207c4441553beb8fb6a390bac880a5b549`, `success`. O mesmo build validado passou em testes e build Pages, adicionou o fallback `404.html` e publicou.
+- O domínio `https://amandokamagicka.github.io/` respondeu HTTP 200. `main-APPX3LXE.js` (557.506 bytes) e `styles-5BWG3VEC.css` (90.010 bytes) retornaram 200 e seus SHA-256 foram idênticos ao build local validado.
+- Chromium em produção passou a jornada inteira com conta/personagem de teste em 1440×960 e 390×844: cadastro/acesso local, ficha/inventário/equipamento, aventura, exploração, diálogo, pistas, combate, recompensa, edição/reabertura e save/resume. Ambos chegaram a sucesso sem overflow; Axe não reportou violações nos estados percorridos. F05-J também passou em 1024 e 390 px, incluindo as três bases, editor, round-trip JSON e PNG com/sem moldura.
+- Navegação direta autenticada para `/personagens/:id/tabuleiro` serviu o shell `404.html` do Pages (HTTP 404 esperado para fallback SPA), manteve a rota protegida e completou a aventura após reload. Os assets estáticos não tiveram respostas de erro. O probe da home em desktop/mobile retornou 200, sem erros de console/página ou falhas de rede, com `scrollWidth` igual à viewport.
+- Evidências locais ignoradas pelo Git em `artifacts/`: `f22-production-*` (capturas do fluxo e F05-J). F05-J artística continua sem aprovação; o adiamento não aceita arte existente.
+
 # Memória de desenvolvimento
 
 ## Registro F05-J anterior à decisão de escopo — revisão visual (2026-12-11)

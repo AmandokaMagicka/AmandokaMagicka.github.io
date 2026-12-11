@@ -91,6 +91,20 @@ describe('miniature appearance personalization rules', () => {
     expect(appearance.layers.some((layer) => layer.component === 'eyes')).toBe(false);
   });
 
+  it('removes legacy facial layers when selecting a complete head and keeps independent hair', () => {
+    const catalog = makeCatalog();
+    const eye = catalog.categories.eyes[0];
+    const hair = catalog.categories.hair[0];
+    eye.compatibility = baseCompatibility;
+    hair.compatibility = baseCompatibility;
+    let appearance = restoreDefaultMiniatureAppearance(catalog, 'species.human');
+    appearance = selectMiniatureComponent(appearance, catalog, hair.id, 'species.human');
+    expect(appearance.layers.some((entry) => entry.component === 'eyes')).toBe(true);
+    appearance = selectMiniatureComponent(appearance, catalog, 'face.default', 'species.human');
+    expect(appearance.layers.some((entry) => entry.component === 'eyes')).toBe(false);
+    expect(appearance.layers.some((entry) => entry.component === 'hair')).toBe(true);
+  });
+
   it('applies only catalog-listed color variants and rejects unknown colors or equipment categories', () => {
     const catalog = makeCatalog();
     let appearance = restoreDefaultMiniatureAppearance(catalog, 'species.human');

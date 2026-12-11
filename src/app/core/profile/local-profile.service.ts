@@ -13,8 +13,10 @@ export class LocalProfileService {
   readonly revision = signal(0);
   private active = false;
   constructor(private readonly storage: LocalStorageService, @Optional() @Inject(LocalAccountService) private readonly accounts: LocalAccountService | null = null) {
-    this.active = storage.get<boolean>(this.profileSessionKey()) === true && this.profile !== null;
-    if (!this.active) storage.remove(this.profileSessionKey());
+    let sessionActive = false;
+    try { sessionActive = storage.get<boolean>(this.profileSessionKey()) === true; } catch { /* Storage can be restricted by the browser. */ }
+    this.active = sessionActive && this.profile !== null;
+    if (!this.active) { try { storage.remove(this.profileSessionKey()); } catch { /* Session cleanup is best effort. */ } }
   }
 
   get activeProfile(): LocalProfile | null { this.revision(); return this.active ? this.profile : null; }
@@ -26,14 +28,16 @@ export class LocalProfileService {
   }
   deactivate(): void {
     this.active = false;
-    this.storage.remove(this.profileSessionKey());
-    this.storage.remove(PROFILE_SESSION_KEY);
+    try { this.storage.remove(this.profileSessionKey()); } catch { /* Keep the in-memory profile inactive if storage is restricted. */ }
+    try { this.storage.remove(PROFILE_SESSION_KEY); } catch { /* Legacy session cleanup is best effort. */ }
     this.revision.update((value) => value + 1);
   }
 
   get profile(): LocalProfile | null {
     const key = this.profileStorageKey();
-    const stored = this.storage.get<unknown>(key);
+    const inspected = this.storage.inspect<unknown>(key);
+    if (inspected.status !== 'valid') return null;
+    const stored = inspected.payload;
     if (!stored) return null;
     if (this.isProfile(stored)) {
       const migrated = this.migrateSymbolicAvatar(stored);
@@ -42,10 +46,7 @@ export class LocalProfileService {
     }
 
     const migrated = this.migrateLegacyProfile(stored);
-    if (!migrated) {
-      this.storage.remove(key);
-      return null;
-    }
+    if (!migrated) return null;
     const withSymbols = this.migrateSymbolicAvatar(migrated);
     this.storage.set(key, withSymbols);
     return withSymbols;
@@ -53,6 +54,12 @@ export class LocalProfileService {
 
   save(username: string, avatar: string, image: ProfileImageSelection = { source: 'preset' }, identity: { zodiacId: string | null; arcanaId?: string | null } = { zodiacId: this.profile?.zodiacId ?? null, arcanaId: this.profile?.arcanaId ?? null }): LocalProfile {
     const current = this.profile;
+    const existing = this.storage.inspect<unknown>(this.profileStorageKey());
+    if (existing.status === 'unavailable') throw new Error('profile-storage-unavailable');
+    if (existing.status === 'invalid' || existing.status === 'incompatible'
+      || (existing.status === 'valid' && existing.payload != null && !current && !this.migrateLegacyProfile(existing.payload))) {
+      throw new Error(existing.status === 'incompatible' ? 'profile-data-incompatible' : 'profile-data-invalid');
+    }
     const errors = validateProfile(username, avatar, {
       allowReservedNickname: false,
       imageSelection: image,

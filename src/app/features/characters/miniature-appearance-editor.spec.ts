@@ -20,8 +20,10 @@ function visualComponent(id: string, category: MiniatureCatalogComponent['catego
     ...(options.colorVariants ? { colorVariants: options.colorVariants } : {}) };
 }
 
-const body = visualComponent('body.standard', 'body', { colorSlots: { skin: '#ffb46f' }, colorSlotModes: { skin: 'shaded-skin' },
-  colorVariants: [{ id: 'skin.warm', name: 'Quente', colors: { skin: '#b9875c' } }] });
+const body = { ...visualComponent('body.standard', 'body', { colorSlots: { skin: '#ffb46f' }, colorSlotModes: { skin: 'shaded-skin' },
+  colorVariants: [{ id: 'skin.warm', name: 'Quente', colors: { skin: '#b9875c' } }] }), order: 8 };
+const feminineBody = { ...body, id: 'body.feminine', name: 'Base corporal feminina', order: 9,
+  asset: { ...body.asset, path: 'assets/miniatures/components/body/feminine.png' } };
 const skin = visualComponent('skin.base', 'skin-tone', { colorSlots: { skin: '#ff00ff' },
   colorVariants: [{ id: 'skin.warm', name: 'Quente', colors: { skin: '#b9875c' } }, { id: 'skin.cool', name: 'Fria', colors: { skin: '#c8a9a0' } }] });
 const eyes = visualComponent('eyes.angular', 'eyes', { colorSlots: { iris: '#d99534' }, colorSlotModes: { iris: 'shaded-iris' },
@@ -32,9 +34,9 @@ const pendingClothes = visualComponent('clothing.travelers', 'clothing', { artwo
 const catalog: MiniatureCatalog = {
   formatVersion: MINIATURE_CATALOG_FORMAT_VERSION,
   coordinateSystem: { canvasWidth: MINIATURE_CANVAS_SIZE, canvasHeight: MINIATURE_CANVAS_SIZE, unit: 'px', anchorUnit: 'normalized', origin: 'top-left' },
-  standardAnchors: ['neck'], availableImagePaths: [body.asset.path, skin.asset.path, hair.asset.path],
+  standardAnchors: ['neck'], availableImagePaths: [body.asset.path, feminineBody.asset.path, skin.asset.path, hair.asset.path],
   bodyTypes: [{ id: 'humanoid-standard', name: 'Humanoide padrão' }],
-  categories: { ...emptyCategories, body: [body], 'skin-tone': [skin], eyes: [eyes], hair: [hair], clothing: [pendingClothes] }, incompatibilities: [],
+  categories: { ...emptyCategories, body: [body, feminineBody], 'skin-tone': [skin], eyes: [eyes], hair: [hair], clothing: [pendingClothes] }, incompatibilities: [],
 };
 const originalAppearance: CharacterMiniatureAppearance = { formatVersion: 1, layers: [
   { id: 'layer:body', component: 'body', asset: { id: body.id, ...body.asset }, order: 10 },
@@ -65,7 +67,9 @@ describe('MiniatureAppearanceEditorComponent', () => {
     const fixture = createEditor();
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('app-miniature-composition')).not.toBeNull();
-    expect(element.querySelectorAll('.category-tab')).toHaveLength(15);
+    const labels = [...element.querySelectorAll('.category-tab')].map((button) => button.textContent?.trim());
+    expect(labels).toContain('Cabeças');
+    for (const label of ['Rosto', 'Olhos', 'Sobrancelhas', 'Nariz', 'Boca']) expect(labels).not.toContain(label);
     expect(element.querySelector('.preview-pending')).toBeNull();
     [...element.querySelectorAll<HTMLButtonElement>('.category-tab')].find((button) => button.textContent?.includes('Roupas'))?.click();
     fixture.detectChanges();
@@ -75,6 +79,22 @@ describe('MiniatureAppearanceEditorComponent', () => {
     expect(pendingOption?.disabled).toBe(true);
     expect(pendingOption?.textContent).toContain('Arte pendente');
     expect(element.querySelectorAll('.component-option img')).toHaveLength(0);
+  });
+
+  it('shows skin controls only in Corpo and hides perspective buttons', () => {
+    const fixture = createEditor();
+    const element = fixture.nativeElement as HTMLElement;
+    const tabs = [...element.querySelectorAll<HTMLButtonElement>('.category-tab')].map((button) => button.textContent?.trim());
+    expect(tabs).not.toContain('Pele');
+    expect(tabs).toContain('Maquiagem');
+    expect(element.querySelectorAll('.skin-palette')).toHaveLength(1);
+    expect(element.querySelectorAll('.color-section .color-options')).toHaveLength(0);
+    expect(element.querySelector('.custom-color-control input[type="color"]')).not.toBeNull();
+    expect(element.querySelector('.perspectives')).toBeNull();
+    const swatch = element.querySelector<HTMLButtonElement>('.skin-swatch')!;
+    swatch.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.bodyLayer?.colors?.['skin']).toBe('#b9875c');
   });
 
   it('edits components and catalog colors in a local draft; cancel leaves the character untouched', () => {
@@ -133,5 +153,51 @@ describe('MiniatureAppearanceEditorComponent', () => {
     expect(editor.customColorValue).toBe('#693aa8');
     editor.undo();
     expect(editor.customColorValue).toBe('#4b9bd3');
+  });
+
+  it('switches directly between masculine and feminine body bases and keeps the chosen skin color', () => {
+    const fixture = createEditor();
+    const editor = fixture.componentInstance;
+    expect(editor.compatibleBodyComponents.map((component) => component.id)).toEqual(expect.arrayContaining([body.id, feminineBody.id]));
+    editor.selectCategory('skin-tone');
+    editor.selectCustomSkinColor('#3b83a4');
+    const bodySelect = (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>('#body-base')!;
+    bodySelect.value = feminineBody.id;
+    bodySelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(editor.bodyLayer?.asset.id).toBe(feminineBody.id);
+    expect(editor.bodyLayer?.colors?.['skin']).toBe('#3b83a4');
+    expect(bodySelect?.value).toBe(feminineBody.id);
+  });
+
+  it('edits the left and right eyebrow as independent layers', () => {
+    const left = visualComponent('brow.left', 'eyebrows');
+    const right = { ...visualComponent('brow.right', 'eyebrows'), side: 'right' as const };
+    left.side = 'left';
+    const eyebrowCatalog = { ...catalog, availableImagePaths: [...catalog.availableImagePaths, left.asset.path, right.asset.path],
+      categories: { ...catalog.categories, eyebrows: [left, right] } };
+    const fixture = TestBed.createComponent(MiniatureAppearanceEditorComponent);
+    fixture.componentRef.setInput('character', character);
+    fixture.componentRef.setInput('catalog', eyebrowCatalog);
+    fixture.detectChanges();
+    const editor = fixture.componentInstance;
+    editor.selectCategory('eyebrows');
+    editor.selectComponent(left);
+    editor.selectEyebrowSide('right');
+    editor.selectComponent(right);
+    expect(editor.appearance.layers.filter((layer) => layer.component === 'eyebrows').map((layer) => layer.asset.id))
+      .toEqual(['brow.left', 'brow.right']);
+    editor.removeSelected();
+    expect(editor.appearance.layers.filter((layer) => layer.component === 'eyebrows').map((layer) => layer.asset.id)).toEqual(['brow.left']);
+  });
+
+  it('shows the saved body in the selector when reopening an appearance', () => {
+    const fixture = TestBed.createComponent(MiniatureAppearanceEditorComponent);
+    fixture.componentRef.setInput('character', { ...character, miniatureAppearance: { ...originalAppearance, layers: [
+      { id: 'layer:body', component: 'body', asset: { id: feminineBody.id, ...feminineBody.asset }, order: 10 },
+    ] } });
+    fixture.componentRef.setInput('catalog', catalog);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>('#body-base')?.value).toBe(feminineBody.id);
   });
 });

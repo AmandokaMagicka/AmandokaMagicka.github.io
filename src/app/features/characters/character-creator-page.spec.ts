@@ -93,6 +93,57 @@ describe('CharacterCreatorPage', () => {
     expect(navigation).toHaveBeenCalledWith(['/personagens']);
   });
 
+  it('keeps the first background ability increase while the second choice is pending', async () => {
+    const fixture = TestBed.createComponent(CharacterCreatorPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const page = fixture.componentInstance;
+    const persistIncrease = vi.spyOn(page as unknown as {
+      setBackgroundIncrease: (value: NonNullable<CharacterRecord['backgroundAbilityIncrease']>) => Promise<void>;
+    }, 'setBackgroundIncrease').mockResolvedValue();
+
+    await page.setBackgroundIncreaseTwo('wisdom');
+    expect(page.backgroundIncreaseByTwo).toBe('wisdom');
+    expect(persistIncrease).not.toHaveBeenCalled();
+
+    await page.setBackgroundIncreaseOne('intelligence');
+    expect(persistIncrease).toHaveBeenCalledWith({ kind: 'two', increaseByTwo: 'wisdom', increaseByOne: 'intelligence' });
+  });
+
+  it('keeps the name entered in the visible creator field when advancing and saving the draft', async () => {
+    const fixture = TestBed.createComponent(CharacterCreatorPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const page = fixture.componentInstance;
+    await page.startDraft();
+    fixture.detectChanges();
+    const name = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('input[name="name"]')!;
+    name.value = 'Ranger Regression';
+    name.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    const age = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('input[name="age"]')!;
+    age.value = '28';
+    age.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(page.nameDraft).toBe('Ranger Regression');
+    await page.goToStep(2);
+    expect(service.save).toHaveBeenCalledWith(expect.objectContaining({ name: 'Ranger Regression', identity: expect.objectContaining({ age: 28 }) }));
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('#creator-title')?.textContent).toContain('Ranger Regression');
+  });
+
+  it('restores the persisted character name when editing through the library route', async () => {
+    const saved = { ...draft, name: 'Elyra Revisada', status: 'complete', classProgression: [], feats: [], languages: [] } as CharacterRecord;
+    service.list.mockResolvedValue([saved]);
+    const fixture = TestBed.createComponent(CharacterCreatorPage);
+    const page = fixture.componentInstance;
+    await page.loadRouteDraft(saved.id);
+
+    expect(page.nameDraft).toBe('Elyra Revisada');
+    expect(page.activeDraft?.name).toBe('Elyra Revisada');
+  });
+
   it('renders each of the seven F04-I.2–I.8 forms inside the existing wizard', async () => {
     const fixture = TestBed.createComponent(CharacterCreatorPage);
     fixture.detectChanges();

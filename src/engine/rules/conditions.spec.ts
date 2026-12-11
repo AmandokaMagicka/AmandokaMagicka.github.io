@@ -1,6 +1,7 @@
 import {
   CONDITION_IDS, CONDITION_EFFECT_CONTRACTS, ConditionApplication, ConditionError, ConditionState,
   activeConditions, applyCondition, applyConditionImmunity, createConditionState, deriveConditionDamageEffects, deriveConditionMovementEffects, deriveD20ConditionEffects,
+  deriveConditionAttackEffects,
   effectiveConditionImmunities, expireConditions, removeConditionSource,
 } from './conditions';
 import { CONDITION_LABELS_PT } from './condition-labels.pt';
@@ -63,7 +64,7 @@ describe('D&D 2024 conditions (F03-E)', () => {
     const state = put(createConditionState('hero'), app('exh', 'exhaustion', 3), app('grapple', 'grappled'), app('petrify', 'petrified'));
     expect(deriveConditionMovementEffects(state)).toMatchObject({ speedReductionFeet: 15, speedIsZero: true });
     expect(deriveConditionDamageEffects(state)).toMatchObject({ resistanceTypes: ['all'], immunityTypes: ['poison'] });
-    expect(CONDITION_EFFECT_CONTRACTS.some((item) => item.condition === 'petrified' && item.domain === 'damage' && item.execution === 'pending')).toBe(true);
+    expect(CONDITION_EFFECT_CONTRACTS.some((item) => item.condition === 'petrified' && item.domain === 'damage' && item.execution === 'implemented')).toBe(true);
   });
 
   it('derives Incapacitated and Prone, then keeps Prone after Unconscious expires', () => {
@@ -110,6 +111,17 @@ describe('D&D 2024 conditions (F03-E)', () => {
     expect(dex.disadvantage).toHaveLength(1);
     const charmedTarget = put(createConditionState('npc'), { ...app('charm', 'charmed'), source: src('enchanter', 'hero') });
     expect(deriveD20ConditionEffects(createConditionState('hero'), { testType: 'ability', ability: 'charisma', socialInteraction: { actorId: 'hero', targetState: charmedTarget } }).advantage).toHaveLength(1);
+  });
+
+  it('grants Advantage to an Invisible attacker unless the target can see them', () => {
+    const invisible = put(createConditionState('hero'), app('invisibility', 'invisible'));
+    const target = createConditionState('goblin');
+    expect(deriveConditionAttackEffects(invisible, target, { targetId: 'goblin', distanceFeet: 5, ranged: false }).advantage)
+      .toHaveLength(1);
+    expect(deriveConditionAttackEffects(invisible, target, { targetId: 'goblin', distanceFeet: 5, ranged: false,
+      targetCanSeeInvisible: true }).advantage).toHaveLength(0);
+    expect(CONDITION_EFFECT_CONTRACTS.some((item) => item.condition === 'invisible' && item.domain === 'attack'
+      && item.execution === 'implemented')).toBe(true);
   });
 
   it.each(CONDITION_IDS)('accepts condition %s', (condition) => {

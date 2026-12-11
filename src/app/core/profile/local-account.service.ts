@@ -23,23 +23,30 @@ export class LocalAccountService {
 
   constructor(private readonly storage: LocalStorageService) {
     const session = storage.get<{ active: boolean; nickname: string }>(SESSION_KEY);
-    const account = session?.nickname ? this.findAccount(session.nickname) : null;
+    let account: LocalAccount | null = null;
+    try { account = session?.nickname ? this.findAccount(session.nickname) : null; }
+    catch { /* Keep the damaged account record for recovery; do not block app startup. */ }
     this.current.set(session?.active && account ? account.nickname : null);
-    if (!this.current()) storage.remove(SESSION_KEY);
+    if (!this.current()) { try { storage.remove(SESSION_KEY); } catch { /* Session cleanup is best effort. */ } }
     if (typeof window !== 'undefined') window.addEventListener('storage', this.onStorage);
   }
 
-  get account(): LocalAccount | null { return this.current() ? this.findAccount(this.current()!) : null; }
+  get account(): LocalAccount | null {
+    try { return this.current() ? this.findAccount(this.current()!) : null; }
+    catch { return null; }
+  }
   get activeNickname(): string | null { return this.current(); }
   get signedIn(): boolean { return this.current() !== null; }
   get profileDraft(): LocalAccount['profileDraft'] { this.accountRevision(); return this.account?.profileDraft ?? undefined; }
-  isNicknameTaken(nickname: string): boolean { return this.findAccount(nickname) !== null; }
+  isNicknameTaken(nickname: string): boolean { try { return this.findAccount(nickname) !== null; } catch { return false; } }
   onSessionChange(listener: (nickname: string | null) => void): () => void { this.sessionListeners.add(listener); return () => this.sessionListeners.delete(listener); }
   private notifySession(): void { for (const listener of this.sessionListeners) listener(this.activeNickname); }
   private readonly onStorage = (event: StorageEvent): void => {
     if (event.key !== SESSION_KEY) return;
     const session = event.newValue ? safeSession(event.newValue) : null;
-    const account = session?.nickname ? this.findAccount(session.nickname) : null;
+    let account: LocalAccount | null = null;
+    try { account = session?.nickname ? this.findAccount(session.nickname) : null; }
+    catch { /* Ignore an unreadable cross-tab account catalog without discarding its data. */ }
     this.current.set(session?.active && account ? account.nickname : null);
     this.notifySession();
   };
@@ -102,7 +109,12 @@ export class LocalAccountService {
     this.replaceAccount({ ...account, salt: encode(salt), passwordHash: await this.derive(newPassword, salt) });
   }
 
-  signOut(): void { this.current.set(null); this.storage.remove(SESSION_KEY); this.notifySession(); }
+  signOut(): void {
+    try { this.storage.remove(SESSION_KEY); }
+    catch { throw new Error('session-persistence-error'); }
+    this.current.set(null);
+    this.notifySession();
+  }
 
   deleteAccount(): void {
     const deleting = this.current();
@@ -124,8 +136,13 @@ export class LocalAccountService {
   }
 
   private get accountStore(): AccountStore {
-    const stored = this.storage.get<unknown>(ACCOUNT_KEY);
-    return isAccountStore(stored) ? stored : { accounts: [] };
+    const inspected = this.storage.inspect<unknown>(ACCOUNT_KEY);
+    if (inspected.status === 'missing') return { accounts: [] };
+    if (inspected.status === 'unavailable') throw new Error('account-storage-unavailable');
+    if (inspected.status === 'invalid') throw new Error('account-data-invalid');
+    if (inspected.status === 'incompatible') throw new Error('account-data-incompatible');
+    if (!isAccountStore(inspected.payload)) throw new Error('account-data-invalid');
+    return inspected.payload;
   }
 
   private findAccount(nickname: string): LocalAccount | null {
@@ -157,9 +174,14 @@ function constantTimeEqual(left: string, right: string): boolean {
   return difference === 0;
 }
 function isAccount(value: unknown): value is LocalAccount {
-  return typeof value === 'object' && value !== null && 'nickname' in value && typeof value.nickname === 'string'
-    && 'salt' in value && typeof value.salt === 'string' && 'passwordHash' in value && typeof value.passwordHash === 'string'
-    && 'createdAt' in value && typeof value.createdAt === 'string';
+  if (typeof value !== 'object' || value === null || !('nickname' in value) || typeof value.nickname !== 'string' || !value.nickname.trim()
+    || !('salt' in value) || typeof value.salt !== 'string' || !isBase64(value.salt)
+    || !('passwordHash' in value) || typeof value.passwordHash !== 'string' || !isBase64(value.passwordHash)
+    || !('createdAt' in value) || typeof value.createdAt !== 'string' || Number.isNaN(Date.parse(value.createdAt))) return false;
+  if (!('profileDraft' in value) || value.profileDraft === undefined) return true;
+  const draft = value.profileDraft;
+  return typeof draft === 'object' && draft !== null && !Array.isArray(draft)
+    && ['imageRef', 'coverImageRef', 'zodiacId', 'arcanaId'].every((key) => !(key in draft) || typeof draft[key as keyof typeof draft] === 'string' || draft[key as keyof typeof draft] === null);
 }
 function isAccountStore(value: unknown): value is AccountStore {
   return typeof value === 'object' && value !== null && 'accounts' in value && Array.isArray(value.accounts) && value.accounts.every(isAccount);
@@ -168,3 +190,4 @@ function safeSession(raw: string): { active: boolean; nickname: string } | null 
   try { const value = JSON.parse(raw) as unknown; return typeof value === 'object' && value !== null && 'active' in value && value.active === true && 'nickname' in value && typeof value.nickname === 'string' ? value as { active: boolean; nickname: string } : null; }
   catch { return null; }
 }
+function isBase64(value: string): boolean { return value.length > 0 && /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value); }

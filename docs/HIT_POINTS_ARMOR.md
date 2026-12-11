@@ -14,6 +14,8 @@ Ao mudar o modificador de Constituição, cada contribuição registrada é reca
 
 Dano reduz PV temporários primeiro e transfere o restante para PV atuais. O resultado registra absorção, dano aplicado, excesso após chegar a zero e morte instantânea. Morte por dano massivo acontece quando o dano restante depois de reduzir PV a zero iguala ou supera os PV máximos; dano recebido quando a criatura já estava em zero não é interpretado como uma nova transição para zero. Cura restaura apenas PV reais, não passa do máximo e não revive quem já morreu instantaneamente. PV temporários podem ser mantidos ou substituídos, nunca somados nem restaurados por cura.
 
+F11-A acrescenta `kind: 'creature'` para trilhas simples de PV de criaturas, sem dados de vida ou progressão de classe. `applyDamageWithDefenses` aplica tipos de dano e recebe defesas tipadas de perfil e efeitos de condição: imunidade prevalece; resistência reduz à metade arredondada para baixo; vulnerabilidade dobra; resistência e vulnerabilidade ao mesmo tipo se cancelam antes de arredondamento. O fluxo de combate continua usando as mesmas funções de PV para personagem e criatura; salvaguardas contra a morte ficam no motor de combate, usando `HitPointTrack` como estado canônico de PV.
+
 ## Classe de armadura
 
 `calculateArmorClass` recebe uma única base discriminada: sem armadura (10 + Destreza), um perfil genérico de armadura ou uma fórmula alternativa genérica com base e termos de atributos. Armaduras leves aplicam Destreza sem teto; médias limitam o bônus a +2 sem remover penalidades negativas; pesadas ignoram Destreza. O perfil não enumera itens específicos.
@@ -35,7 +37,7 @@ Regras consultadas no [SRD 5.2.1 oficial](https://media.dndbeyond.com/compendium
 
 ## Limites e evidência
 
-Não há interface, catálogo completo de itens, resistências, redução de dano, descansos, salvaguardas contra a morte ou outras condições. Morte por dano massivo é o único estado de morte resolvido aqui. O chamador deve fornecer perfis e modificadores válidos; `stackingKey` é a referência explícita para equivalência de efeitos ainda sem catálogo.
+Este módulo não contém catálogo completo de resistências, redução de dano por efeitos não selecionados, ações de combate, salvaguardas contra a morte nem interface. F11-A fornece a primeira integração de defesas e de salvaguardas, delimitada aos perfis executáveis descritos em [COMBAT.md](COMBAT.md). O chamador fornece perfis válidos; `stackingKey` permanece a referência explícita para equivalência de modificadores de CA sem catálogo de efeitos.
 
 Validação F03-D: 206 testes aprovados em 16 arquivos; build de produção sem avisos; `git diff --check` aprovado.
 

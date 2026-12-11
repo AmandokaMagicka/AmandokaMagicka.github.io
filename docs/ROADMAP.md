@@ -1,131 +1,580 @@
-# Roadmap
+# Roadmap definitivo do MVP
 
-Estados possíveis: **planejada**, **em andamento**, **concluída**. Só marque uma etapa como concluída após validar sua evidência.
+**Auditoria:** 2026-12-11 (fechamento F00-R1-ACC-01; sem publicação)
+**Fonte única do planejamento ativo:** este documento.
+**Objetivo:** entregar uma aventura solo completa, funcional e persistente dentro do escopo D&D 2024/SRD 5.2.1 adotado no projeto.
 
-| ID | Funcionalidade | Estado |
+## Como usar este documento
+
+O estado e o backlog do MVP vivem somente aqui. MEMORY.md registra decisões e histórico; ARCHITECTURE.md e os documentos temáticos descrevem contratos e limites técnicos; PLAN.md e SPEC.md preservam requisitos da iniciativa antiga de perfil. Esses documentos não são backlogs concorrentes.
+
+O MVP é client-side e salva na conta local do navegador, no mesmo perfil do navegador. O código atual não oferece contas remotas, sincronização entre dispositivos nem recuperação de dados apagados. Essa limitação não impede o objetivo single-player descrito; qualquer requisito de nuvem ou identidade remota exige uma decisão de produto e revisão explícita de segurança/privacidade.
+
+Prioridade: **P0** bloqueia o MVP; **P1** melhora qualidade sem bloquear a primeira aventura; **P2** é expansão posterior. Os status seguem a classificação solicitada:
+
+- **Concluída:** implementada, integrada e validada no escopo explicitado.
+- **Parcial:** existe uma parte útil, mas falta integração ou escopo funcional.
+- **Não validada:** existe, mas não há evidência suficiente para certificar o comportamento.
+- **Pendente:** ainda não implementada.
+- **Bloqueada:** depende de pré-requisitos funcionais ainda ausentes.
+- **Pós-MVP:** não é necessária para a primeira aventura completa.
+
+“Concluída” sempre se refere ao escopo delimitado da fase. Não significa que o projeto inteiro ou todo o SRD esteja implementado.
+
+## Diagnóstico do estado atual
+
+O projeto tem uma aplicação Angular client-side com rotas para início, sobre, legado, perfil, dados, gestão de personagens, ficha F06-A e tabuleiro. Há serviços locais de conta/perfil, persistência versionada de personagem, catálogos SRD e motores puros de dados/regras. O Eco Sem Nome já pode ser jogado do início ao fim, com mistério, combate, recompensas e progressão. F18-A acrescentou save/resume local versionado e checkpoints automáticos; a retomada de concentração foi verificada em Chromium desktop/mobile. A homologação integrada ampla continua em F00-R1.
+
+### Situação das fases e identificadores existentes
+
+| Fase existente | Estado auditado | Delimitação |
 |---|---|---|
-| F00 | Fundação do projeto | Concluída — 8 testes aprovados, build de produção e smoke test HTTP local aprovados |
-| F01 | Perfil local | Concluída — 13 testes aprovados; build de produção aprovado |
-| F01-R1 | Expansão do perfil | Concluída — 186 testes aprovados; build de produção e `git diff --check` aprovados; migração, 39 avatares, fotos IndexedDB, identidade local da Criadora e política de nicknames |
-| F01-R2 | Política definitiva de nicknames reservados | Concluída — 190 testes em 15 arquivos e build de produção aprovados; algoritmo dinâmico, proteção local da identidade e título documentados |
-| F01-R3 | Identidade, personalização e Legado do Aventureiro | Em andamento — perfil, abas, capa, símbolos, conquistas temporais, notificações/áudio e tempo visível; itens restantes descritos em `PROFILE.md` |
-| F01-R4 | Correção do fluxo de acesso e criação de perfil | Concluída — 271 testes em 22 arquivos aprovados; cabeçalho contextual, retomada local sem credenciais e criação explícita com signo obrigatório |
-| F01-R6 | Separação de cadastro, acesso e perfil | Em andamento — modal, credenciais locais com Web Crypto, perfis e drafts por conta; capturas reais entregues, revisão visual da Criadora pendente |
-| F01-R7 | Apresentação Seu Legado | Em andamento — rota `/legado`, apresentação ilustrada e CTAs por sessão implementados; suíte com 330 testes aprovados e uma falha em F04-A; build Angular gerado com avisos; capturas Edge de visitante desktop/mobile entregues; verificação visual conectada e aprovação da Criadora pendentes |
-| F02 | Motor de dados e rolagens | Concluída — motor, histórico e interface F02-R1; validação F02-R1 registrada em `DICE_ENGINE.md` |
-| F02-R1 | Reformulação da interface de rolagem | Em andamento — suíte e build bloqueados por erros TypeScript preexistentes em `profile-page.ts`; detalhes em `DICE_ENGINE.md` |
-| F02-R3 | Mesa arcana e resultados contextualizados | Em andamento — implementação inicial em `/dados`; validação por testes/build/capturas e aprovação visual pendentes |
-| F03 | Motor de regras D&D 2024 | Concluída — F03-A–H integradas; 305 testes em 26 arquivos, TypeScript, build e checagem de catálogos/referências aprovados; limites e pendências em `RULES_INTEGRATION.md` |
-| F04 | Criação de personagens | F04-A–J implementadas e validadas; exportação PNG depende das artes de miniatura pendentes em F05 |
-| F04-A | Modelo e persistência de personagens | Concluída — agregado tipado, migração defensiva, referências SRD, conclusão validada, acesso por sessão; 328 testes, TypeScript e build aprovados em worktree limpo |
-| F04-B | Escolha de classe e espécie | Concluída — referências F03-G validadas, classes limitadas ao suporte F03, subclasses por classe/ nível e pré-requisitos SRD de multiclasse; sem interface ou concessões automáticas; 347 testes, TypeScript, build e `git diff --check` aprovados |
-| F04-C | Antecedentes, talentos e idiomas | Concluída — quatro antecedentes com benefícios estruturados por IDs F03-G, talentos categorizados/pré-requisitos/repetibilidade validados, idiomas Standard/Rare e fontes preservadas; 354 testes, TypeScript, build Pages e `git diff --check` aprovados em worktree limpa baseada na baseline `1d12e86` |
-| F04-D | Distribuição de atributos | Concluída — 241 testes dos motores em 14 arquivos, TypeScript app/spec, build Pages e git diff --check aprovados; cinco falhas preexistentes de Perfil/Home registradas como pendências independentes |
-| F04-E | Perícias e proficiências | Concluída — motor integrado; 369/369 testes, 245 testes de motores, TypeScript app/spec, build Pages e diff-check aprovados; deploy confirmado no run 47350162759 (SUCCESS); commit e78aff8 |
-| F04-F | Equipamentos iniciais | Concluída e publicada — 382 testes, TypeScript, build Pages e diff-check aprovados; Actions Pages SUCCESS e site/bundles em HTTP 200; bloqueio CSS da Home resolvido separadamente em `f048af6` (7,81 kB < teto de 8 kB); detalhes em `CHARACTERS.md` |
-| F04-G | Magias iniciais | Concluída — seleção, atributos, espaços convencionais/Pacto, multiclasse, características especiais, descansos, persistência/reconciliação; 432 testes em 40 arquivos, TypeScript app/spec, build Pages e `git diff --check` aprovados; limites em `SPELLCASTING.md` |
-| F04-H | Nome, identidade e história | Concluída — identidade biográfica e narrativa persistidas, validadas na conclusão e compatíveis com registros antigos; 434 testes, TypeScript app/spec, build Pages e `git diff --check` aprovados |
-| F04-I | Interface integrada | Implementada — seleção, avisos, retomada/edição, gravação sem bloqueio por regras e exportação PNG da miniatura |
-| F04-J | Validação final | Concluída — 533 testes, TypeScript app/spec, build Pages, diff-check e revisão Edge desktop/mobile aprovados; estado da arte PNG documentado em `CHARACTERS.md` |
-| F05 | Personalização visual de miniaturas | F05-A–I publicadas; F05-J em andamento — duas bases sem rosto e camadas iniciais de olhos, sobrancelhas, nariz, boca e cabelo curto integradas; expansão artística permanece pendente |
-| F05-A | Modelo de miniaturas de personagens | Implementada — modelo visual versionado, camadas PNG alfa, ordem/cores, validação e persistência por personagem/conta; validação registrada em `CHARACTERS.md` |
-| F05-B | Catálogo de componentes visuais | Implementada — JSON estático em 15 categorias, geometria, compatibilidade, âncoras, variações de cor e estado de arte |
-| F05-C | Motor de composição de miniaturas | Implementada — composição pura, componente standalone, alinhamento por âncoras, PNG alfa e recoloração seletiva; 499 testes, TypeScript, build Pages e diff-check aprovados |
-| F05-D | Motor de personalização de aparência | Implementada — seleção, cores, compatibilidade, reconciliação e persistência visual sem efeitos mecânicos; 506 testes, TypeScript, build Pages e diff-check aprovados |
-| F05-E | Personalização visual de equipamentos | Implementada — associações tipadas com itens SRD, espelhamento de espaços equipados, compatibilidade e camadas pendentes tratadas; 511 testes, TypeScript, build Pages e diff-check aprovados |
-| F05-F | Interface de personalização de miniaturas | Concluída — editor responsivo, prévia composta e salvar/cancelar; capturas desktop/mobile em `artifacts/f05-f/`; aprovação visual registrada |
-| F05-G | Integração das miniaturas com a ficha | Concluída — compositor na ficha, editor, compatibilidade legada e equipamento sincronizado; capturas desktop/mobile e aprovação visual registradas |
-| F05-H | Preparação das miniaturas para o tabuleiro tático | Concluída — ocupação, âncoras, token reutilizável e cache de recoloração; nenhuma regra de tabuleiro/movimento/combate |
-| F05-I | Validação integrada e publicação | Concluída — 530 testes, TypeScript app/spec, build Pages e diff-check aprovados; commit e deploy registrados em `MEMORY.md`; 13 artes transparentes pendentes especificadas em `CHARACTERS.md` |
-| F05-J | Bases corporais e modularização no criador | Em andamento — bases masculina/feminina sem rosto, camadas faciais e um cabelo, paleta de pele/íris e personalização; mais estilos, espécies, equipamento, perspectivas e assimetria pendentes |
-| F06 | Ficha de personagem | Planejada |
-| F07 | Inventário e equipamentos | Planejada |
-| F08 | Tabuleiro 2D | Planejada |
-| F09 | Movimentação e colisões | Planejada |
-| F10 | Interação com objetos | Planejada |
-| F11 | Sistema de combate | Planejada |
-| F12 | Magias e habilidades | Planejada |
-| F13 | Comportamento dos inimigos | Planejada |
-| F14 | Diálogos ramificados | Planejada |
-| F15 | Eventos e condições | Planejada |
-| F16 | Missões e recompensas | Planejada |
-| F17 | Progressão de personagens | Planejada |
-| F18 | Salvamento de campanhas | Planejada |
-| F19 | Editor de mapas | Planejada |
-| F20 | Editor de campanhas | Planejada |
-| F21 | Importação e exportação | Planejada |
-| F22 | Comunidade online e publicação | Planejada |
+| F00 — Fundação | **Concluída** | Shell, navegação, estrutura Angular, carregamento de dados e armazenamento local. A nova entrega de homologação será F00-R1. |
+| F01 — Perfil e entrada | **Parcial** | Cadastro/entrada são locais e páginas de perfil/legado existem; aprovação e acabamentos visuais registrados em PROFILE.md/DESIGN.md não equivalem ao jogo. |
+| F02 — Dados e rolagens | **Parcial** | Motor e página de rolagens funcionam; subetapas visuais/contextuais têm aprovação/revisão pendente. A física 3D não é requisito do MVP. |
+| F03 — Motor de regras D&D | **Concluída** | F03-A–H concluídas no escopo documentado de regras puras e integração de catálogos; o próprio RULES_INTEGRATION.md lista efeitos que ainda não têm consumidor. |
+| F04 — Criação de personagens | **Concluída** | F04-A–J criam, validam, editam, persistem e exportam personagens; não incluem ficha ou ciclo de jogo. |
+| F05 — Miniaturas | **Parcial** | F05-A–I entregam modelo, composição, editor e token preparatório; F05-J permanece pendente de homologação visual pela Criadora, sem bloquear o desenvolvimento mecânico. |
+| F06 — Ficha de personagem | **Concluída** | F06-A integra ficha e ações persistidas; F07-A acrescenta inventário/economia. Combate e ciclo de aventura permanecem nas fases seguintes. |
+| F07 — Inventário/equipamento | **Concluída** | F07-A concluiu o inventário e a economia integrados à ficha no recorte MVP. Catálogo completo de efeitos, lojas avançadas e crafting permanecem pós-MVP. |
+| F08 — Tabuleiro 2D | **Concluída** | F08-A entrega duas cenas estáticas em grade, ocupação validada e tokens F05-H; F09-A e F10-A conectam movimento e interação mecânica. |
+| F09 — Movimento e colisões | **Concluída** | F09-A calcula alcance e rotas válidas por custo, com prévia e confirmação no tabuleiro. F09-B validou a jornada nas duas cenas, terreno difícil, obstáculos, ocupação, objetos, diálogos, pistas e retomada dos checkpoints F18-A. |
+| F10 — Interação com objetos | **Concluída** | F10-A implementa descoberta, investigação e ações idempotentes em objetos, portas e mecanismos das cenas estáticas. |
+| F11 — Combate | **Concluída no recorte MVP** | F11-A implementa o ciclo; F11-B validou por interface os ataques, turnos inimigos e retomada do combate no recorte dos três adversários. Vitória, derrota, fuga e salvaguardas contra a morte têm cobertura automatizada do motor; a aventura também tem playthroughs de vitória/derrota. |
+| F12 — Magias e habilidades | **Concluída no recorte MVP** | F12-A/B executam e validam Fire Bolt, Sacred Flame, Cure Wounds, Healing Word, Hunter’s Mark e Second Wind em contextos legais, com custos, cura/dano e persistência; outros efeitos são explicados como indisponíveis. |
+| F13 — Comportamento de inimigos | **Concluída no recorte MVP** | Três perfis adaptados e turnos integrados; F13-B confirmou Goblin Minion, Skeleton e Zombie por interface, além de perfis, defesas e decisões parametrizados no motor. Cobertura continua 3/235 blocos. |
+| F14 — Diálogos e investigação | **Concluída no recorte F14-A/B** | Duas conversas ramificadas e um mistério investigável com diário, hipóteses e consequências. Outros mistérios/conteúdos seguem fora do recorte. |
+| F15 — Eventos e condições | **Concluída** | F15-A conecta condições, turnos, tempo, eventos, testes, movimento, dano e descanso ao runtime puro; F18-A persiste e retoma efeitos temporários/concentração no recorte executável. |
+| F16 — Missões e recompensas | **Concluída no recorte F16-A** | A aventura versionada O Eco Sem Nome integra as duas cenas, diálogos, mistério, conflito, recompensas, objetivos e finais de sucesso/falha; campanha e combate retomam após reload. |
+| F17 — Progressão | **Concluída no recorte F17-A/B** | XP, recompensas idempotentes, avanço e recursos até nível 2 estão integrados ao personagem, ficha, combate e runtime; efeitos sem consumidor seguem identificados como indisponíveis. |
+| F18 — Salvamento de campanha | **Concluída no recorte F18-A** | F18-A persiste e retoma por conta/personagem a campanha, mapas por cena, diálogos, investigação, combate, recursos e ledger; retomada de concentração foi demonstrada em desktop e mobile. Condições temporárias têm round-trip e expiração cobertos pelo runtime automatizado. |
+| F19/F20 — Editores de mapas/campanhas | **Pós-MVP** | O MVP usa conteúdo estático e versionado. |
+| F21 — Importação/exportação | **Pós-MVP** | Personagens já têm transferência F04-J; campanhas e pacotes adicionais não são gates do MVP. |
+| F22 — Comunidade e publicação | **Parcial** | O workflow Pages agora roda a suíte e compila o artefato; execução remota, smoke test publicado e autorização de publicação ainda faltam. A comunidade online é pós-MVP. |
 
-F00 limita-se ao shell, navegação, tema, serviços de infraestrutura, testes e documentação. Nenhuma mecânica de jogo foi implementada.
-
-| Subetapa | Escopo | Estado |
+| Módulo auditado | Estado | Evidência atual e efeito para a pessoa usuária |
 |---|---|---|
-| F03-A | Atributos e modificadores | Concluída — correções do domínio 1–30 e limites contextuais validadas por testes de regressão |
-| F03-B | Perícias, proficiência e especialização | Concluída — revalidada; 186 testes, build de produção e `git diff --check` aprovados |
-| F03-C | Testes de atributo e salvaguardas | Concluída — revalidada; 187 testes, build de produção sem avisos e `git diff --check` aprovados |
-| F03-D | Pontos de vida e classe de armadura | Concluída — 206 testes em 16 arquivos, build de produção sem avisos e `git diff --check` aprovados |
-| F03-E | Condições e estados | Concluída — 246 testes em 19 arquivos; build de produção e `git diff --check` aprovados |
-| F03-F | Descansos e recuperação | Concluída — 267 testes em 22 arquivos e build aprovados em worktree limpo; working tree compartilhado bloqueado por erro preexistente no perfil |
-| F03-G | Catálogos e modelos de dados SRD | Concluída — 15 catálogos/867 registros; contagens e referências verificadas na integração final |
-| F03-H | Validação integrada | Concluída — 305 testes, TypeScript e build aprovados; 15 catálogos/867 registros e referências conferidos; aviso CSS da home registrado |
+| Fundação, arquitetura e infraestrutura | **Concluída** | Angular standalone, TypeScript estrito, rotas e persistência client-side. F00-R1-ACC-01 comprovou sessão local restaurável, guarda de rotas e recuperação sem sobrescrever registros inválidos; não existe identidade remota ou nuvem. |
+| Interface, navegação e responsividade | **Parcial** | `src/app/app.routes.ts` expõe páginas de apresentação, perfil, dados, personagens, ficha e tabuleiro. F00-R1 validou criador/editor/biblioteca/tabuleiro em 320/768/1024 px e playthrough em 390/1440 px; F09-B também percorreu a exploração integrada em 390/1024/1440 px. A jornada completa ainda não foi demonstrada em cada largura requerida por F00-R1; F05-J segue sem homologação visual. |
+| Autenticação, perfil e configurações | **Concluída no recorte local** | Cadastro/login com verificador PBKDF2 local, sessão restaurável e dados delimitados por conta. Leitura de dados inválidos/incompatíveis preserva o conteúdo e bloqueia sobrescrita; indisponibilidade de armazenamento e falha no logout são recuperáveis. Não há servidor, prova de identidade, restauração remota ou sincronização. |
+| Criação, edição e gerenciamento de personagens | **Concluída** | CharacterCreatorPage, CharacterLibraryPage, CharacterService e o agregado CharacterRecord permitem rascunho, edição, conclusão, persistência por conta local e importação/exportação de personagem. F04-J cobre o fluxo de criação; isso não dá acesso a uma aventura jogável. |
+| Personalização visual, espécies, artes e miniaturas | **Parcial** | O editor integrado reutiliza dados de personagem; public/data/character/miniature-components.json tem 22 componentes, 9 com arte disponível e 13 pendentes. Há três bases corporais e camadas faciais iniciais. F05-J permanece pendente de homologação visual por decisão expressa da Criadora; essa pendência e a falta de artes definitivas não bloqueiam o desenvolvimento mecânico. |
+| Motor de regras D&D | **Parcial** | F02/F03 implementam rolagens, atributos, perícias, testes, PV/CA, condições e descansos em src/engine; F11-A integra um recorte de ataques, movimento, defesa, condições e morte ao runtime. Efeitos de catálogo não selecionados continuam indisponíveis. |
+| Magias, habilidades, condições e efeitos | **Parcial** | Seleção/validação, recursos e recuperação usam motores existentes. F12-A executa cinco magias, Second Wind e Action Surge; Cunning Action executa Dash/Disengage. Outras características têm estado e motivo explícitos na ficha. |
+| Inventário, equipamentos e economia | **Concluída no recorte F07-A** | A ficha oferece inventário, compras, achados e alterações de moedas idempotentes. Lojas avançadas, venda, crafting e efeitos não suportados permanecem fora do MVP. |
+| Progressão de personagens | **Concluída no recorte F17-A** | Recompensas idempotentes de XP/moedas/equipamento vêm de combate, exploração, investigação e objetivo; avanço de nível integra PV, atributos por escolhas de ASI, proficiências e recursos já reconciliados pelos motores compartilhados. Efeitos de características ainda não auditadas continuam indisponíveis. |
+| Tabuleiro e combate tático | **Parcial** | F08-A apresenta cenas/ocupação; F09-A movimento/alcance; F11-A iniciativa, ações, reações, defesa, salvaguardas e encerramento; F13-A integra movimentos e turnos inimigos para três perfis auditados. F18-A retoma cena, combate e concentração após reload; outros perfis e efeitos seguem fora do recorte. |
+| Criaturas e NPCs | **Parcial** | F13-A permite Goblin Minion, Skeleton e Zombie com ataques e defesas auditados e decisões simples por alcance/recursos. São 3 de 235 monstros (1,28%); os outros perfis, traits não suportados e NPCs não ganham mecânicas implicitamente. |
+| Exploração e interação com ambientes | **Parcial** | F08-A–F10-A entregam cenas, movimento e ações; F14-A/B conecta diálogos, pistas e consequências do mistério; F18-A persiste checkpoints. Outros conteúdos continuam pendentes. |
+| Motor narrativo de aventuras solo | **Concluída no recorte F16-A** | Conteúdo estático versionado e independente dos motores; O Eco Sem Nome tem três capítulos, sete objetivos, exploração, diálogo, investigação, combate, recompensa, evolução e finais terminais. F18-A persiste e retoma a campanha, incluindo concentração no recorte executável. |
+| Investigação, pistas, mistérios e consequências | **Concluída no recorte F14-B** | Diário serializável, seis pistas, hipóteses desbloqueadas por evidência e resolução/alerta integrados ao runtime para um mistério; F18-A persiste pistas, deduções e desfechos por campanha local. |
+| Universo e ambientação de Amandoka Magicka | **Parcial** | Marca, arte estática, textos de apresentação e catálogos definem tom visual; F16-A materializa o universo em O Eco Sem Nome, com fantasia medieval arcana, investigação espiritual e conflito paranormal. Ainda há apenas uma aventura curta no recorte MVP. |
+| Campanhas e persistência do progresso | **Concluída no recorte F18-A** | F18-A salva e retoma cena, posição, objetos, iniciativa, concentração, efeitos, recursos, ledger e progresso, com isolamento local; browser confirmou concentração ativa em combate após reload em desktop/mobile. |
+| Segurança e privacidade | **Parcial** | Há isolamento local de registros por conta e hashes de senha com Web Crypto. LocalStorage/IndexedDB podem ser lidos ou alterados no dispositivo e não provam identidade. A auditoria não certifica segurança remota porque não há backend. |
+| Acessibilidade | **Parcial** | F00-R1 verificou Tab/Enter, foco visível, nomes acessíveis nos controles exercitados e movimento reduzido; não há auditoria WCAG integral nem suíte automatizada de acessibilidade do jogo. |
+| Desempenho | **Não validada** | Build padrão: bundle inicial bruto de 645,94 kB. O aviso de CSS de `miniature-appearance-editor.css` foi eliminado sem elevar o orçamento. Ainda faltam medições de FPS, carregamento em rede móvel, memória e imagens durante aventura. |
+| Testes e integração | **Parcial** | `npm.cmd test -- --watch=false` aprovou 683 testes em 76 arquivos na validação F09-B; builds padrão e Pages compilaram. Chromium percorreu criação completa das 12 classes, edição/salvamento/reabertura, recuperação de falha transitória e fluxos essenciais nos viewports testados. A cobertura total de acessibilidade não foi certificada. |
+| Infraestrutura de publicação | **Parcial** | `.github/workflows/pages.yml` agora executa a suíte antes do build Pages e mantém o fallback 404. Builds locais e simulação da rota direta/fallback passaram; a nova versão do workflow ainda não foi executada no GitHub Actions e nada foi publicado. |
 
-Atualização F03-E (2026-12-01): concluída — 246 testes em 19 arquivos, build de produção aprovado e `git diff --check` aprovado. Escopo, efeitos que aguardam sistemas futuros e referências estão em `CONDITIONS.md`.
+### Evidência e baseline da auditoria inicial
 
+A revisão foi feita em main, HEAD d9d5e99, com alterações locais preexistentes em F05-J. Essas alterações foram preservadas. Testes e build foram executados sobre a árvore completa que inclui essas mudanças:
 
-F01-R4 — mystical visual redesign and player identity: in progress. Palette, four-step profile flow, zodiac requirement, four zodiac art samples, and original illustrations for all 22 Major Arcana are implemented. Remaining zodiac art awaits Creator approval.
+- npm.cmd test -- --watch=false: **593 testes aprovados em 64 arquivos** após F10-A.
+- npm.cmd run build:pages: **compilação aprovada**; bundle inicial bruto 645,61 kB. Aviso CSS em miniature-appearance-editor.css: 25,80 kB, 5,80 kB acima do orçamento de aviso.
+- git diff --check: **sem erros**; Git emitiu somente avisos de normalização LF/CRLF nos arquivos já alterados.
+- O workflow de Pages instala dependências e compila, mas não roda npm test.
+- Edge local validou a ficha F06-A em 1440×960 e 390×844; o mobile não teve overflow horizontal. Capturas: artifacts/f06-sheet-desktop.png e artifacts/f06-sheet-mobile.png. Elas não homologam F05-J.
 
-F01-R4 art integration validation (2026-12-02): all 300 tests in 25 files passed; production build passed with a 1.67 kB CSS warning over budget on the home page; `git diff --check` passed. Browser rendering was not available for this validation.
+A validação atual F16-A, posterior à baseline acima, passou 656 testes em 74 arquivos e compilou os builds padrão e Pages. Playwright Chromium fez percursos independentes de sucesso e derrota em 1440×1000 e 390×844; não houve erros de página/console ou overflow horizontal. O fixture de personagem usou API de teste para completar os campos, então a jornada do wizard integral não está homologada. A contagem de testes comprova somente os comportamentos que os testes cobrem; ela não converte catálogos ou componentes sem consumidores em funcionalidades jogáveis.
 
-| F01-R5 | Complete visual redesign | In progress — original brand SVG, cinematic home scene, shared shell/profile/dice visual treatment, and responsive navigation implemented; eight zodiac medallions and approved-reference comparison remain pending. Major Arcana art is delivered under F01-R4 |
+## Estimativa de conclusão do MVP
 
-F01-R5 update (2026-12-02): the written brief was supplied without the approved mockup image. Do not mark the redesign complete. Current implementation and static asset provenance are documented in `DESIGN.md`; browser captures are saved under `artifacts/`. Validation observed 299 passing tests and a successful production build with a home CSS budget warning; final mobile recapture is still pending. All 22 Major Arcana art assets were added and approved in the later F01-R4 art integration.
+**Estimativa atual: 95,25% pelo cálculo ponderado; restam 4,75 pontos percentuais.** F00-R1-ACC-01 concluiu os 2,00 pontos de fundação/entrada local ao comprovar cadastro, login/logout, restauração, guarda de rotas, recuperação e preservação de dados; o isolamento de personagem, inventário e campanha reaproveita evidências F06/F07/F18. F17-B concluiu o recorte ponderado de características e recursos de classe até o nível 2. Restam F00-R1-CI-VERIFY (2,00 pp) e F05-J (2,75 pp; homologação artística separada). Pesos e escopo foram preservados; nada foi publicado.
 
-F01-R5 MesaQuest pass (2026-12-02): public reference inspected in Edge and captured at `artifacts/mesaquest-projetos-reference.png`. Horizontal player-facing shell and a home catalog of implemented destinations are in place. Build passed with a home CSS budget warning (7.87 kB / 4.00 kB); tests not run. Desktop app capture reviewed; headless mobile capture clips and is not accepted as responsive validation. Approved mockups were not supplied. Creator visual approval remains outstanding; see `DESIGN.md`.
+### F04-R1-EDIT-01 — edição, salvamento e reabertura (critérios comprovados)
 
-Validation update: final production build passes after CSS cleanup (8.00 kB home stylesheet, at the 8.00 kB error threshold, and 4.00 kB over the warning budget). Narrow Edge capture `artifacts/visual-home-mobile-mesaquest-390css.png` uses a 500px window at 1.28 device scale factor to render an approximately 390 CSS-pixel layout. This later capture is reviewed; Creator approval is still pending. See `DESIGN.md`.
+| Critério | Resultado | Evidência e limite |
+|---|---|---|
+| Editar as 11 classes restantes por controles reais | **Cumprido** | `tools/f00-responsive-e2e.cjs --edit-matrix` percorreu a interface para Bárbaro, Bardo, Clérigo, Druida, Guerreiro, Monge, Paladino, Patrulheiro, Feiticeiro, Bruxo e Mago. Ladino foi reaproveitado do round-trip Playwright anterior, não contado como caso novo. A edição usou o comando da biblioteca e alterou somente o nome permitido. |
+| Salvar, voltar à biblioteca, reabrir e recarregar | **Cumprido** | Para cada classe nova, salvou pela etapa de revisão, reabriu pelo botão “Editar personagem”, verificou o nome, recarregou o editor, voltou à biblioteca e exportou novamente pela interface. `EDIT_SAVE_REOPEN_PASS` foi emitido em todos os casos; houve casos em 390 e 1024 px. |
+| Preservar escolhas obrigatórias da classe | **Cumprido** | Exportações reais antes/depois mantiveram `classProgression`, escolhas de proficiência, magias e fontes idênticas. A comparação integral falharia caso qualquer propriedade além de `name` e `updatedAt` variasse. Confirma preservação das escolhas existentes, não a substituição deliberada de uma escolha. |
+| Preservar atributos, perícias, magias, equipamento, características, recursos, itens e miniatura | **Cumprido** | A igualdade profunda das exportações cobriu todo o `CharacterRecord`. Um teste de regressão também fixa Action Surge gasto em 0/1 e confirma que edição e nova leitura não restauram o uso, duplicam item/recompensa nem alteram XP, ledger ou classe. |
+| Não comprometer campanha concluída | **Cumprido** | Playwright percorreu a campanha até sucesso, editou a ficha pela biblioteca e recarregou. A exportação permaneceu igual fora nome/timestamp; os 7/7 objetivos, o desfecho de sucesso e XP/nível permaneceram iguais ao reabrir. Personagem com aventura ainda ativa permanece bloqueado para edição pelo serviço. |
+| Regressão, suíte e builds | **Cumprido** | `character.service.spec.ts` ganhou caso para recurso gasto, ledger, experiência e quantidade de itens. Suíte: 710 testes/77 arquivos; builds padrão e Pages, `node --check tools/f00-responsive-e2e.cjs` e `git diff --check` aprovados. Builds sequenciais e sem alerta CSS; Axe sem violações nos estados percorridos e sem overflow. |
 
-Emergency stabilization (2026-12-02): 6,383 local Edge profile/capture files under `artifacts/` caused the apparent Git change flood; `.gitignore` now excludes the generated directory while preserving its files on disk. Git history contains 17 PNG captures and no browser profiles or credentials. The full test suite and Pages build pass. Production routes use the Pages HTML fallback, but route statuses remain 404 and browser interaction, console, and full network validation remain open. Do not start another feature until the Creator reviews production evidence.
+| Classe | Resultado do round-trip | Viewport / evidência |
+|---|---|---|
+| Bárbaro | **Cumprido** | 390 px; exportação antes/depois idêntica salvo nome/timestamp. |
+| Bardo | **Cumprido** | 1024 px; exportação antes/depois idêntica salvo nome/timestamp. |
+| Clérigo | **Cumprido** | 390 px; exportação antes/depois idêntica salvo nome/timestamp. |
+| Druida | **Cumprido** | 1024 px; exportação antes/depois idêntica salvo nome/timestamp. |
+| Guerreiro | **Cumprido** | 390 px; exportação antes/depois idêntica salvo nome/timestamp; teste adicional com Action Surge gasto. |
+| Monge | **Cumprido** | 390 px; exportação antes/depois idêntica salvo nome/timestamp. |
+| Paladino | **Cumprido** | 1024 px; exportação antes/depois idêntica salvo nome/timestamp. |
+| Patrulheiro | **Cumprido** | 390 px; exportação antes/depois idêntica salvo nome/timestamp. |
+| Ladino | **Cumprido** | 1024 px; evidência anterior reutilizada e round-trip também exercitado na matriz desta sessão. |
+| Feiticeiro | **Cumprido** | 390 px; exportação antes/depois idêntica salvo nome/timestamp. |
+| Bruxo | **Cumprido** | 1024 px; exportação antes/depois idêntica salvo nome/timestamp. |
+| Mago | **Cumprido** | 390 px; exportação antes/depois idêntica salvo nome/timestamp. |
 
-F01-R6 (2026-12-02): cabeçalho abre modais de cadastro/login sem navegar; cadastro cria uma conta local e segue para personalização com nickname já preenchido. Senhas são derivadas com PBKDF2/SHA-256 e sal aleatório via Web Crypto; várias contas têm perfis e drafts isolados no navegador. O signo é obrigatório para concluir. O draft mantém escolhas e referências de imagens no LocalStorage/IndexedDB e permite retomada. Configurações concentram sons, volume, teste de notificação, redução de animações, alteração de senha e exclusão local. Capturas reais Edge estão em artifacts/account-*.png. O mockup específico do pop-up MesaQuest não veio anexado; a aprovação visual da Criadora continua pendente. Autenticação é somente local e não prova identidade remota. Publicação de JSON de teste criptografado aguarda dados fictícios aprovados e infraestrutura/destino/chaves fora do frontend.
-Validação F01-R6: 317 testes em 28 arquivos aprovados; npm run build aprovado com o aviso CSS preexistente da home (7,97 kB, orçamento recomendado 4 kB); git diff --check sem erros (avisos de conversão LF/CRLF). As capturas Edge foram geradas novamente após a validação final.
+### Registro histórico — F09-B — critérios comprovados em execução anterior
 
-| F02-R4 | Dados físicos 3D Dice Box, tema Ametista Arcana, integração de faces no motor e compatibilidade com Pages | Implementação e validação técnica concluídas; revisão visual da Criadora pendente |
+| Critério | Resultado | Evidência e limite |
+|---|---|---|
+| Explorar as duas cenas por controles reais | **Cumprido** | `tools/f00-responsive-e2e.cjs --matrix` percorreu Bosque do Luar e Cripta Afundada no Chromium em 390, 1024 e 1440 px; completou diálogos, pistas, dedução, combate e final da campanha. |
+| Movimento, alcance, obstáculos, ocupação e terreno | **Cumprido no mapa publicado** | A interface recusou células de obstáculo e ocupadas sem alterar a posição; destinos confirmados passaram por corredores válidos ao redor de entidades/obstáculos. A travessia da água rasa na Cripta exibiu e cobrou 10 pés por uma célula de terreno difícil. `movement.spec.ts` também cobre rota alternativa, parede, diagonal bloqueada, limite de velocidade, footprint e alcance. |
+| Linha de visão e alcance de interações | **Cumprido** | A UI manteve o portão desativado fora de alcance e só habilitou ações ao aproximar-se. `exploration.spec.ts` verifica objeto inacessível atrás de parede, limite de alcance, linha de visão e condições; o layout fixo não posiciona um objeto interativo alcançável atrás de uma parede para reproduzir esse bloqueio apenas pela interface. |
+| Operações de objetos e integração narrativa | **Cumprido** | Pela UI: altar descoberto, investigado e ativado; portão do Bosque, porta de bronze e sarcófago abertos. A exploração registrou pista no diário; conversas das duas cenas e a dedução continuaram funcionais. A UI removeu cada operação terminal depois de concluída; specs do motor cobrem replay por `commandId` e rejeição de chave reutilizada. |
+| Transições e save/resume | **Cumprido** | Checkpoints foram recarregados após descobrir/ativar objetos, abrir portas, atravessar terreno e chegar ao sarcófago. A troca ida/volta de cena preservou estado de cada objeto; posição da Cripta foi confirmada após reload. XP da ativação do altar e pistas não duplicaram. |
+| Condições e regressão | **Cumprido** | Spec da página confirma que ator Incapacitado não executa descoberta; `exploration.spec.ts` cobre a mesma regra no engine. Nova regressão da página cobre posição/exploração por cena e snapshot serializável. O roteiro também assegurou ausência de erro de página, Axe e overflow nos viewports executados. |
+| Validação técnica | **Cumprido** | 683 testes em 76 arquivos; builds padrão e Pages; `node --check tools/f00-responsive-e2e.cjs`; `git diff --check`. Nenhuma alteração de motor foi necessária. |
 
-A Criadora deve revisar as capturas reais desktop, vantagem e mobile de F02-R4. Não iniciar a próxima funcionalidade antes dessa revisão. A captura de crítico natural não foi obtida e não é critério visual validado.
+### F11/F12/F13-B — critérios comprovados nesta execução
 
-## UX — prévia de identidade mística (2026-12-02)
+| Critério | Resultado | Evidência e limite |
+|---|---|---|
+| Ataque corpo a corpo/à distância, iniciativa, turnos e três perfis hostis | **Cumprido no recorte** | `node tools/f00-responsive-e2e.cjs --combat-matrix` usou a criação, o tabuleiro e os comandos reais da UI para Mago/Goblin Minion, Clérigo/Goblin Minion, Patrulheiro/Skeleton e Guerreiro/Zombie; incluiu Ranger em 1440 e 390 CSS px. Os logs `COMBAT_CASE_PASS`/`COMBAT_FLOW_PASS` e cinco capturas `artifacts/f11-f12-f13-{wizard,cleric,ranger-1440,ranger-390,fighter}-*.png` registram os fluxos. O log do combate confirmou Dagger, Shortbow e Slam no turno inimigo; o ranger atacou o Skeleton após se aproximar. Specs parametrizadas validam turnos compartilhados e adaptações de ataque/defesa dos perfis. |
+| Cinco magias executáveis | **Cumprido** | Playwright conjurou Fire Bolt, Sacred Flame, Cure Wounds, Healing Word e Hunter’s Mark pela interface e confirmou resposta de ataque mágico, salvaguarda de Destreza, cura pela ação/ação bônus e dano/custo. `magic.spec.ts` cobre alvo/recurso antes do consumo, dano/resistência, salvaguarda, cura, concentração, duração, JSON e replay idempotente; regressão nova confirma desvantagem de Fire Bolt contra inimigo adjacente. |
+| Second Wind e recursos de classe | **Cumprido** | Interface real habilitou a característica com PV faltantes e ação bônus legal; o uso passou de 2 para 1, persistiu em reload no mesmo turno e não duplicou evento. A spec cobre recurso esgotado, uso único e recuperação por descanso curto. |
+| Alcance, linha de visão, movimento, obstáculo, reações, condições e defesas | **Cumprido no recorte executável** | O roteiro usou movimento confirmado, ataque a alcance, Dagger/Slam/Shortbow; `combat.spec.ts` cobre bloqueio por parede/obstáculo, alcance, movimento, Ataque de Oportunidade/reação, Desengajar, vantagens/desvantagens, condição, dano, cura, resistência/imunidade e vulnerabilidade. `combat-participants.spec.ts` confirma Skeleton vulnerável a contundente e imune a veneno, Zombie melee-only e Nimble Escape do Goblin. |
+| Concentração, persistência, ledger e ausência de efeitos duplicados | **Cumprido** | Hunter’s Mark permaneceu no Skeleton após reload, com o mesmo turno e quantidade de eventos; o Ranger fez um ataque de arma ao alvo marcado depois da retomada. Second Wind manteve o recurso gasto e o evento único após reload. Specs verificam marcação, dano adicional e replay por `commandId`. |
+| Vitória, derrota, fuga e salvaguardas contra a morte | **Cumprido no motor/aventura** | Nova spec parametrizada fecha em vitória um encontro com cada perfil suportado pelo motor compartilhado. `combat.spec.ts` cobre derrota após salvaguardas, estabilização, 20 natural, crítico a 0 PV, saída fechada/aberta e término sem loop. O playthrough F16-A já registrado comprova finais de vitória e derrota pela UI para o encontro da aventura; esta matriz não repetiu esses percursos. |
+| Conformidade SRD 5.2.1 e divergências | **Cumprido no recorte** | A revisão reproduziu que Fire Bolt não aplicava desvantagem quando hostil estava a 5 pés. Corrigido ao compartilhar o cálculo de ataques e adicionar teste com dois d20; UI informa a desvantagem. Demais custos, alvos, alcance, defesas, dados/tipos, ações e salvaguardas foram conferidos no recorte executável. |
+| Testes, navegador e builds | **Cumprido** | 688 testes/76 arquivos passaram; matriz Chromium passou em 1440 e 390 CSS px com cinco fluxos, Axe zero violações nos estados verificados e sem overflow; `node --check tools/f00-responsive-e2e.cjs`, `npm.cmd run build`, `npm.cmd run build:pages` e `git diff --check` passaram. Builds foram executados sequencialmente. |
 
-Implementado componente standalone compartilhado para a consulta informativa de zodíaco e arcanos durante a criação/personalização. A seleção final continua no modal Aplicar/Voltar; signo obrigatório, arcano opcional, identidade separada de foto e efeitos mecânicos preservados. Testes: 337 executados, 336 aprovados e 1 falha em `LocalAccountService` (rollback de persistência de sessão). Build bloqueado pelo orçamento de `home-page.css` (8,33 kB > 8 kB); nenhuma captura de navegador real foi gerada nesta execução por falta de controlador de navegador instalado. Desktop/mobile e aprovação visual aguardam capturas revisáveis da Criadora.
+### F17-B — características e recursos de classe no nível 2 (critérios comprovados)
 
-## Perfil — P01 aprovada (2026-12-04)
+| Critério | Resultado | Evidência e limite |
+|---|---|---|
+| Catálogo SRD 5.2.1 das 12 classes, níveis 1–2 | **Cumprido** | `class-features.spec.ts` compara registro por registro: os 53 nomes de características em `classes.json` estão classificados com nível, status e motivo; a tabela abaixo registra a execução efetiva. |
+| Efeitos que reutilizam motores atuais | **Cumprido no recorte implementado** | Action Surge concede uma ação não-Magic no turno, usa recurso compartilhado e idempotente; Cunning Action de Ladino oferece Dash/Disengage como ação bônus; Expertise de Ladino usa o motor existente de escolhas/proficiências. |
+| Recursos, ficha e recuperação | **Cumprido no recorte** | Reconciliador idempotente persiste Action Surge, Channel Divinity, Monk’s Focus e Sorcery Points e conserva usos gastos; Wild Shape continua no reconciliador existente. Recursos aparecem na ficha. Escolhas de Expertise de Bardo/Ranger, Scholar, fighting styles, Metamagic e demais obrigações sem fluxo próprio ficam explicitamente indisponíveis. |
+| Ações sem efeito incompatível | **Cumprido** | Só Action Surge, Dash e Disengage aparecem como novos controles executáveis; Magic action é rejeitada como ação de Action Surge. Hide e demais efeitos sem consumidor não são botões. Specs cobrem custo, ação consumida, replay e JSON serializável. |
+| Round-trip do nível 2 pela interface real | **Cumprido** | `tools/f00-responsive-e2e.cjs --matrix`, em 390 e 1024 CSS px: playthrough completo, XP, avanço por controle real, retorno à ficha e retomada; ficha confirmou Action Surge 1/1 e status Executável. Axe zero, sem overflow/erro de página. Capturas `artifacts/f17b-level2-fighter-{390,1024}.png`. |
+| Suíte, builds e diff | **Cumprido** | Resultados finais desta entrega estão no registro ativo do `MEMORY.md`; teste parametrizado cobre 12 classes/53 registros. |
 
-O cabeçalho RF-01 foi aprovado visualmente pela Criadora. A implementação separa a capa da área informativa, usa retrato parcialmente sobreposto (aprox. 20%), mantém título, nickname, descrição e data alinhados à esquerda e ação “Editar perfil” no canto inferior direito. O layout suporta nickname longo em desktop e mobile. Capturas: `artifacts/p01-layout-desktop.png`, `artifacts/p01-layout-mobile.png`. Testes: 382/382; build aprovado; revisão de diff sem erros. P02 — fotos de perfil e capa — autorizada após publicação e verificação da P01.
+| Classe | Nível 1 | Nível 2 | Efeito ou limite confirmado |
+|---|---|---|---|
+| Bárbaro | Rage, Unarmored Defense (parcial), Weapon Mastery (indisponível) | Danger Sense e Reckless Attack indisponíveis | Combate não mantém Fúria, escolha imprudente ou salvaguarda de percepção. |
+| Bardo | Bardic Inspiration indisponível; Spellcasting parcial | Expertise e Jack of All Trades indisponíveis | Escolhas de Expertise não são pedidas; testes ainda não recebem Jack of All Trades. |
+| Clérigo | Divine Order indisponível; Spellcasting parcial | Channel Divinity indisponível; recurso 2/2 persistido | Divine Spark e Turn Undead não têm efeitos executáveis. |
+| Druida | Druidic e Primal Order indisponíveis; Spellcasting parcial | Wild Companion e Wild Shape indisponíveis; recurso Wild Shape reutilizado/persistido | Não há familiar nem mudança de forma/estatísticas de besta. |
+| Guerreiro | Second Wind executável; Fighting Style e Weapon Mastery indisponíveis | Action Surge executável; Tactical Mind indisponível | Ação extra não pode ser Magic; uso 1, recuperável em descanso curto/longo. |
+| Monge | Martial Arts indisponível; Unarmored Defense parcial | Monk’s Focus, Unarmored Movement e Uncanny Metabolism indisponíveis; Focus 2/2 persistido | Recurso recupera em descansos; ataques e velocidade especiais não se aplicam. |
+| Paladino | Lay On Hands e Weapon Mastery indisponíveis; Spellcasting parcial | Fighting Style e Paladin’s Smite indisponíveis | Reserva de cura/estilos sem consumidor; Smite fora da allowlist. |
+| Patrulheiro | Favored Enemy parcial (Hunter’s Mark executável); Spellcasting parcial; Weapon Mastery indisponível | Deft Explorer e Fighting Style indisponíveis | Expertise e estilos não são solicitados no avanço. |
+| Ladino | Expertise executável; Sneak Attack, Thieves’ Cant e Weapon Mastery indisponíveis | Cunning Action parcial | Dash/Disengage como ação bônus; Hide indisponível sem estado de esconderijo. |
+| Feiticeiro | Innate Sorcery indisponível; Spellcasting parcial | Font of Magic parcial, Metamagic indisponível; Sorcery Points 2/2 persistidos | Conversão de espaços/pontos e escolha de Metamagic não executam. |
+| Bruxo | Eldritch Invocations parcial; Pact Magic parcial | Magical Cunning indisponível | Espaços de Pacto persistem; invocações/ritual não executam. |
+| Mago | Arcane Recovery e Ritual Adept indisponíveis; Spellcasting parcial | Scholar indisponível | Não há escolhas de perícias/Expertise nem recuperação/ritual no runtime. |
 
-### P02 — Gerenciamento das fotos (aprovada visualmente; não publicada)
+Metodologia: dividir 100 pontos de esforço/risco do MVP entre pacotes, estimar para cada um a fração implementada, integrada e validada no estado atual, e somar peso × fração. Uma API ou catálogo isolado recebe crédito limitado; um fluxo jogável inexistente recebe zero.
 
-Implementados controles de câmera para capa e retrato no cabeçalho; upload e substituição por arquivo validado; enquadramento temporário em prévia retangular/circular com eixos ajustáveis; confirmação/cancelamento; remoção da capa e retorno ao retrato neutro. Persistência é seletiva: salvar a nova imagem no IndexedDB, confirmar referência/enquadramento no perfil e descartar a anterior após sucesso. Falha de gravação conserva o dado antigo. Perfis sem os metadados opcionais preservam enquadramento central. Capturas da composição atual: `artifacts/p02-mobile-approved-desktop.png` e `artifacts/p02-mobile-approved-mobile.png`; editores: `artifacts/p02-isolated-cover-editor.png` e `artifacts/p02-isolated-avatar-editor.png`. O redesign mobile centraliza o retrato com sobreposição de 50%, dados do jogador e ações; o layout desktop P01 foi mantido. Em 390 px, 364 px de área de capa no contêiner, avatar de 136 px com 68 px de sobreposição e sem overflow; em 320 px também não há overflow. Menu de ações e modo de visualização testados no Edge. Suíte: 385/385 em 36 arquivos; build de produção aprovado (bundle inicial 616,06 kB, aviso 650 kB, erro 1 MB). A Criadora aprovou visualmente a composição mobile e autorizou o início da P03. P02 ainda não foi publicada.
+| Pacote do MVP | Peso | Prontidão estimada | Crédito |
+|---|---:|---:|---:|
+| Fundação, entrada local e shell | 5 | 100% | 5,00 |
+| Criar, editar e salvar personagem | 15 | 100% | 15,00 |
+| Personalização visual mínima | 5 | 45% | 2,25 |
+| Ficha de jogo e estado de ações | 5 | 100% | 5,00 |
+| Regras já utilizáveis em fluxos existentes | 5 | 100% | 5,00 |
+| Inventário e economia | 5 | 100% | 5,00 |
+| Tabuleiro, movimento e exploração | 10 | 100% | 10,00 |
+| Combate, magia, condições e criaturas em jogo | 15 | 100% no recorte MVP | 15,00 |
+| Diálogos, investigação e mistérios | 10 | 100% | 10,00 |
+| Conteúdo de aventura, recompensas e evolução | 10 | 100% | 10,00 |
+| Salvamento/retomada de campanha | 5 | 100% | 5,00 |
+| Responsividade, acessibilidade e E2E do jogo | 5 | 100% | 5,00 |
+| Pipeline de entrega | 5 | 60% | 3,00 |
+| **Total estimado** | **100** |  | **95,25** |
 
+Nesta atualização, 5 pontos antes alocados ao pacote genérico de regras foram separados para a entrega F06-A concluída; o peso total permanece em 100.
 
-### P03 — Modal de edição independente (aprovada visualmente; não publicada)
+F08-A acrescentou 3 pontos de prontidão ao pacote de tabuleiro, movimento e exploração com cenas e ocupação. F09-A acrescentou mais 3 pontos com alcance, rotas, custos e movimento confirmado. F10-A adicionou 2 pontos com descoberta, investigação e interação idempotente. F15-A acrescentou 1,5 ponto ao pacote de combate/magia/condições/criaturas ao integrar eventos, condições e consumidores mecânicos. F11-A acrescentou 3 pontos com o ciclo de encontro jogável; F12-A acrescentou 1,5 ponto pela execução de cinco magias e uma característica. F13-A adicionou 1,75 ponto por três perfis auditados e turnos inimigos testados no motor compartilhado; F11/F12/F13-B validou integração e round-trip e credita os 6,50 pontos restantes desse pacote. O catálogo amplo permanece sem cobertura. F14-A acrescentou 5 pontos por duas conversas integradas; F14-B acrescentou os 5 pontos restantes com um mistério completo, pistas e deduções no runtime. F17-A acrescentou 5 pontos por recompensas e nível; F17-B fecha os 4,25 pontos de regras utilizáveis com recursos e efeitos de classe selecionados até o nível 2. F16-A completou o pacote de aventura (+4,5 pontos); F18-A completa os 5/5 após autosave, isolamento local, concentração retomada em navegador e round-trip/expiração de condições temporárias cobertos no runtime.
 
-Modal na página atual com seis seções: perfil/capa, nickname, descrição, signo e arcano. Rascunhos independentes para nickname e descrição, validação de nickname reservado, limite de descrição, reutilização dos editores de fotos e seletores místicos, cancelamento por Voltar e remoção opcional do arcano. Persistência seletiva e bloqueio quando não há sessão ativa; armazenamento com falha mantém dados anteriores. Navegação por teclado e foco de retorno conferidos.
+A lacuna atual de **4,75 pontos** é: homologação visual mínima (2,75) e execução remota do pipeline (2,00). F00-R1-ACC-01 está concluída. A decomposição executável, com IDs, dependências, tipo de trabalho, aceite e classificação P0/P1/P2, está em "Pacotes residuais até 100%" ao final deste documento. Os 3 perfis de criatura e 5 magias executáveis continuam sendo apenas o recorte documentado; cobertura integral dos catálogos, IA geral, novas aventuras, cloud e recursos sociais não são gates deste MVP e permanecem P2. F05-J é homologação artística separada, conforme a decisão da Criadora. A UI não expõe relógio para avançar duração temporária; expiração continua coberta por testes do motor.
 
-Capturas: artifacts/p03-edit-modal-desktop.png e artifacts/p03-edit-modal-mobile.png. Validação Edge inclui fluxo de edição, cancelamentos, imagens, seletor e rota de edição sem formulário; overflow mobile ausente a 320 px. 391/391 testes; build aprovado com 631,92 kB inicial. A Criadora aprovou visualmente a P03. Não publicada.
+## Roadmap incremental e backlog obrigatório do MVP
 
-### P04 — Separação da personalização inicial (aprovada visualmente; não publicada)
+Ordem de execução recomendada. Cada entrada contém objetivo, estado, prioridade, dependências, escopo, aceite, testes e definição de conclusão. Os IDs F06–F18 preservam as fases do roadmap atual; as letras identificam entregas auditáveis dentro de cada fase. Dependências aparecem na matriz abaixo.
 
-RF-05 mantém o formulário atual para novas contas sem perfil salvo. O acesso direto a `?mode=create` agora verifica o perfil persistido antes de mostrar o formulário: um perfil existente e ativo permanece na página de perfil; um perfil existente e inativo recebe a opção de retomada; apenas uma conta sem perfil segue para a personalização inicial. A detecção usa o `zodiacId` obrigatório como marcador já existente, sem migração e sem alteração de autenticação ou persistência. Perfis legados incompletos preservam dados e usam o caminho de edição do perfil.
+### 1. F05-J — Fechar a personalização visual mínima
 
-Capturas Edge reais com estados isolados: `artifacts/p04-creation-desktop.png`, `artifacts/p04-creation-mobile.png`, `artifacts/p04-existing-profile-desktop.png` e `artifacts/p04-existing-profile-mobile.png`. O navegador confirmou ausência de formulário inicial para um perfil legado incompleto em `?mode=create`, presença do formulário para conta nova e ausência de erros de página. Suíte completa: 395/395 em 36 arquivos; build de produção aprovado (632,03 kB inicial, aviso 650 kB, erro 1 MB); `git diff --check` sem erros, apenas avisos LF/CRLF. P04 aprovada visualmente pela Criadora; não publicada.
+- **Objetivo:** consolidar o fluxo visual de personagem já em andamento para uso confiável no MVP.
+- **Estado atual:** Pendente de homologação visual pela Criadora, por decisão expressa.
+- **Prioridade:** P0.
+- **Dependências:** F04-J concluída; alterações locais atuais de F05-J.
+- **Escopo:** validar três bases atuais, encaixes por base, olhos/sobrancelhas/nariz/boca/cabelo disponíveis, paletas, gravação, reabertura e exportação. Corrigir somente defeitos reproduzidos no fluxo atual. Expansão de arte não é requisito desta tarefa.
+- **Aceite:** cada base e as camadas compatíveis compõem sem asset quebrado; a seleção salva sobrevive à edição/reabertura e exportação/importação de personagem; nenhuma opção pendente aparece como disponível; desktop e mobile não cortam controles ou prévia; a Criadora aprova as capturas da composição atual.
+- **Testes:** suítes existentes de catálogo, encaixe, cor, composição, processador e editor; captura e inspeção reais em desktop e mobile; fluxo de salvar/reabrir/exportar/importar no navegador.
+- **Conclusão:** critérios aprovados pela Criadora, testes/build/diff-check verdes e evidências anexadas à documentação temática. Artes finais não são requisito para avançar com mecânicas.
 
-### P05 — Grade dos arcanos maiores (visualmente aprovada pela Criadora; não publicada)
+### 2. F06-A — Criar ficha de jogo e estado de ações
 
-A grade de seleção usa 22 SVGs próprios, associados individualmente aos IDs existentes. Os ícones dourados têm dimensões e molduras circulares uniformes; os nomes permanecem completos e quebram linha. A mudança se limita à grade: cartas ilustradas completas, numeração e metadados permanecem no perfil e no preview. Com um preview de arcano aberto, a troca do cursor atualiza o conteúdo sem atraso e não modifica a seleção; Aplicar e Voltar mantêm seus comportamentos.
+- **Objetivo:** transformar o personagem salvo em uma ficha utilizável durante uma aventura.
+- **Estado atual:** Concluída em 2026-12-08.
+- **Prioridade:** P0.
+- **Dependências:** F04-J e motores F03. Token/retrato F05-H/F05-J são opcionais e não bloqueiam a ficha; F05-J continua pendente de homologação visual.
+- **Escopo:** apresentar valores derivados e estado atual de PV, recursos, condições, perícias, equipamento e magias; oferecer ações para testes de atributo/perícia/salvaguarda, dano, cura, PV temporários e gasto de espaço de magia usando os motores existentes; manter derivação fora do template.
+- **Aceite:** abrir ficha de personagem concluído; valores derivados coincidem com F03; ações de ficha atualizam o agregado sem duplicar estado; atualizar/reabrir mantém os valores persistidos.
+- **Testes:** unitários de projeção, componente, CharacterService, integração com motores e navegador para leitura/alteração/reabertura.
+- **Resultado:** rota protegida integrada à biblioteca; projeção pura reutiliza motores F03/F04. Ações atualizam o `CharacterRecord` canônico pela `CharacterService`; personagens com 0 PV continuam legíveis e persistidos, sem poder iniciar jogo. A divergência preexistente das salvaguardas da classe Fighter no catálogo foi corrigida para Strength + Constitution conforme o motor F04/SRD 5.2.1. O compositor de miniatura é opcional e exibe pendência de arte sem bloquear a ficha.
+- **Validação:** 557 testes/60 arquivos; build Pages aprovado; Edge em 1440×960 e 390×844 sem overflow horizontal. Rolagem de atributo, dano (12→6 PV), recarga, cura (6→9 PV), nova recarga e isolamento entre duas contas locais foram confirmados. Capturas em `artifacts/f06-sheet-desktop.png` e `artifacts/f06-sheet-mobile.png`.
+- **Conclusão:** ficha e ações usadas pela aventura compartilham um único estado validado e account-scoped.
 
-Capturas reais Edge com perfil de teste: `artifacts/p05-arcana-grid-desktop.png` (grade completa, 22 itens), `artifacts/p05-arcana-grid-mobile.png`, `artifacts/p05-arcana-grid-mobile-lower.png` e `artifacts/p05-arcana-preview-desktop.png`. Edge confirmou 22/22 SVGs carregados, zero nomes cortados, scrollWidth de 390 px e aplicação explícita sem seleção por hover. A prévia preservou a carta completa, número, arquétipo, significado e palavras-chave; ao alternar O Mago → O Louco, atualizou imediatamente. Suíte: 399/399 em 36 arquivos; build de produção aprovado (bundle inicial 632,55 kB; aviso 650 kB; erro 1 MB). Aprovação visual da P05 registrada; não publicada.
+### 3. F07-A — Implementar inventário e economia de campanha
 
-### P06 — Catálogo zodiacal (implementada e validada; aguardando aprovação visual)
+- **Objetivo:** permitir usar e alterar itens e moedas durante o jogo.
+- **Estado atual:** Concluída em 2026-12-08.
+- **Prioridade:** P0.
+- **Dependências:** F06-A e pacotes iniciais F04-F.
+- **Escopo:** listar/adicionar/remover/consumir itens, quantidade, equipar/desequipar e atualizar moedas; integrar equipamento às projeções F03/F04; permitir saque/recompensa sem duplicação.
+- **Aceite:** cada operação altera uma única vez o inventário e o saldo; itens incompatíveis ou quantidades inválidas são rejeitados; equipamento modifica CA/ataque somente conforme regra suportada.
+- **Testes:** regras de inventário/economia, transições de serviço, regressões de equipamento e fluxo de consumo/recompensa em navegador.
+- **Resultado:** a ficha permite comprar itens por preço SRD do catálogo, registrar achados, remover/consumir quantidades, equipar e desequipar itens compatíveis, receber moedas e gastar valores em CP com troco. Uma carteira mantém as concessões iniciais e acrescenta transações em cobre; saldos são reconstruídos, saldos negativos/quantidades inválidas e equipagem incompatível são rejeitados, e IDs de operação são tratados idempotentemente. A F03/F04 continuam responsáveis por CA, carga, treinamento e efeitos suportados. A carteira legada recebe uma concessão de abertura na primeira transação para manter seu saldo reconstituível.
+- **Validação:** 561 testes em 60 arquivos aprovados; `npm.cmd run build:pages` aprovado com o aviso CSS preexistente de `miniature-appearance-editor.css` (25,80 kB, orçamento de aviso 20 kB); `git diff --check` aprovado, com avisos de conversão LF/CRLF. No Edge, compra de 2 mochilas (4 GP), consumo de uma unidade, compra/equipagem de armadura de couro (10 GP; CA 13), crédito de 25 CP e gasto de 15 CP deixaram 86 GP e 10 CP. Após recarregar, itens, CA e saldo permaneceram. Segunda conta local não viu a personagem; viewport 390×844 sem overflow; nenhum erro de página ou console. Capturas: `artifacts/f07-inventory-desktop.png` e `artifacts/f07-inventory-mobile.png`.
+- **Conclusão:** ficha e operações previstas para o recorte MVP usam inventário e economia persistidos, validados e consistentes com as projeções F03/F04. Consumir reduz a quantidade; efeitos de itens não executáveis permanecem indisponíveis.
 
-Foram produzidas as oito ilustrações ausentes de signos (Touro, Gêmeos, Câncer, Leão, Virgem, Sagitário, Capricórnio e Aquário), cada uma em PNG 1024×1024, mantendo a moldura de medalhão astral em ouro, ametista e obsidiana. Os quatro PNGs zodiacais existentes e os 12 emblemas SVG foram preservados. O seletor associa cada arte ao ID correspondente e não exibe mais a mensagem obsoleta de ilustração pendente para esses signos. Períodos, elemento, palavras-chave, significados e botões existentes foram mantidos.
+### 4. F08-A — Construir tabuleiro 2D de aventura
 
-Capturas reais Edge: `artifacts/p06-zodiac-desktop.png` e `artifacts/p06-zodiac-mobile.png`; catálogo completo em `artifacts/p06-zodiac-contact-sheet.png`. O navegador carregou os 12 PNGs e os 12 SVGs sem falhas, e a viewport mobile de 390 px não apresenta overflow. Testes: 403/403 em 37 arquivos; build de produção aprovado com bundle inicial de 633,74 kB e os 12 PNGs copiados ao output para Pages na raiz. `git diff --check` aprovado, com avisos apenas de normalização LF/CRLF. Aprovação visual pendente; P07 e publicação aguardam aprovação.
+- **Objetivo:** dar uma representação navegável dos ambientes da aventura.
+- **Estado atual:** Concluída em 2026-12-08.
+- **Prioridade:** P0.
+- **Dependências:** F05-H para token reutilizável; F06-A para personagem/estado.
+- **Escopo:** cena em grade com limites, terreno, objetos e entidades; carregar mapas de dados estáticos da aventura; representar tokens usando os componentes existentes.
+- **Aceite:** carregar duas cenas de teste com tamanhos/terrenos distintos; posições e ocupação correspondem ao modelo; redimensionar a tela não perde a cena nem esconde ações essenciais.
+- **Testes:** regras de grade/ocupação, renderização com fixtures, navegação desktop/mobile e ausência de overflow.
+- **Resultado:** rota protegida `/personagens/:id/tabuleiro` acessada pela ficha; duas cenas estáticas versionadas têm dimensões, terrenos, obstáculos, objetos e entidades diferentes. O modelo puro valida limites, colisões e ocupação usando os footprints F05-H. `TacticalMiniatureTokenComponent` reutiliza composição, aparência persistida e categoria de tamanho; seleção apenas destaca o token. Marcadores de terreno e objetos são apresentações estáticas, sem comportamentos de movimento/interação.
+- **Validação:** `npm.cmd test -- --watch=false` — 568 testes em 62 arquivos; build Pages aprovado com bundle inicial bruto 645,61 kB e o aviso CSS preexistente de `miniature-appearance-editor.css` (25,80 kB para orçamento de aviso de 20 kB); `git diff --check` aprovado, somente avisos LF/CRLF. Edge percorreu a ficha até o tabuleiro, abriu ambas as cenas (14×10 e 10×12), conferiu 3 entidades/2 objetos e escala dos tokens em 1440×960 e 390×844. A escala acompanhou a grade (56 px desktop, 22,66 px mobile); controles de cena/seleção visíveis, sem overflow, erros de página/console ou respostas HTTP falhas. Uma segunda conta local não carregou o personagem. Capturas: `artifacts/f08-board-desktop.png` e `artifacts/f08-board-mobile.png`.
+- **Conclusão:** cenas serializáveis e entidades são renderizadas da mesma fonte de estado; geometria e ocupação ficam no domínio, sem regras de combate embutidas na apresentação. F09-A e F10-A continuam pendentes.
+
+### 5. F09-A — Executar movimento e alcance
+
+- **Objetivo:** mover personagem e criaturas de acordo com terreno e tamanho.
+- **Estado atual:** Concluída localmente em 2026-12-08; não publicada.
+- **Prioridade:** P0.
+- **Dependências:** F08-A, F06-A e F03.
+- **Escopo:** movimento por célula, custo de deslocamento, ocupação, colisão e alcance necessário às interações/combate da aventura; usar geometria F05-H como apresentação, não como regra.
+- **Aceite:** movimento válido respeita deslocamento efetivo e ocupação; obstáculo/limite bloqueia movimento; terreno difícil e diagonais seguem SRD 5.2.1; preview e confirmação usam o mesmo motor puro; desktop e mobile produzem o mesmo estado.
+- **Testes:** motor puro para limites, os seis tamanhos, obstáculos, caminho alternativo, deslocamento insuficiente, terreno difícil, diagonais, condições e alcance; componente e navegador desktop/mobile.
+- **Resultado:** `src/engine/adventure/movement.ts` usa busca de custo mínimo em grade, footprints F05-H, bloqueio por obstáculos/entidades/terreno de parede, custo adicional para terreno difícil e crawling, efeitos de velocidade e restrições de movimento F03-E. Mede distância geométrica, percurso e custo separadamente; alcance entre entidades considera o footprint e a regra de grid SRD. A interface destaca destinos alcançáveis, mostra percurso/custo antes da confirmação e revalida a rota ao aplicá-la. O motor é genérico por entidade; a UI de F09 oferece movimento do personagem porque as velocidades das entidades estáticas do tabuleiro ainda não têm fonte mecânica validada.
+- **Validação:** `npm.cmd test -- --watch=false` — 582 testes em 63 arquivos; `npm.cmd run build:pages` aprovado, bundle inicial 645,61 kB e aviso CSS preexistente em `miniature-appearance-editor.css` (25,80 kB/20 kB); `git diff --check` aprovado, avisos somente LF/CRLF. Chromium em 1440×960 e 390×844 confirmou prévia e confirmação (5 pés percorridos/custo 5 pés), sem overflow horizontal nem erros de página. Capturas: `artifacts/f09-movement-preview-desktop.png`, `artifacts/f09-movement-confirmed-desktop.png`, `artifacts/f09-movement-preview-mobile.png`, `artifacts/f09-movement-details-mobile.png` e `artifacts/f09-movement-confirmed-mobile.png`.
+- **Limite:** posições de cena não são persistidas e reiniciam ao trocar/recarregar cena; estado de campanha e save/resume pertencem à F18-A. F10-A entrega ações de exploração mecânica; F14 cobre diálogos/investigação narrativa, e F11/F13 conectarão combate e turnos de criaturas.
+- **Conclusão:** nenhum consumidor de jogo altera posição fora do motor de movimento.
+
+### 6. F10-A — Interagir com ambientes e objetos
+
+- **Objetivo:** permitir explorar cenas e acionar seus elementos.
+- **Estado atual:** Concluída localmente em 2026-12-08; não publicada.
+- **Prioridade:** P0.
+- **Dependências:** F08-A e F09-A.
+- **Escopo:** contratos de objetos/portas/mecanismos, interação por proximidade e resolução de testes F03 para percepções e ações; guardar estado aberto/ativado.
+- **Aceite:** objetos acessíveis no mapa podem ser examinados/ativados; distância, condição e teste são verificados pelo domínio; uma ação não dispara duas vezes.
+- **Testes:** regras de alcance, teste de perícia, estados idempotentes, componentes e fluxo em navegador.
+- **Conclusão:** ambientes podem mudar de estado por ações válidas do jogador e esse estado alimenta a aventura.
+- **Resultado:** `src/engine/adventure/exploration.ts` mantém estado serializável por cena para objetos desconhecidos/descobertos, investigados, abertos e ativados. O motor mede distância do footprint, bloqueia linha de visão por parede/obstáculo, verifica condições Incapacitado e resolve testes de atributo/perícia reutilizando F03-C. Eventos recebem chave de comando e reproduzem o resultado sem nova rolagem ou efeito. As cenas demonstram descoberta por Percepção, investigação por Investigação, ativação por Arcanismo, abertura por Atletismo/Força ou interação direta; o estado sobrevive à alternância entre cenas durante a sessão. A interface oculta marcadores desconhecidos, mostra alcance/acessibilidade, requisitos e estado e desativa ações fora de alcance ou incompatíveis.
+- **Validação:** `npm.cmd test -- --watch=false` — 593 testes em 64 arquivos; build Pages aprovado, bundle inicial bruto 645,61 kB e aviso CSS preexistente em `miniature-appearance-editor.css` (25,80 kB/20 kB); `git diff --check` aprovado. Chromium em 1440×960 e 390×844 descobriu, investigou e ativou o altar após aproximar o personagem; ambos sem overflow ou erros de página. Capturas: `artifacts/f10-exploration-unknown-desktop.png`, `f10-exploration-discovered-desktop.png`, `f10-exploration-activated-desktop.png` e variantes mobile.
+- **Limites:** estado de exploração existe apenas na memória da sessão da página e não sobrevive a reload/nova campanha; F18-A fornecerá persistência. Elementos e testes de exemplo são dados estáticos de demonstração; diálogos/NPCs, caderno de pistas, consequências narrativas, combate e conteúdo novo da aventura ficam em fases posteriores.
+
+### 7. F15-A — Integrar eventos e condições ao runtime
+
+- **Objetivo:** fazer condições e eventos existentes afetarem ações de jogo.
+- **Estado atual:** Concluída localmente em 2026-12-08.
+- **Prioridade:** P0.
+- **Dependências:** F03-E/F03-F; F06-A; F09-A.
+- **Escopo:** aplicar/remover condições com fonte e duração; avançar/expirar durações no ciclo de turnos; entregar consequências aos testes, movimentos, dano e descanso suportados.
+- **Aceite:** efeitos cobertos por F03 alteram o resultado do consumidor correspondente; expiração/interrupção acontece uma única vez; efeitos ainda não executados são apresentados como indisponíveis.
+- **Testes:** integração determinística de condição→teste/movimento/dano/descanso, turnos, expiração e estados inválidos.
+- **Conclusão:** runtime puro versionado em memória; efeitos suportados têm consumidores integrados, comandos e expirações são idempotentes, efeitos sem consumidor são identificados como indisponíveis e testes cobrem estados inválidos.
+- **Validação:** `npm.cmd test -- --watch=false` — 600 testes em 65 arquivos aprovados; `npm.cmd run build:pages` aprovado (bundle inicial 645,61 kB, com aviso preexistente no CSS `miniature-appearance-editor.css`, 25,80 kB/20 kB); Chromium desktop 1440×960 e mobile 390×844 confirmou imunidade a dano de veneno por Petrificado, PV preservados, indicação dos efeitos indisponíveis, sem overflow horizontal nem erros de página. Capturas: `artifacts/f15-condition-before-desktop.png`, `f15-condition-damage-desktop.png`, `f15-condition-before-mobile.png` e `f15-condition-damage-mobile.png`. `git diff --check` sem erros.
+- **Limites:** runtime ainda vive em memória; F18-A fará persistência/retomada. Turnos por ator não são iniciativa nem ciclo de combate. Ataques, alvos, ações, salvaguardas contra morte e demais domínios sem consumidor continuam indisponíveis e não foram antecipados.
+
+### 8. F11-A — Implementar o ciclo completo de combate
+
+- **Objetivo:** resolver um encontro de início a fim para personagem e oponentes.
+- **Estado atual:** Concluída localmente em 2026-12-09; não publicada.
+- **Prioridade:** P0.
+- **Dependências:** F06-A, F07-A, F08-A, F09-A e F15-A.
+- **Escopo:** entrada/saída de combate, iniciativa, turnos, ações, alvos, testes de ataque/salvaguarda, dano, PV temporários, derrota/vitória e fuga válida; regras em motor puro e interface como consumidor.
+- **Aceite:** concluir encontro determinístico por vitória e derrota; iniciativa/ataque/dano/condições correspondem às regras suportadas; nenhum turno ou recurso é consumido duas vezes; estado volta à aventura.
+- **Testes:** motores com aleatoriedade injetada, integração personagem/monstro/condições/inventário e cenário completo no navegador.
+- **Resultado:** `src/engine/adventure/combat-state.ts` e `combat.ts` acrescentam iniciativa, ordem/rodadas, ataque, ações, ação bônus, reação, deslocamento, Ataques de Oportunidade, dano, CA, defesa, 0 PV, salvaguardas contra a morte, estabilização, morte, vitória, derrota e fuga. Ataques derivam ficha/equipamento/proficiência e CA existente; movimento consome o motor do tabuleiro; PV/condições vivos ficam no ator do runtime e são sincronizados ao `CharacterRecord` após cada comando confirmado. Repetição de `commandId` não duplica efeito.
+- **Adversário:** só `monsters.goblin-minion`, auditado no SRD 5.2.1 p. 254, tem adaptador F11; IA aproxima por rota válida e usa ataque legal. Nenhum outro registro pendente do catálogo foi liberado. Arte final pendente não impede tabuleiro nem mecânicas.
+- **Aceite validado:** encontros determinísticos cobrem vitória e derrota, com salvaguardas de morte; a interface mostra iniciativa, turno, recursos e histórico; valida alvo, alcance, obstáculo e recurso; movimento/desengajar usa reações; ataque crítico, PV temporários, defesa tipada e cura usam motores existentes; resultado retorna à cena sem mutação feita apenas pela tela.
+- **Validação:** `npm.cmd test -- --watch=false` — **615 testes em 66 arquivos aprovados**; `npm.cmd run build` e `npm.cmd run build:pages` concluídos. Bundle inicial 645,62 kB. Permanece aviso preexistente: `miniature-appearance-editor.css` 25,80 kB contra orçamento de aviso 20 kB. `git diff --check` aprovado, somente avisos de normalização LF/CRLF. Chromium em 1440×1000 (desktop) e 390×844 (mobile) percorreu vitória até 0 PV do adversário, conferiu histórico/HP reaberto na ficha e ausência de overflow horizontal; desktop também percorreu derrota até três falhas contra a morte e status de derrota. Capturas: `artifacts/f11-combat-desktop.png`, `artifacts/f11-combat-mobile.png`, `artifacts/f11-combat-defeat-desktop.png`.
+- **Limites:** magia e características de classe, criaturas além do Goblin Minion, munição individual e IA tática geral não fazem parte de F11-A; permanecem em F12-A/F13-A. Posição, iniciativa, cena e ledger ainda reiniciam após reload; F18-A implementará save/resume. O build não publica.
+- **Conclusão:** combate não depende de mutação direta do tabuleiro nem de resultados calculados apenas na interface. Estado, regras e evidências em [COMBAT.md](COMBAT.md).
+
+### 9. F12-A — Executar magias e habilidades da aventura
+
+- **Objetivo:** tornar utilizáveis no jogo as escolhas e recursos já persistidos.
+- **Estado atual:** Concluída no recorte de F12-A.
+- **Prioridade:** P0.
+- **Dependências:** F06-A, F07-A, F11-A e F15-A.
+- **Escopo:** resolver conjuração, alvo/alcance, CD/ataque, consumo de espaços/recursos, dano/cura/condições e recuperação para o conjunto de magias e habilidades efetivamente usado pela aventura MVP. O catálogo completo não precisa ter efeitos executáveis.
+- **Aceite:** cada magia/habilidade disponibilizada declara e executa seu efeito; custo é consumido apenas em sucesso de validação; descanso recupera os recursos corretos; magia não implementada não é oferecida como utilizável.
+- **Testes:** domínio de custo/alcance/alvo, efeitos, recursos especiais, descanso e regressões do catálogo; combate integrado com fonte determinística.
+- **Implementação:** `src/engine/adventure/magic.ts` executa Fire Bolt, Sacred Flame, Cure Wounds, Healing Word e Hunter’s Mark quando escolhas, metadados do catálogo e requisitos correspondem ao perfil auditado. Executa também Second Wind para Fighter. A interface lista escolhas e indisponibilidades, com alcance, alvo, tempo, concentração/duração e recursos. Concentração, dano extra do Hunter’s Mark, salvaguarda para manter concentração, cura, ataque mágico, salvaguarda de magia e recuperação por descanso usam runtime/motores existentes. Exploração integra cura do próprio personagem; conjurações de alvo e habilidades integram-se ao combate.
+- **Limites:** são 5 magias executáveis entre 339 registros de magia do catálogo e 1 habilidade de classe. Não há resolução de áreas, componentes materiais, efeitos adicionais, outras características, ressurreição, nem execução genérica do catálogo. As magias escolhidas fora da lista auditada permanecem desabilitadas e explicam o motivo. A cena, o ledger e a concentração não são retomados após reload; F18-A cobre save/resume.
+- **Aceite validado:** cada opção utilizável declara e executa efeito testado; erro de validação não consome recurso; conjuração bem-sucedida registra custo uma vez; descanso recupera recurso; efeito não implementado não é oferecido como utilizável.
+- **Validação:** `npm.cmd test -- --watch=false` — 622 testes em 67 arquivos; `npm.cmd run build`, `npm.cmd run build:pages` e `git diff --check` aprovados. Chromium desktop 1440×1000 e mobile 390×844 percorreu Fire Bolt (Goblin a 1 PV), Healing Word (4→11 PV e uso gratuito 1→0 persistido), Hunter’s Mark (concentração e dano de força no ataque seguinte), vitória, HP refletido na ficha e ausência de overflow. Desktop também percorreu derrota/morte. Capturas em `artifacts/f12-combat-desktop.png`, `artifacts/f12-combat-mobile.png` e `artifacts/f12-combat-defeat-desktop.png`.
+- **Conclusão:** F12-A concluída localmente no recorte de conteúdo executável acima; sem publicação.
+
+### 10. F13-A — Executar criaturas e turnos inimigos
+
+- **Objetivo:** transformar criaturas selecionadas do catálogo em oponentes jogáveis.
+- **Estado atual:** Concluída localmente no recorte F13-A; não publicada.
+- **Prioridade:** P0.
+- **Dependências:** F11-A, F12-A e F15-A.
+- **Escopo:** validar Goblin Minion (p. 290), Skeleton (p. 325) e Zombie (p. 343) contra os blocos do SRD; mapear seus ataques simples, movimentos, defesas e Nimble Escape para os contratos de combate; implementar decisões inimigas determinísticas simples. O conteúdo não libera outras criaturas.
+- **Aceite:** cada criatura do encontro tem ações válidas, alvo/alcance e dano testados; o inimigo age e encerra o turno; dados não auditados não são expostos como mecânica.
+- **Testes:** auditoria de campos apenas das criaturas selecionadas, testes unitários de ação/IA e combate integrado.
+- **Implementado:** `buildSupportedCreature` libera uma allowlist de 3/235 perfis (1,28%), verifica os atributos essenciais e mapeia CA, PV, iniciativa, tamanho, deslocamento, ataques/dados/tipos de dano, resistências, imunidades, vulnerabilidades e imunidades a condições suportadas. O tabuleiro permite escolher esses perfis para a posição hostil existente. A IA seleciona alvo vivo e atacável, considera alcance, linha de visão, obstáculos, rota, velocidade, condições e recursos; Goblin pode Desengajar e recuar para arremessar, Skeleton usa Shortbow a distância e Zombie avança para Slam. Os mesmos motores d20, dano/defesas, movimento, runtime e ledger do personagem são reutilizados; turnos incapacitadas são registrados como ignorados e podem ser encerrados. Estado permanece JSON-serializável.
+- **Não suportado explicitamente:** os outros 232 blocos; Undead Fortitude; Hide; Multiattack; ações lendárias, reações, magias, voo, escalada, natação, efeitos especiais de ataques e condições originadas por ataque inimigo. O profile continua `pending` no catálogo amplo.
+- **Validação executada:** 628 testes em 68 arquivos passaram. Testes integrados cobrem ataque à distância Skeleton, movimento/ataque corpo a corpo Zombie, recuo/ataque à distância Goblin, fim de turno e validação JSON. Chromium real registrou ataque de Shortbow do Skeleton e fim do turno em desktop (1440×1000) e mobile (390×844); combate com Zombie também foi iniciado no mobile, sem overflow horizontal. Evidências: `artifacts/f13-enemy-desktop.png` e `artifacts/f13-enemy-mobile.png`. Build Pages compilou com aviso CSS preexistente do editor de miniaturas (25,80 kB/20 kB).
+- **Conclusão:** aceite F13-A atendido no recorte declarado. A interface foi exercitada com perfis à distância e corpo a corpo; Skeleton atacou e encerrou o turno no navegador, e os testes integrados validam também a ação inimiga corpo a corpo de Zombie e a sequência de Goblin. Isso não homologa toda a jornada, viewports adicionais nem o catálogo amplo.
+
+### 11. F14-A — Conversar e interagir com NPCs
+
+- **Objetivo:** permitir diálogo e escolhas com NPCs da aventura.
+- **Estado atual:** Concluída localmente em 2026-12-10 no recorte descrito abaixo.
+- **Prioridade:** P0.
+- **Dependências:** F10-A.
+- **Escopo:** nós de diálogo com escolhas, condições e consequências tipadas; acessibilidade por teclado e leitura em mobile.
+- **Aceite:** NPCs selecionados da aventura podem ser abordados; cada escolha válida atualiza uma consequência persistente; diálogo inválido/indisponível não avança o estado.
+- **Testes:** domínio de grafo e condições, transições e navegador cobrindo mais de um NPC e caminhos.
+- **Implementado:** grafo serializável e validado em `src/engine/adventure/dialogue.ts`, com escolhas ramificadas, condições por flags e consequências tipadas. O runtime F15 mantém conversas, flags e eventos no mesmo agregado/ledger; comandos conferem ator, vida/incapacitação, cena, combate, alcance e linha de visão antes de alterar o estado, rejeitam escolhas indisponíveis e são idempotentes. O tabuleiro integra Guia da Clareira (`grove.guide-trust`) no Bosque do Luar e Guardião da Cripta na Cripta Afundada; a confiança concedida pelo Guia habilita uma resposta condicional do Guardião. O estado JSON pode ser transportado para F18-A. Controles têm nomes acessíveis, mensagens anunciadas e alvos de toque de 44 px.
+- **Limites desta subfase:** F14-A só altera flags narrativas tipadas e não concede recompensas nem abre portas; F14-B liga algumas flags ao diário de investigação, descrito abaixo. Na implementação original o estado permanecia em memória; F18-A posteriormente acrescentou persistência/restauração dos diálogos e da campanha. Não há editor de conversas nem catálogo aberto de NPCs.
+- **Validação:** `npm.cmd test -- --watch=false` — 637 testes em 70 arquivos aprovados; `npm.cmd run build` e `npm.cmd run build:pages` aprovados; Chromium percorreu a abordagem, ramificação e promessa do Guia em desktop (1440×960), trocou de cena e usou a condição para liberar/concluir o Guardião em mobile (390×844). `scrollWidth` mobile = 390 px, sem overflow; nenhum erro de página ou console foi observado. Capturas: `artifacts/f14-dialogue-desktop.png` e `artifacts/f14-dialogue-mobile.png`.
+- **Conclusão:** aceite F14-A atendido para os dois NPCs selecionados e o conteúdo atualmente integrado; F14-B é uma subfase separada para diário e mistério.
+
+### 12. F14-B — Investigar pistas e resolver um mistério
+
+- **Objetivo:** ligar evidências a hipóteses, solução e consequências.
+- **Estado atual:** Concluída localmente no recorte descrito; não publicada.
+- **Prioridade:** P0.
+- **Dependências:** F14-A, F10-A e F15-A.
+- **Escopo entregue:** runtime serializável para o mistério `mystery.hollow-bell`; diário sem revelação antecipada; seis pistas obtidas por diálogo, exploração e testes de perícia; requisitos para hipóteses de identidade, motivação e localização; consequências de erro/correção. Evidências alternativas existem quando o conteúdo permite.
+- **Aceite:** registrar pistas sem duplicação; aceitar solução correta e rejeitar hipótese incompatível; consequências alteram estado do cenário; o mistério pode ser resolvido após salvar e retomar.
+- **Testes/evidências:** cobertura de duplicação, origem autenticada, hipóteses ocultas/incompatíveis, tentativa errada recuperável, retentativa de perícia, serialização JSON e consequência; Chromium executou o mistério completo em 1440×960 e 390×844, com quatro pistas, dedução errada, dedução correta e sem erros/overflow. Capturas `artifacts/f14b-journal-first-clue-desktop.png`, `artifacts/f14b-journal-wrong-deduction-desktop.png`, `artifacts/f14b-mystery-resolved-desktop.png` e correspondentes `-mobile.png`.
+- **Limite de persistência:** o estado completo sobrevive a JSON stringify/parse e é validado no runtime antes de continuar; gravar automaticamente em LocalStorage e retomar após reload ainda pertence a F18-A.
+- **Conclusão:** o mistério obrigatório tem começo, evidências, deduções recuperáveis, solução e consequência idempotentes no estado serializável do runtime, sem softlock. O aceite de retomada foi exercitado por round-trip JSON em testes de runtime; retomada após reload real depende de F18-A.
+
+### 13. F17-A — Integrar recompensas e avanço de nível
+
+- **Objetivo:** recompensar ações e aplicar progressão legal ao personagem.
+- **Estado atual:** Concluída.
+- **Prioridade:** P0.
+- **Dependências:** F06-A, F07-A e F12-A.
+- **Escopo:** emitir recompensas idempotentes de XP, itens e moedas em combate, exploração, investigação e objetivo concluído; aplicar limiares de nível e atualizações relacionadas do SRD aos campos e recursos usados pelo MVP.
+- **Aceite:** uma recompensa repetida não duplica XP/itens; nível e projeções são recalculados corretamente; o conteúdo MVP permite ao menos um avanço de nível validado.
+- **Testes:** limiares e progressões suportadas, idempotência, HP/atributos/espaços/recursos e reabertura do personagem.
+- **Conclusão:** recompensas declaradas são aplicadas ao `CharacterRecord` por ledger de IDs; vitória consulta os XP do bloco de criatura no catálogo. Altar lunar, resolução do Eco Sem Nome e objetivo concluído dão XP, e o objetivo também concede 500 CP e uma bolsa de componentes. F16-A adiciona 25 XP idempotentes por vencer o vigia do clímax. A interface permite escolher classe, método fixo/rolado de PV, subclasse no 3º nível e aumentos de atributo em ASI catalogado. `CharacterService.updateProgress` reconcilia proficiências, magias/espaços, equipamentos e recursos antes de persistir; a ficha recompõe os valores após recarga. Efeitos sem consumidor não são simulados.
+- **Validação F17-A (2026-12-10):** `npm.cmd test -- --watch=false` — 650 testes em 73 arquivos aprovados; `npm.cmd run build:pages` aprovado com o aviso CSS preexistente de `miniature-appearance-editor.css` (25,80 kB/20 kB); `git diff --check` sem erros. O teste integrado confirma que vitória concede uma vez os XP do perfil no catálogo; Playwright Chromium percorreu os quatro IDs de recompensa declarados (25 combate, 50 exploração, 75 investigação e 150 objetivo), com 500 CP e equipamento, avançou o Guerreiro para nível 2 e recarregou a ficha em 1440×960 e 390×844. A ficha reaberta mostrou nível 2, 300 XP e 20 PV máximos; sem erros de página/console ou overflow horizontal. Capturas: `artifacts/f17-rewards-desktop.png`, `artifacts/f17-progression-desktop.png`, `artifacts/f17-sheet-reload-desktop.png` e `artifacts/f17-sheet-reload-mobile.png`.
+
+### 14. F16-A — Escrever e integrar uma aventura completa
+
+- **Objetivo:** materializar o universo Amandoka Magicka em uma história solo que tenha início, meio e conclusão.
+- **Estado atual:** Concluída localmente em 2026-12-10 no recorte descrito; não publicada.
+- **Prioridade:** P0.
+- **Dependências:** F10-A, F13-A, F14-B, F15-A e F17-A.
+- **Escopo:** dados versionados de uma aventura com início, ambientes exploráveis, NPCs, mistério, combate, recompensas, consequência e estado final; manter texto/conteúdo separado do motor.
+- **Aceite:** playthrough cobre criação/seleção de personagem, pelo menos dois ambientes distintos, interação com NPCs, resolução de um mistério, um combate completo, recompensa/evolução e conclusão; caminhos de sucesso e falha chegam a estado terminal sem softlock.
+- **Testes:** validação estrutural dos dados, referências cruzadas e testes de cenário; E2E de um playthrough inteiro desktop e mobile com perfil isolado.
+- **Implementado:** `src/engine/adventure/adventure-content.ts` contém a aventura O Eco Sem Nome em três capítulos, sete objetivos, diálogos/cenas/pistas/recompensas referenciadas, cinco magias, Second Wind, Skeleton suportado e finais. `adventure-validation.ts` cruza referências e rejeita criatura/magia/característica fora das allowlists. `adventure-campaign.ts` mantém objetivos, deduções erradas, eventos idempotentes e estado terminal; a campanha está no agregado F15 serializável. O tabuleiro mostra capítulo/objetivos/desfecho e integra diálogo, Altar, sarcófago, diário, deduções, combate e ficha. Solução correta e vitória concluem sucesso; morte/derrota e fuga concluem falha sem loop. A vitória concede o XP do perfil mais 25 XP de clímax por ID idempotente; junto às recompensas da aventura, o playthrough atingiu 350 XP, nível 2, 500 CP e bolsa de componentes.
+- **Validação:** 656 testes em 74 arquivos aprovados. Chromium percorreu os dois ambientes, diálogos, Altar, pistas, hipótese errada recuperável, solução, vitória e nível 2 em execuções independentes desktop 1440×1000 e mobile 390×844; outra execução percorreu derrota terminal também nos dois viewports. A largura documental coincidiu com o viewport (1440/390), sem erros de página/console. Capturas: `artifacts/f16-adventure-success-desktop.png`, `f16-adventure-success-mobile.png`, `f16-adventure-defeat-desktop.png` e `f16-adventure-defeat-mobile.png`.
+- **Limites:** o runtime round-tripa por JSON, mas ainda não é salvo/retomado após reload; F18-A trata isso. O perfil de clímax é Skeleton (opções de combate continuam limitadas às três criaturas F13-A); outras criaturas, magias/efeitos não executáveis e arte final continuam indisponíveis sem simulação. Playwright disparou comandos pela API Angular do componente em navegador real; o percurso não operou todos os controles de jogo exclusivamente por clique/teclado, o que permanece na homologação F00-R1.
+- **Conclusão:** aceite de conteúdo, integração e finais foi exercitado em navegador; os ledgers de recompensa evitam repetição. A retomada do estado narrativo após reload permanece explicitamente em F18-A.
+
+### 15. F18-A — Salvar e retomar campanha
+
+- **Objetivo:** preservar o estado narrativo e mecânico da aventura por conta local.
+- **Estado atual:** Concluída localmente em 2026-12-10 no recorte descrito; não publicada.
+- **Prioridade:** P0.
+- **Dependências:** F06-A–F17-A, especialmente F16-A; precisa do schema final do estado de jogo.
+- **Escopo entregue:** envelope versionado v1 de campanha por conta/personagem/aventura; checkpoint automático de runtime por cena e exploração; restauração de posicionamento, objetivos, diálogos, diário/hipóteses, iniciativa/turnos, condições, concentração, recursos, recompensas e ledgers; reconciliação com `CharacterRecord`; retomada e resumo na biblioteca. Registros malformados/incompatíveis são preservados e bloqueiam sobrescrita; não há migração automática de versões de campanha.
+- **Evidência observada:** reload/fechamento e reabertura preservaram movimento, diálogo, pista, dedução incorreta, combate/rodada/ações e uso de Second Wind. Ranger nível 1 foi criado e concluído pelo wizard real, sem pendências; Hunter’s Mark concedida por Favored Enemy foi conjurada em Skeleton durante combate. Reload preservou alvo, concentração, minuto de expiração (60), iniciativa/rodada/turno e apenas um evento de conjuração. Depois do turno inimigo, o segundo uso foi consumido; novo reload manteve o efeito ativo e a magia esgotada, sem evento ou consumo duplicado. Desktop 1440×1000 e mobile 390×844 restauraram a campanha sem overflow ou erros de página. A conclusão de sucesso foi reaberta em desktop e mobile; a falha terminal de uma execução separada foi reaberta em desktop. Segunda conta local teve biblioteca vazia; ao voltar à conta original, as campanhas continuaram listadas.
+- **Aceite:** personagem/save são associados por chave account-scoped; envelope incompatível/corrompido não é apagado ou sobrescrito; snapshots recusam versões futuras, cenas alteradas e referências fora da allowlist. Round-trip automatizado cobre concentração e efeito temporário; testes do runtime cobrem expiração por tempo/evento e replay idempotente. A UI atual não oferece controle para avançar o relógio nem para aplicar condição temporária fora dos efeitos suportados; por isso a expiração de condição foi validada no motor, e não disparada em navegador. Não foram validadas todas as larguras nem teclado/acessibilidade, que pertencem a F00-R1.
+- **Testes:** 669 testes em 76 arquivos aprovados na validação histórica da fase; regressões cobrem o caso de Ranger antes da conjuração, sincronização dos dois ledgers do uso gratuito e disponibilidade pós-restauração, dano de Hunter’s Mark após JSON restore, round-trip JSON e expiração temporal, além de conteúdo/referências inválidas, isolamento, corrupção e ledger. A auditoria F00-R1 corrigiu a hipótese então registrada: Spellcasting do Ranger começa no nível 1, e duas magias preparadas são obrigatórias nesse nível; ver correções e testes atuais em `SPELLCASTING.md`. Build padrão, Pages e `git diff --check` passaram. Chromium desktop 1440×1000 e mobile 390×844 usados.
+- **Conclusão:** os finais de sucesso e falha foram reabertos após reload; Ranger, concentração, recursos e combate também foram retomados após reload. Condições temporárias fazem round-trip e expiram no motor de runtime. F18-A concluída localmente no recorte declarado.
+
+### 16. F00-R1 — Homologar o jogo em desktop e mobile
+
+- **Objetivo:** validar ponta a ponta os fluxos essenciais e as barreiras de uso.
+- **Estado atual:** Parcial; os critérios locais desta retomada foram validados. A execução remota do workflow, auditoria WCAG integral e aprovação artística F05-J permanecem separadas/pendentes.
+- **Prioridade:** P0.
+- **Dependências:** F05-J e F06-A–F18-A.
+- **Escopo:** testes de navegador de cadastro/entrada local, criação/edição, aventura, pistas, combate, progressão, save/resume e final; operação por teclado, foco, nomes acessíveis, movimento reduzido e estados de carregamento.
+- **Aceite:** todos os critérios da checklist abaixo passam em desktop e larguras 320, 390, 768, 1024 e 1440 CSS px; sem overflow que impeça ação, foco perdido, ação sem nome acessível ou erro de console/rede nos fluxos essenciais.
+- **Testes:** manter 550 testes atuais, adicionar E2E de jornada completa e isolamento local; inspeção de navegador real desktop/mobile e revisão das capturas pela Criadora.
+- **Conclusão:** evidências reais cobrem todas as ações essenciais, sem regressão funcional, e revisão da Criadora registrada.
+
+#### Evidências e achados da auditoria F00-R1 (2026-12-10 a 2026-12-11)
+
+- Ranger nível 1 foi criado pela interface, personalizado, salvo ao avançar, concluído, recarregado e usado para iniciar O Eco Sem Nome. O percurso por controles reais verificou 2 magias preparadas, 2 espaços de 1º círculo e Hunter’s Mark concedida separadamente por Favored Enemy. Movimento até a Guia, conversa e registro de pistas no diário foram exercitados em Chromium desktop. Capturas: `artifacts/f00-ranger-review-desktop.png`, `artifacts/f00-ranger-created-desktop.png`, `artifacts/f00-ranger-library-reloaded.png`, `artifacts/f00-ranger-spells-desktop.png`, `artifacts/f00-adventure-start.png` e `artifacts/f00-adventure-dialogue-clues.png`.
+- O seletor de aumentos de atributo de antecedente `+2/+1` descartava a primeira escolha por só gravar quando a escolha pareada já existia. Agora conserva seleções parciais no rascunho e aplica a dupla assim que ambas forem definidas; teste de regressão em `character-creator-page.spec.ts`.
+- O nome do personagem era perdido quando idade/altura/peso substituíam o registro de rascunho após a ligação do campo de nome. O wizard agora mantém `nameDraft` explicitamente, sincroniza-o antes de salvar/avançar e restaura-o ao reabrir o rascunho. O teste de regressão e o percurso mobile validaram o nome depois de preencher os campos restantes, avançar e recarregar.
+- A regra Ranger nível 1 foi corrigida em `spell-selection.ts`/`spell-slots.ts`; a divergência anterior estava no limite de círculo e no arredondamento de meio-conjurador, não no catálogo. A validação obrigatória de magias não foi desativada; regressões cobrem o registro real de Ranger e as escolhas preparadas.
+- Todos os 12 personagens foram criados integralmente usando controles reais do wizard, com escolhas obrigatórias concluídas e sem fixtures/injeção de estado. Logs em `artifacts/f00-class-{bard,cleric,druid,fighter,paladin,ranger,monk,barbarian,rogue,sorcerer,warlock,wizard}.log`; capturas `artifacts/f00-class-*-complete.png`. O pacote inicial de Monge havia escolhido ferramenta pelo ID estável do catálogo, mas o resolvedor aceitava somente o nome. `starting-equipment.ts` agora aceita ID e nome legado, com regressão; catálogo corrigido também para salvaguardas de Monge (Força/Destreza, SRD 5.2.1) em `proficiencies.spec.ts`.
+- Edição por interface, salvamento, retorno à biblioteca, reabertura e reload mantiveram o nome alterado do Ladino: `artifacts/f00-class-rogue-edit.log` e screenshot da sessão. Causa: carregamento do personagem selecionado não sincronizava `nameDraft`; correção e teste em `character-creator-page.spec.ts`.
+- Fluxos do criador, editor de aparência, biblioteca e tabuleiro foram medidos em 320, 768 e 1024 CSS px: `documentElement.scrollWidth` coincidiu com viewport. O fluxo integral de aventura já havia sido verificado em 390×844 e 1440×1000. Evidências atuais: `artifacts/f00-creator-{320,768,1024}.png`, `f00-editor-{320,768,1024}.png`, `f00-library-{320,768,1024}.png`, `f00-board-{320,768,1024}.png`.
+- Teclado real: Tab moveu foco ao controle nomeado “Corpo”, com outline visível de 2 px; Enter ativou a opção. Botões visíveis do editor tinham nomes acessíveis; configuração `prefers-reduced-motion: reduce` removeu animação. Isso cobre os controles exercitados, não constitui auditoria WCAG completa. A falha de carregamento do catálogo exibiu mensagem e retry após recuperação de rede abriu o criador sem reload (`artifacts/f00-network-audit.log`, `f00-network-recovery.png`).
+- Isolamento entre contas já havia sido comprovado pelo teste de UI F18-A, que não foi repetido nesta sessão por ausência de alteração no escopo de isolamento. A persistência local usa escopo de conta/personagem e dados de navegador; não equivale a autenticação ou sincronização remota.
+- Codificação: teste de regressão anterior cobre os 87 rótulos corrigidos de `pt-BR`; esta revisão removeu sequências UTF-8 mal decodificadas de pontuação nos catálogos de classes, talentos, espécies, subclasses, equipamentos, monstros e magias. O teste em `catalog-localization.spec.ts` percorre todas as categorias do manifest e rejeita caracteres de controle indevidos. “Âmbar” em `miniature-components.json` foi conferido como palavra legítima, não mojibake.
+- O retry de carregamento do catálogo revelou promessa rejeitada retida em cache. `CharacterService` agora descarta a promessa falha para permitir nova tentativa; regressão em `character.service.spec.ts` e confirmação por falha/recovery via navegador.
+- O aviso de orçamento CSS do editor de aparência foi eliminado sem elevar o limite: regras duplicadas/sobrescritas e seletores sem elemento correspondente removidos de `miniature-appearance-editor.css`; arquivo reduzido de 26.172 para 20.113 bytes, abaixo do orçamento de 20 kB reportado. Capturas do editor nos três viewports estão acima. A revisão de F05-J continua separada.
+- Workflow Pages atualizado para executar `npm test -- --watch=false` antes de `npm run build:pages`. Build e suíte passaram localmente. Uma simulação local serviu `404.html` como fallback da rota direta, carregou shell, bundle e manifest (200) e deixou a guarda redirecionar a sessão visitante. Não houve dispatch/execução remota de CI, smoke test do domínio publicado ou publicação.
+- Validação final: `npm.cmd test -- --watch=false` — 678 testes em 76 arquivos; builds `npm.cmd run build` e `npm.cmd run build:pages` passaram sem aviso de orçamento CSS; `git diff --check` passou com somente avisos de normalização LF/CRLF. Nenhum erro de console/overflow nos fluxos de navegador exercitados.
+- **Critérios desta retomada:** criação completa 12/12 classes — cumprido; editar/salvar/reabrir — cumprido; larguras 320/768/1024 nos fluxos criador/editor/biblioteca/tabuleiro e 390/1440 no playthrough — cumprido no recorte documentado; teclado/foco/nomes/reduced-motion — cumprido para controles exercitados, auditoria WCAG integral não alegada; isolamento — evidência F18-A anterior reutilizada; persistência e falha transitória de rede — cumpridos; build/rotas Pages local — cumpridos por build e fallback simulado; CI remoto — não comprovado; aviso CSS — corrigido sem alterar orçamento; localização/regra — corrigidos com regressões; suíte/builds/diff-check — cumpridos.
+- **Ainda não homologado:** execução do workflow no GitHub Actions e smoke test da versão publicada (reservados para F22-A, não executados); auditoria abrangente de acessibilidade e todos os fluxos em cada uma das cinco larguras; homologação artística F05-J. A ausência de artes não bloqueou mecânicas. F22-A não foi iniciada.
+- Chromium mediu o início da aplicação nas larguras 320, 390, 768, 1024 e 1440 CSS px: document/body mantiveram a largura do viewport, `main` estava visível e nenhum erro de página ocorreu. A tecla Tab moveu o foco para o link de início nomeado. Em 390 px, o nome foi digitado pelo campo real do criador, manteve-se após avançar e a largura do documento continuou 390 px. Isso não substitui percorrer todas as ações/jornadas em cada largura nem a inspeção integral de acessibilidade.
+- A checagem de codificação encontrou 87 rótulos do locale `pt-BR` com `?` literal substituindo acentos; foram corrigidos. Um teste de regressão impede placeholders `?` nas traduções e verifica “Surto de Ação” e “Ancestralidade Dracônica”; a interface atualizada exibiu corretamente os doze nomes de classe.
+- Dois playthroughs Chromium pelos controles reais chegaram a estado terminal: desktop concluiu a investigação, recebeu 150 XP/500 CP/equipamento, conjurou Hunter’s Mark (concentração em Skeleton, minuto 60), venceu o encontro (75 XP) e a aventura terminou em sucesso; no mobile 390×844, a mesma jornada investigativa terminou em derrota após as salvaguardas contra a morte, sem recompensa de clímax. Evidências: `artifacts/f00-combat-terminal-ui.png` (sucesso desktop), `artifacts/f00-mobile-combat-terminal-ui.png` (derrota mobile), mais `f00-crypt-dialogue-clues.png` e `f00-deduction-ui.png`.
+- Validação final: 673 testes em 76 arquivos aprovados; builds `npm.cmd run build` e `npm.cmd run build:pages` aprovados; `git diff --check` aprovado (avisos de normalização LF/CRLF). Um par de builds concorrentes falhou com `EBUSY` ao copiar assets para `dist`; ambos foram repetidos em sequência e passaram. As builds mantêm aviso do orçamento de `miniature-appearance-editor.css` (25,80 kB contra 20 kB); pertence ao editor visual e permanece pendente sem alteração para manter F05-J separada.
+- **Ainda não homologado:** edição/reabertura de personagem por UI, conclusão de personagem nas 12 classes (as 12 opções foram selecionadas, mas não concluídas), jornadas em todos os viewports além do início nas cinco larguras e das jornadas em 390/1440 px, navegação por teclado para todos os fluxos, reduced-motion, isolamento entre contas validado novamente, console/rede integral, CI/rotas/assets Pages e revisão da Criadora. O F05-J continua separado como homologação artística; sua pendência não invalida a mecânica já exercitada.
+
+### 17. F22-A — Preparar e publicar a entrega do MVP
+
+- **Objetivo:** garantir que a versão validada do MVP seja a que chega ao GitHub Pages.
+- **Estado atual:** Parcial.
+- **Prioridade:** P0.
+- **Dependências:** F00-R1.
+- **Escopo:** manter build Pages e fallback 404; adicionar a suíte automatizada ao pipeline antes do deploy; registrar o commit/artefato aprovado e fazer smoke test das rotas após publicação, conforme autorização de publicação.
+- **Aceite:** CI bloqueia deploy se testes ou build falharem; workflow publica somente artefato validado; rota de jogo funciona em navegação direta/reload no domínio Pages; smoke test confirma assets e ausência de erro crítico.
+- **Testes:** execução do workflow em branch autorizada, verificação de artifact/404, teste HTTP e navegador da versão publicada.
+- **Conclusão:** CI, publicação e smoke test da versão aprovada concluídos, sem publicar alterações pendentes de aprovação.
+
+## Matriz de dependências
+
+| Entrega | Dependências diretas |
+|---|---|
+| F05-J | F04-J |
+| F06-A | F04-J, F03-H, F05-H |
+| F07-A | F06-A, F04-F |
+| F08-A | F05-H, F06-A |
+| F09-A | F08-A, F06-A, F03 |
+| F10-A | F08-A, F09-A |
+| F15-A | F03-E/F, F06-A, F09-A |
+| F11-A | F06-A, F07-A, F08-A, F09-A, F15-A |
+| F12-A | F06-A, F07-A, F11-A, F15-A |
+| F13-A | F11-A, F12-A, F15-A |
+| F14-A | F10-A |
+| F14-B | F14-A, F10-A, F15-A |
+| F17-A | F06-A, F07-A, F12-A |
+| F16-A | F10-A, F13-A, F14-B, F15-A, F17-A |
+| F18-A | estado integrado de F06-A–F17-A, especialmente F16-A |
+| F00-R1 | F05-J e fluxos integrados de F06-A–F18-A |
+| F22-A | F00-R1 |
+
+### Caminho crítico
+
+F06-A → F07-A → F08-A → F09-A → F10-A → F15-A → F11-A → F12-A → F13-A; em paralelo, F10-A → F14-A → F14-B e F06-A/F07-A/F12-A → F17-A; os ramos convergiram em F16-A → F18-A. F00-R1 está em execução parcial; depois de fechar seus gates, segue F22-A.
+
+F05-J continua como gate paralelo de homologação visual pela Criadora; sua aprovação e a produção de artes definitivas não bloqueiam o caminho mecânico iniciado por F06-A.
+
+Há três ramos que convergiram em F16-A: F13-A pelo combate; F10-A → F14-A → F14-B para NPCs/investigação; e F06-A/F07-A/F12-A → F17-A para recompensas/evolução. **F16-A e F18-A foram concluídas localmente; F00-R1 — homologar o jogo em desktop e mobile — está parcialmente concluída e é o gate atual antes de F22-A.** A expansão artística F05 além das combinações atuais e os editores F19/F20 não estão no caminho crítico.
+
+## Riscos e bloqueios
+
+| Risco | Efeito | Resposta planejada |
+|---|---|---|
+| Não há ciclo de jogo nem estado de campanha | Sem isso, nenhuma aventura pode ser jogada ou retomada; F18 permanece bloqueada | Definir o agregado de jogo em F06 e manter um estado canônico entre motor/UI/save |
+| Regras/catalogação tratadas como sistema executável | Erro de combate, magia ou progressão apesar de catálogos e testes isolados | Executar somente o recorte usado na aventura e auditar cada campo mecânico desse recorte contra SRD 5.2.1 |
+| LocalStorage/conta local confundidos com segurança remota | Falsa promessa de autenticação, recuperação ou proteção contra edição no dispositivo | Declarar escopo local; não alegar sincronização; backend e mudanças de política exigem decisão/autorização separada |
+| Arte modular atual não está visualmente fechada | Encaixes incorretos ou aparência inconsistente em personagens | Concluir F05-J com navegador real e aprovação; usar só combinações compatíveis disponíveis |
+| Workflow de Pages ainda sem execução remota aprovada | A alteração do workflow não tem resultado registrado no GitHub Actions | Executar/verificar CI e smoke test em F22-A, mediante autorização de publicação |
+| Orçamento CSS do editor excedido | Crescimento do bundle/folha e manutenção do editor | Acompanhar durante F05-J; reduzir somente se melhorar o fluxo sem refatoração fora de escopo |
+| Homologação do MVP incompleta | O playthrough F16-A não cobre persistência após reload, todos os viewports, teclado e isolamento entre contas | F18-A implementa save/resume; F00-R1 fecha a homologação completa em desktop/mobile |
+| Escopo cresce para editor, arte e plataforma social | Adia a experiência central do MVP | Congelar MVP no conjunto F05-J–F18-A; mover expansões para pós-MVP |
+
+F18-A persiste o runtime e a campanha em snapshots versionados; não há migração entre versões, apenas rejeição preservadora de payload incompatível. Concentração foi retomada em navegador e os estados temporários são cobertos pelo motor; a UI atual não expõe relógio para acionar a expiração em navegador. Permanecem gates abrangentes de F00-R1 antes da publicação.
+
+## Checklist de homologação
+
+Os itens abaixo são gates da entrega integrada. F16-A validou a jornada narrativa e F18-A validou a retomada; ainda falta a homologação abrangente de F00-R1.
+
+- [x] Criar, personalizar, editar e salvar personagem; reabrir os mesmos dados (12/12 classes completas; edição do Ladino confirmada após reload).
+- [x] Entrar na aventura com um personagem válido e estado inicial determinístico (fixture de personagem preparada por API de teste no playthrough F16-A).
+- [x] Explorar cenas distintas em desktop e mobile; mover tokens e interagir com objetos.
+- [x] Conversar com NPCs; descobrir pistas e solucionar o mistério; consequências aparecem no estado.
+- [x] Concluir combate com iniciativa, turnos, ações, rolagens, dano, efeitos e finais coerentes em vitória/derrota.
+- [x] Receber XP e recompensas de aventura sem duplicação; aplicar avanço ao nível 2 e verificar ficha durante a sessão.
+- [x] Salvar durante aventura, fechar/recarregar e retomar movimento/mapa, diálogo, pista, tentativa de dedução, combate ativo, uso de recurso, recompensa e avanço de nível.
+- [x] Retomar durante concentração e confirmar alvo/duração/turno/consumo sem duplicação em desktop/mobile; condição temporária faz round-trip e expira uma vez nos testes do runtime. A UI atual não oferece controle para avançar o relógio e acionar a expiração temporal no navegador.
+- [x] Concluir e retomar os finais de sucesso e falha sem softlock; reabrir o save terminal sem repetir recompensa.
+- [x] Confirmar isolamento de personagens e campanhas entre duas contas locais no mesmo navegador.
+- [ ] Percorrer todos os fluxos essenciais em viewports 320, 390, 768, 1024 e 1440 CSS px. (Playwright percorreu criação/edição/reabertura/exploração/diálogo em 320/768/1024 nesta retomada; falta combate, recompensa, retomada e final nessas larguras, além de repetir os trechos ausentes em 390/1440.)
+- [ ] Percorrer todas as ações por teclado e conferir foco, nomes de controles, mensagens de erro e movimento reduzido. (Tab/Enter, foco, nomes, Axe e reduced-motion passaram nos estados documentados; falta cobrir combate/conjuração/save-resume e auditoria manual.)
+- [ ] Obter suíte automatizada e build Pages verdes no CI; recarregar rotas diretas e verificar assets publicados. (CI sem deploy adicionado em `.github/workflows/ci.yml`; testes/build/fallback Pages simulados passaram localmente. Execução remota fica pendente; smoke test de domínio publicado pertence a F22-A.)
+- [ ] Revisão visual final da Criadora registrada antes da publicação.
+
+## Backlog pós-MVP
+
+| ID/área | Expansão fora da primeira entrega |
+|---|---|
+| F01-R3/R5 e perfil | Concluir acabamentos visuais, coleções, conquistas de campanha, histórico, apresentação e preferências avançadas; não inventar progresso antes da integração com jogo. |
+| F02-R3/R4 | Refinar a mesa 3D, animações, áudio e classificação visual além do rolador funcional necessário. |
+| F05-J e F05 posterior | Novos estilos/cabelos/barbas/roupas, equipamento ilustrado, espécies, maquiagens, assimetria, múltiplas perspectivas e expansão artística. Os estudos de cabeças completas e respectivas variantes documentados em HEAD_CATALOG_STUDY.md não são conteúdo implementado. |
+| F07/F12/F13 | Lojas, crafting, efeitos de todo o catálogo de itens/magias e IA tática avançada; o MVP implementa somente o recorte usado pela aventura. |
+| F14/F16 | Relações complexas, campanhas longas, histórias múltiplas, conteúdo ramificado extenso e mais aventuras. |
+| F19 | Editor visual de mapas. |
+| F20 | Editor de campanhas. |
+| F21 | Transferência/backup de campanhas e ferramentas de importação/exportação além do personagem existente. |
+| F22 | Comunidade, compartilhamento e funcionalidades online/multiplayer. |
+| Fundação/contas | Backend, login remoto, sincronização entre dispositivos, recuperação de conta e identidade global; requer autorização de segurança/privacidade. |
+| F03/catalogs | Auditoria linha a linha e execução mecânica de todo o catálogo de 867 registros, em vez do recorte explicitamente selecionado para o MVP. |
+
+F06-A, F07-A, F08-A, F09-A, F10-A e F15-A foram concluídas localmente em 2026-12-08; F11-A, F12-A e F13-A em 2026-12-09; F14-A/B, F17-A, F16-A e F18-A em 2026-12-10. A fotografia de prontidão após F18-A era 74,50%, com 5/5 pontos de persistência. A auditoria F00-R1 elevou o cálculo a **75,50%** ao aumentar o crédito de homologação integrada de 30% para 40%. A F00-R1 segue parcial; o próximo item de caminho crítico após completar seus gates é **F22-A**, ainda não iniciada. Nenhuma alteração foi publicada. F05-J permanece separada como homologação artística.
+
+## Fechamento da retomada F00-R1 (2026-12-11)
+
+### Registro histórico — fechamento local F00-R1 (79,00%, antes de F09-B)
+
+O checklist e a matriz residual abaixo registram sessões F00-R1 anteriores à F09-B. Para o estado ativo, use a estimativa de 95,25%, os critérios F00-R1-ACC-01 e as seções F04-R1-EDIT-01, F17-B e F11/F12/F13-B; as seções F09-B/F00-R1 abaixo são registros históricos.
+
+### Critérios desta retomada e evidência
+
+| Critério | Resultado nesta execução | Evidência/limite |
+|---|---|---|
+| Jornada da aventura em 320/768/1024 px | **Cumprido** | O Playwright parametrizado, usando controles reais, criou o Guerreiro e equipou arma/armadura pela ficha; percorreu pistas, dedução, combate ativo, ataque, salvamento/retomada, recompensa, nível 2 e conclusão de sucesso. `scrollWidth` correspondeu à viewport em cada estágio. Capturas `artifacts/f00-e2e-{clues-grove,deduction,combat-active,combat-resumed,victory-reward,campaign-success}-{320,768,1024}.png`. |
+| Trechos restantes e largura adicional (390/1440 px) | **Cumprido** | O mesmo fluxo integral de sucesso/retomada passou também em 390 e 1440 px. O caminho de derrota previamente homologado em F16-A foi reutilizado sem repetição: `artifacts/f16-adventure-defeat-mobile.png` e `artifacts/f16-adventure-defeat-desktop.png`. |
+| Teclado, ordem de foco, nomes e acessibilidade | **Cumprido no escopo automatizado** | Investigação e ações de combate são acionadas por Enter/Espaço; o teste percorre Tab/Shift+Tab entre ataques, confirma ordem natural, nome acessível e outline visível; salvar/retomar pela biblioteca usa Enter. Axe WCAG 2.0/2.1 A/AA retornou zero violações em início, conta, criador/revisão, exploração, dedução, combate ativo/após ação/retomada/vitória e final retomado em cinco larguras. Isso não substitui auditoria manual com tecnologia assistiva. |
+| Corrigir defeitos reproduzidos | **Cumprido** | No novo estado de investigação, Axe encontrou `label-content-name-mismatch`: o `aria-label` de uma ação direta de objeto não continha seu texto visível. O atributo redundante foi removido e o nome vem do próprio texto. No histórico de combate, Axe encontrou região de rolagem sem acesso por teclado; a lista agora tem `tabindex="0"`. Regressões em `adventure-board-page.spec.ts`; Axe passou nos estados novos em todas as larguras. |
+| Separar CI de publicação | **Implementado localmente; execução remota pendente** | `.github/workflows/ci.yml` roda testes, builds padrão/Pages e Playwright em PR ou dispatch; não tem permissões/etapas de deploy. `.github/workflows/pages.yml` continua sendo o workflow separado de publicação. Não houve push, dispatch remoto ou publicação nesta sessão. |
+| Reutilizar verificações comprovadas | **Cumprido** | A criação completa das 12 classes, isolamento entre contas, rede/retry, regra Ranger e rota 404 simulada foram reutilizados dos registros anteriores; não foram repetidos. A matriz atual exercitou Ladino nos três novos viewports. |
+| F05-J | **Mantida separada** | Permanece pendente de homologação artística pela Criadora. Nenhuma decisão estética foi presumida nesta execução. |
+| Testes/build/diff | **Cumprido** | `npm.cmd test -- --watch=false`: **681 testes/76 arquivos aprovados**. `npm.cmd run build` e `npm.cmd run build:pages` aprovados, sem aviso CSS. O Playwright `tools/f00-responsive-e2e.cjs --matrix` passou em 320/390/768/1024/1440; `node --check tools/f00-responsive-e2e.cjs` e `git diff --check` passaram. |
+
+## F00-R1-ACC-01 — critérios comprovados (2,00 pp concluídos)
+
+| Critério | Resultado | Evidência e limite |
+|---|---|---|
+| Criar conta, entrar, sair e restaurar sessão | **Cumprido** | tools/f00-responsive-e2e.cjs --account-matrix percorreu cadastro, login, logout, recarga e restauração por controles reais em Chromium 1024×900 e 390×900; logout com falha de remoção manteve a sessão e mostrou alerta, e a nova tentativa concluiu a saída. |
+| Guarda de rotas e URL direta | **Cumprido** | Sem sessão, acesso direto a /personagens, ficha, tabuleiro e criação redirecionou para a raiz, sem página em branco; após login, a restauração persistiu no reload. |
+| Isolamento de personagens, campanhas, inventários e dados | **Cumprido por evidência combinada** | O fluxo atual comprovou troca entre duas contas locais e manteve ambos os registros. Evidência F06: segunda conta não vê personagens; F07: isolamento de inventário/economia; F18: campanha ausente na segunda conta e restaurada na primeira. O histórico de rolagens agora também tem namespace por conta, coberto por teste parametrizado. As verificações foram reutilizadas, sem repetir o playthrough. |
+| Dados JSON inválidos, envelopes futuros e corrupção | **Cumprido** | A UI mostrou mensagens para JSON malformado e versão futura; os valores brutos permaneceram idênticos e não foram substituídos. Restaurar o registro permitiu login posterior. Testes unitários cobrem também perfil e personagens. |
+| Armazenamento indisponível e falha de escrita | **Cumprido** | Playwright bloqueou a leitura do catálogo local e observou mensagem recuperável, sem erro de página; testes confirmam que falha de escrita não ativa conta e que falhas de perfil/personagem preservam o registro anterior. |
+| Não sobrescrever silenciosamente e mensagens recuperáveis | **Cumprido** | accountStore usa leitura não destrutiva, rejeita registros inválidos/incompatíveis e interrompe gravação. Logout só troca a sessão ativa após persistir a remoção; falha mantém a conta visível e oferece nova tentativa. |
+| Escopo local e sem backend | **Cumprido** | Nenhum serviço remoto ou autenticação de servidor foi adicionado. Saves continuam locais ao perfil do navegador; limpar dados do site ainda pode removê-los e não há sincronização/recuperação remota. |
+
+| Testes, builds e diff | **Cumprido** | npm.cmd test -- --watch=false: 725 testes em 77 arquivos; --account-matrix passou em 1024 e 390 px; node --check passou. npm.cmd run build e npm.cmd run build:pages passaram sequencialmente, bundle inicial 647,52 kB, sem avisos. git diff --check saiu com código 0; Git apenas alertou que CRLF será normalizado em arquivos LF. |
+### Decomposição objetiva dos pontos restantes
+
+Os pesos da matriz não mudaram. A fotografia agora é **95,25/100**, portanto faltam **4,75 pontos**. Os itens abaixo fecham os déficits atuais; cada aceite limita a entrega ao comportamento especificado. "Depois do MVP" identifica cobertura que os documentos técnicos excluem explicitamente da primeira aventura, mesmo quando permanece no catálogo.
+
+| ID e pacote; crédito restante | Tipo, prioridade e dependências | Trabalho/funcionalidade que falta e aceite objetivo |
+|---|---|---|
+| **F05-J — Homologar personalização visual mínima (2,75 pp)** | Homologação artística separada; P0 para fechar o pacote visual; depende de F04-J e editor integrado | Revisar combinações existentes de 3 bases, camadas faciais/cabelo disponíveis, paleta, persistência, reabertura e exportação. Aceite: aprovação/rejeição explícita da Criadora para as combinações atuais; defeitos mecânicos reproduzidos recebem regressão. Criação de novas artes/cabelos/roupas fica P2. Este aceite não será substituído por Axe ou screenshots automáticas. |
+| **F00-R1-CI-VERIFY — Pipeline sem publicação (2,00 pp)** | Validação remota; P0; depende de F00-R1-E2E-02 e `.github/workflows/ci.yml` | Executar em PR/dispatch o workflow CI isolado, verificar `npm ci`, testes, builds padrão/Pages e Chromium; provar por log que nenhum job de deploy/publicação existe nessa execução. Aceite: execução remota verde e artefatos de evidência/summary acessíveis. Não exige domínio publicado; smoke test do Pages publicado fica para F22-A, que exige autorização. |
+
+### Ordem até 100% e fronteiras de escopo
+
+1. **F00-R1-CI-VERIFY:** obter resultado remoto verde do workflow, testes, builds e Chromium sem deploy/publicação.
+2. **F05-J:** homologação visual independente pela Criadora. Arte nova não bloqueia a parte mecânica, mas o pacote visual ponderado não chega a 100% sem esta decisão.
+3. **F22-A:** somente após F00-R1 e com autorização; workflow Pages, publicação e smoke test do domínio. Não iniciada nesta sessão.
+
+Cobertura efetiva declarada: **5/339 magias** executáveis, **3/235 perfis de criatura** executáveis e, entre as características de classe de nível 1–2 catalogadas, **5 executáveis ou parcialmente executáveis**: Second Wind, Action Surge, Cunning Action (Dash/Disengage; Hide indisponível), Expertise de Ladino e Hunter’s Mark/Favored Enemy. Quatro recursos adicionais de classe são reconciliados/persistidos sem efeito ativo completo: Channel Divinity, Wild Shape, Monk’s Focus e Sorcery Points. As demais características auditadas têm indisponibilidade e motivo explícitos na ficha. Assim, 334 magias e 232 criaturas, além de traits não mapeados (incluindo efeitos de área, Multiattack e Undead Fortitude), continuam explicitamente indisponíveis; ver `SPELLCASTING.md` e `COMBAT.md`. Implementar os catálogos completos não é requisito de O Eco Sem Nome. IA tática geral, características de classe após nível 2, novas aventuras, editor F19/F20, sincronização online, arte adicional e comunidade são P2 e permanecem no backlog pós-MVP.
+
+### Próxima execução e bloqueios verificáveis
+
+A próxima tarefa concreta é **F00-R1-CI-VERIFY — pipeline remoto sem publicação**, dependente do aceite local de F00-R1-ACC-01 e de F00-R1-E2E-02. F05-J segue separada e depende da decisão artística da Criadora. F22-A e o smoke test no domínio publicado continuam fora desta sessão.

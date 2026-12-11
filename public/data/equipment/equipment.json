@@ -2892,7 +2892,7 @@
                         "name":  "Tinderbox",
                         "category":  "equipment",
                         "mechanics":  {
-                                          "desc":  "A Tinderbox is a small container holding flint, fire steel, and tinder (usually dry cloth soaked in light oil) used to kindle a fire. Using it to light a Candle, Lamp, Lantern, or Torchâor anything else with exposed fuelâtakes a Bonus Action. Lighting any other fire takes 1 minute.",
+                                          "desc":  "A Tinderbox is a small container holding flint, fire steel, and tinder (usually dry cloth soaked in light oil) used to kindle a fire. Using it to light a Candle, Lamp, Lantern, or Torch—or anything else with exposed fuel—takes a Bonus Action. Lighting any other fire takes 1 minute.",
                                           "category":  {
                                                            "name":  "Adventuring Gear",
                                                            "key":  "adventuring-gear"

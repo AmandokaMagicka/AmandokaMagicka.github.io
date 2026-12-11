@@ -15,6 +15,9 @@ import { MiniatureAppearanceEditorComponent } from './miniature-appearance-edito
 import { MiniatureCompositionComponent } from '../../shared/components/miniature-composition/miniature-composition';
 import { composeCharacterMiniature } from '../../../engine/characters/miniature-composition';
 import { MiniatureImageProcessorService } from '../../core/characters/miniature-image-processor.service';
+import { AdventureCampaignStorageService, CampaignLoadResult } from '../../core/adventure/adventure-campaign-storage.service';
+import { HOLLOW_BELL_ADVENTURE } from '../../../engine/adventure/adventure-content';
+import { ADVENTURE_BOARD_SCENES } from '../../../engine/adventure/board-scenes';
 
 @Component({
   selector: 'app-character-library-page', standalone: true, imports: [DatePipe, RouterLink, MiniatureAppearanceEditorComponent, MiniatureCompositionComponent],
@@ -38,7 +41,23 @@ import { MiniatureImageProcessorService } from '../../core/characters/miniature-
             <p class="character-summary">{{ referenceName(character.species) }} · {{ classSummary(character) }}</p>
             <p class="character-background">{{ referenceName(character.background) }}</p>
             <div class="character-actions">
+              @if (character.status !== 'draft') { <a class="primary-action" [routerLink]="['/personagens', character.id, 'ficha']">Abrir ficha de jogo <span aria-hidden="true">↗</span></a> }
               <button type="button" class="text-action" (click)="resume(character)">{{ character.status === 'draft' ? 'Continuar rascunho' : 'Editar personagem' }}</button>
+              @if (character.status !== 'draft') {
+                @let campaign = campaigns[character.id];
+                @if (campaign?.status === 'valid') {
+                  <a class="primary-action" [routerLink]="['/personagens', character.id, 'tabuleiro']">
+                    {{ campaign.save.runtimeByScene[campaign.save.currentSceneId].campaign?.status === 'active' ? 'Retomar O Eco Sem Nome' : 'Rever desfecho de O Eco Sem Nome' }}
+                  </a>
+                  <small class="campaign-summary">Salvo em {{ campaign.save.savedAt | date:'dd/MM/yyyy HH:mm' }} · {{ campaign.save.runtimeByScene[campaign.save.currentSceneId].campaign?.completedObjectiveIds?.length ?? 0 }}/{{ adventureObjectiveCount }} objetivos</small>
+                } @else if (campaign?.status === 'invalid' || campaign?.status === 'incompatible') {
+                  <p class="campaign-summary campaign-warning" role="status">{{ campaign.message }}</p>
+                } @else if (character.status === 'in-adventure') {
+                  <p class="campaign-summary campaign-warning" role="status">Save vinculado não encontrado; o personagem não será reiniciado.</p>
+                } @else {
+                  <a class="secondary-action" [routerLink]="['/personagens', character.id, 'tabuleiro']">Iniciar O Eco Sem Nome</a>
+                }
+              }
               <button type="button" class="secondary-action appearance-action" (click)="openAppearance(character)" [disabled]="busy">Personalizar miniatura</button>
               <button type="button" class="secondary-action" (click)="exportMiniature(character,false)" [disabled]="busy || !miniatureCatalog">PNG sem moldura</button>
               <button type="button" class="secondary-action" (click)="exportMiniature(character,true)" [disabled]="busy || !miniatureCatalog">PNG com moldura</button>
@@ -84,12 +103,15 @@ export class CharacterLibraryPage implements OnInit {
   private readonly miniatureCatalogs = inject(MiniatureCatalogService);
   private readonly router = inject(Router);
   private readonly imageProcessor = inject(MiniatureImageProcessorService);
+  private readonly campaignStorage = inject(AdventureCampaignStorageService);
   private readonly changeDetector = inject(ChangeDetectorRef);
   readonly abilityNames: readonly AbilityName[] = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'];
   readonly abilityLabels: Record<AbilityName, string> = {
     strength: 'Força', dexterity: 'Destreza', constitution: 'Constituição', intelligence: 'Inteligência', wisdom: 'Sabedoria', charisma: 'Carisma',
   };
   characters: CharacterRecord[] = [];
+  campaigns: Record<string, CampaignLoadResult> = {};
+  readonly adventureObjectiveCount = HOLLOW_BELL_ADVENTURE.objectives.length;
   catalogs: ReadonlyMap<CatalogCategory, CatalogFile> = new Map();
   locale?: CatalogLocaleBundle;
   loading = true;
@@ -110,6 +132,7 @@ export class CharacterLibraryPage implements OnInit {
         this.miniatureCatalogs.load().catch(() => undefined),
       ]);
       this.characters = records.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      this.campaigns = this.campaignStorage.summaries(records.map((record) => record.id), HOLLOW_BELL_ADVENTURE.id, ADVENTURE_BOARD_SCENES);
       this.catalogs = bundle.catalogs;
       this.locale = bundle.locale;
       this.miniatureCatalog = miniatureCatalog;
@@ -235,7 +258,7 @@ export class CharacterLibraryPage implements OnInit {
       const context = canvas.getContext('2d');
       if (!context) throw new Error('Não foi possível preparar a imagem PNG.');
       for (const layer of composition.layers) {
-        const source = await this.imageProcessor.colorize(layer.source, layer.sourceColors, layer.colors);
+        const source = await this.imageProcessor.colorize(layer.source, layer.sourceColors, layer.colors, layer.colorSlotModes, layer.colorMasks, layer.occlusionMask);
         const image = await loadMiniatureImage(source);
         context.drawImage(image, layer.left * canvas.width, layer.top * canvas.height,
           layer.width / 100 * canvas.width, layer.height / 100 * canvas.height);

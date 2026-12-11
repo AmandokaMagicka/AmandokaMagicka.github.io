@@ -11,7 +11,7 @@
                                           "traits":  [
                                                          {
                                                              "name":  "Size",
-                                                             "desc":  "Medium (about 5â7 feet tall)",
+                                                             "desc":  "Medium (about 5–7 feet tall)",
                                                              "type":  "SIZE",
                                                              "order":  1,
                                                              "crossreferences":  {
@@ -110,7 +110,7 @@
                                           "traits":  [
                                                          {
                                                              "name":  "Size",
-                                                             "desc":  "Medium (about 4â5 feet tall) ",
+                                                             "desc":  "Medium (about 4–5 feet tall) ",
                                                              "type":  "SIZE",
                                                              "order":  1,
                                                              "crossreferences":  {
@@ -198,7 +198,7 @@
                                           "traits":  [
                                                          {
                                                              "name":  "Size",
-                                                             "desc":  "Medium (about 5â6 feet tall)",
+                                                             "desc":  "Medium (about 5–6 feet tall)",
                                                              "type":  "SIZE",
                                                              "order":  1,
                                                              "crossreferences":  {
@@ -297,7 +297,7 @@
                                           "traits":  [
                                                          {
                                                              "name":  "Size",
-                                                             "desc":  "Small (about 3â4 feet tall)",
+                                                             "desc":  "Small (about 3–4 feet tall)",
                                                              "type":  "SIZE",
                                                              "order":  1,
                                                              "crossreferences":  {
@@ -374,7 +374,7 @@
                                           "traits":  [
                                                          {
                                                              "name":  "Size",
-                                                             "desc":  "Medium (about 7â8 feet tall)",
+                                                             "desc":  "Medium (about 7–8 feet tall)",
                                                              "type":  "SIZE",
                                                              "order":  1,
                                                              "crossreferences":  {
@@ -396,7 +396,7 @@
                                                          },
                                                          {
                                                              "name":  "Giant Ancestry",
-                                                             "desc":  "You are descended from Giants. Choose one of the following benefitsâa supernatural boon from your ancestry; you can use the chosen benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest:\n\n- **Cloud\u0027s Jaunt (Cloud Giant)**. As a Bonus Action, you magically teleport up to 30 feet to an unoccupied space you can see.\n- **Fire\u0027s Burn (Fire Giant)**. When you hit a target with an attack roll and deal damage to it, you can also deal 1d10 Fire damage to that target.\n- **Frost\u0027s Chill (Frost Giant)**. When you hit a target with an attack roll and deal damage to it, you can also deal 1d6 Cold damage to that target and reduce its Speed by 10 feet until the start of your next turn.\n- **Hill\u0027s Tumble (Hill Giant)**. When you hit a Large or smaller creature with an attack roll and deal damage to it, you can give that target the Prone condition.\n- **Stone\u0027s Endurance (Stone Giant)**. When you take damage, you can take a Reaction to roll 1d12. Add your Constitution modifier to the number rolled and reduce the damage by that total.\n- **Storm\u0027s Thunder (Storm Giant)**. When you take damage from a creature within 60 feet of you, you can take a Reaction to deal 1d8 Thunder damage to that creature.",
+                                                             "desc":  "You are descended from Giants. Choose one of the following benefits—a supernatural boon from your ancestry; you can use the chosen benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest:\n\n- **Cloud\u0027s Jaunt (Cloud Giant)**. As a Bonus Action, you magically teleport up to 30 feet to an unoccupied space you can see.\n- **Fire\u0027s Burn (Fire Giant)**. When you hit a target with an attack roll and deal damage to it, you can also deal 1d10 Fire damage to that target.\n- **Frost\u0027s Chill (Frost Giant)**. When you hit a target with an attack roll and deal damage to it, you can also deal 1d6 Cold damage to that target and reduce its Speed by 10 feet until the start of your next turn.\n- **Hill\u0027s Tumble (Hill Giant)**. When you hit a Large or smaller creature with an attack roll and deal damage to it, you can give that target the Prone condition.\n- **Stone\u0027s Endurance (Stone Giant)**. When you take damage, you can take a Reaction to roll 1d12. Add your Constitution modifier to the number rolled and reduce the damage by that total.\n- **Storm\u0027s Thunder (Storm Giant)**. When you take damage from a creature within 60 feet of you, you can take a Reaction to deal 1d8 Thunder damage to that creature.",
                                                              "type":  null,
                                                              "order":  3,
                                                              "crossreferences":  {
@@ -451,7 +451,7 @@
                                           "traits":  [
                                                          {
                                                              "name":  "Size",
-                                                             "desc":  "Small (about 2â3 feet tall) ",
+                                                             "desc":  "Small (about 2–3 feet tall) ",
                                                              "type":  "SIZE",
                                                              "order":  1,
                                                              "crossreferences":  {
@@ -539,7 +539,7 @@
                                           "traits":  [
                                                          {
                                                              "name":  "Size",
-                                                             "desc":  "Medium (about 4â7 feet tall) or Small (about 2â4 feet tall), chosen when you select this species",
+                                                             "desc":  "Medium (about 4–7 feet tall) or Small (about 2–4 feet tall), chosen when you select this species",
                                                              "type":  "SIZE",
                                                              "order":  1,
                                                              "crossreferences":  {
@@ -616,7 +616,7 @@
                                           "traits":  [
                                                          {
                                                              "name":  "Size",
-                                                             "desc":  "Medium (about 6â7 feet tall)",
+                                                             "desc":  "Medium (about 6–7 feet tall)",
                                                              "type":  "SIZE",
                                                              "order":  1,
                                                              "crossreferences":  {
@@ -693,7 +693,7 @@
                                           "traits":  [
                                                          {
                                                              "name":  "Size",
-                                                             "desc":  "Medium (about 4â7 feet tall) or Small (about 3â4 feet tall), chosen when you select this species",
+                                                             "desc":  "Medium (about 4–7 feet tall) or Small (about 3–4 feet tall), chosen when you select this species",
                                                              "type":  "SIZE",
                                                              "order":  1,
                                                              "crossreferences":  {

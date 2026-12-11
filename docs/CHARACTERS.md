@@ -24,9 +24,21 @@ O migrador aceita o formato legado v0 e a coleção não versionada `records`. E
 
 ## SRD e limites desta etapa
 
-A forma cobre origem, classe, XP/nível, seis atributos, proficiências, PV, Dados de Vida, CA, movimento, idiomas, talento e equipamento descritos em Character Creation, Level Advancement, Ability Scores, Proficiency, Armor Class e Equipment do [SRD 5.2.1 oficial](https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf). F04-A não implementa escolhas automáticas nem executa características, magias ou efeitos de itens. A progressão de XP/nível continua manual: o motor existente não contém uma política de progressão de personagem completa.
+A forma cobre origem, classe, XP/nível, seis atributos, proficiências, PV, Dados de Vida, CA, movimento, idiomas, talento e equipamento descritos em Character Creation, Level Advancement, Ability Scores, Proficiency, Armor Class e Equipment do [SRD 5.2.1 oficial](https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf). F04-A não implementa escolhas automáticas nem executa características, magias ou efeitos de itens. A progressão de XP/nível manual descrita nesta etapa foi posteriormente integrada em F17-A; veja [Progressão de personagem](#f17-a--recompensas-e-progressão).
 
 F04-A não cria interface, galeria, miniaturas ou integração com perfil/campanha. Não altera imagens nem persiste conteúdo visual binário.
+
+## F00-R1 — regressões verificadas no criador
+
+O criador apresenta os doze IDs de classe do catálogo porque todos têm dado de vida reconhecido pelo adaptador F03. Chromium selecionou cada um dos doze cards pela interface sem erro; a criação completa foi feita em navegador apenas para o Ranger nesta revisão, e as outras onze conclusões permanecem por validar. A regressão de Ranger nível 1 estava no motor de conjuração, documentada em [SPELLCASTING.md](SPELLCASTING.md); a validação de conclusão continua exigindo as magias preparadas aplicáveis.
+
+Na interface, os aumentos de atributo do antecedente (`+2/+1`) agora preservam a primeira escolha antes da segunda e atualizam o par quando a segunda é selecionada. O nome do personagem é mantido em `nameDraft`: campos de identidade como idade, altura e peso podem substituir o objeto de rascunho e não devem apagar o nome digitado. O wizard sincroniza esse campo ao persistir ou avançar e o restaura ao reabrir. Testes de regressão em `character-creator-page.spec.ts` cobrem seleção parcial, identidade completa e nome salvo. Chromium confirmou, com controles reais, criação, recarga e entrada na aventura de um Ranger nível 1; a criação completa das outras onze classes ainda precisa de validação de navegador.
+
+### Retomada F00-R1 — cobertura de classes e edição (2026-12-11)
+
+A pendência histórica acima foi encerrada: Playwright/Chromium completou os doze personagens por controles reais, cobrindo escolhas obrigatórias de cada classe. A edição do Ladino foi salva pela interface, reaberta na biblioteca e confirmada após reload. Logs e capturas `artifacts/f00-class-*-complete.png` e `artifacts/f00-class-rogue-edit.log` são evidências mecânicas locais; não representam aprovação artística F05-J.
+
+A seleção do kit inicial do Monge usa o ID `tools.alchemists-supplies`; `resolveDynamicChoice('proficient-tool')` passou a reconhecer IDs de catálogo e nomes legados. Regressão em `starting-equipment.spec.ts`. O catálogo de salvaguardas do Monge agora declara Força e Destreza conforme SRD 5.2.1, com regressão em `proficiencies.spec.ts`. O adaptador geral de ferramentas permanece orientado por IDs estáveis.
 
 ## F04-B — escolha de classe e espécie
 
@@ -185,7 +197,7 @@ Validação F05-H: 530 testes em 57 arquivos aprovados; TypeScript da aplicaçã
 
 O sistema de miniaturas F05-A–H está implementado: modelo visual versionado e persistido por personagem, catálogo estático validado, composição por camadas, personalização, sincronização de equipamentos, editor aprovado, miniatura na ficha, compatibilidade com registros antigos e token preparatório reutilizável. `CharacterService` mantém a aparência no agregado da conta ativa, preserva registros antigos sem o campo e reconcilia apenas mudanças visuais/equipamento já existente; testes de serviço cobrem leitura e escrita entre contas distintas. A suíte integrada verifica modelo, catálogo, composição, personalização, equipamento, editor, ficha e geometria/token tático.
 
-O sistema funcional não significa que as ilustrações finais estejam prontas. Neste commit, `availableImagePaths` continua vazio e os 13 registros de componentes do catálogo permanecem com `artworkStatus: pending`; nenhum PNG artístico, imagem genérica ou recurso substituto foi criado. O editor e a ficha exibem o estado pendente e não quebram quando os arquivos de arte não existem. A F05-H fornece somente geometria e representação reutilizável para um futuro tabuleiro; não há tabuleiro, movimento ou combate implementados.
+O sistema funcional não significa que as ilustrações finais estejam prontas. Na conclusão da F05-I, `availableImagePaths` continuava vazio e os 13 registros de componentes do catálogo permaneciam com `artworkStatus: pending`; nenhum PNG artístico, imagem genérica ou recurso substituto havia sido criado. O editor, a ficha e o tabuleiro exibem o estado pendente e não quebram quando os arquivos de arte não existem. F05-H fornece somente geometria e representação reutilizável; F08-A usa essa geometria no tabuleiro e F09-A a consome para movimento, sem depender de arte final.
 
 ### Especificação para as artes definitivas pendentes
 
@@ -214,7 +226,7 @@ O fluxo em `CharacterCreatorPage` grava o mesmo registro por ID. Salvar não exi
 
 Pendências de regras são reunidas em um indicador expansível. A etapa de perícias apresenta cartões responsivos com estado selecionado e descrições localizadas. A etapa de magias inicia com todos os filtros neutros e lista o catálogo; fonte, círculo, escola, busca e tipo podem restringir a lista. A elegibilidade é indicada por cartão, e escolhas selecionadas continuam removíveis.
 
-Descrições de perícias usadas pelos cartões estão traduzidas em `public/data/locales/pt-BR.json`. Os catálogos e os textos da interface são mantidos em UTF-8 (`.editorconfig`). A inspeção encontrou duas origens diferentes: a leitura padrão do PowerShell pode exibir corretamente gravados caracteres acentuados como sequências corrompidas; além disso, 22 linhas antigas de `docs/ROADMAP.md` continham mojibake real por recodificação anterior. As linhas afetadas foram recuperadas; para inspecionar arquivos UTF-8 no PowerShell, usar `Get-Content -Encoding utf8`.
+Descrições de perícias usadas pelos cartões estão traduzidas em `public/data/locales/pt-BR.json`. A auditoria F00 encontrou 87 traduções com `?` literal substituindo acentos cedilha; foram corrigidas e `catalog-localization.spec.ts` agora rejeita placeholders desse tipo e fixa exemplos de nomes. Os catálogos e textos permanecem em UTF-8 (`.editorconfig`). A inspeção também distingue a leitura padrão do PowerShell, que pode exibir acentos corretamente gravados como mojibake, de conteúdo realmente corrompido; para inspecionar arquivos no PowerShell, usar `Get-Content -Encoding utf8`.
 
 ## Exportação da miniatura
 
@@ -237,3 +249,71 @@ O catálogo contém 20 componentes, 7 artes PNG disponíveis e 13 componentes ai
 As entradas pendentes ainda cadastradas são body/humanoid-standard.png, skin-tone/base.png, face/neutral.png, eyes/default.png, hair/short.png, beard/short.png, species-trait/dragonborn-horns.png, clothing/traveler.png, clothing/robe.png, armor/leather.png, weapon/short-sword.png, shield/round.png e accessory/pendant.png. As camadas faciais e de cabelo disponíveis usam arquivos separados e não substituem essas entradas pendentes.
 
 Validação desta etapa: 534 testes em 57 arquivos; TypeScript de aplicação e testes, build Pages e diff-check aprovados. Chromium confirmou seis camadas carregadas a 1024×1024, acesso às categorias de olhos, sobrancelhas, nariz, boca e cabelo, recoloração da íris e nenhum erro de página. Em viewport mobile de 390 px, não houve overflow horizontal. Capturas: artifacts/character-appearance-modular-desktop.png e artifacts/character-appearance-modular-mobile.png. A aprovação visual e a publicação continuam pendentes.
+
+### Correção de uso do editor (2026-12-07)
+
+O editor agora oferece um seletor explícito de base corporal masculina/feminina, separado do seletor de porte. A troca da base preserva a cor de pele personalizada. Olhos, nariz e boca usam novas camadas PNG transparentes em perspectiva de três quartos, com âncoras ajustadas aos pontos faciais das bases. A composição propaga a cor de pele escolhida às áreas sombreadas do nariz e da boca; os controles de cor aplicam a prévia durante a seleção. Validação: 537 testes em 57 arquivos, build Pages e `git diff --check` aprovados. Captura de navegador desta correção ainda não foi obtida.
+
+O editor foi reorganizado conforme o mockup fornecido: categorias à esquerda, personagem em destaque ao centro e opções à direita. Em telas menores, as áreas são empilhadas. As artes e opções ainda pendentes permanecem identificadas no catálogo. Capturas reais no Edge: `artifacts/creator-reference-desktop.png` e `artifacts/creator-reference-mobile.png`; a base feminina e uma cor de pele foram selecionadas, sem erro de página ou overflow em 390 px. A revisão visual da Criadora permanece pendente.
+
+### Redesenho da personalização
+
+O editor apresenta categorias com ícones SVG, prévia sobre símbolo arcano independente da exportação, grade compacta com busca e filtro de disponibilidade, paletas, barra de ações, zoom, sorteio, restauração e enquadramento de retrato ou corpo inteiro. O botão Próximo salva a aparência antes de avançar. A vista em três quartos é a única perspectiva com arte disponível; as demais e a rotação estão identificadas como pendentes. Cores adicionais, mechas, lados e demais recursos dependem dos componentes e dados correspondentes, ainda não disponíveis. O seletor de base reflete corretamente a escolha salva ao reabrir. Capturas reais para revisão: `artifacts/creator-redesign-desktop.png` e `artifacts/creator-redesign-mobile.png`.
+
+Após revisão visual da Criadora, o editor foi ampliado para a janela, com molduras angulares, menu maior, prévia dimensionada pela altura, controles laterais e barra compacta de perspectivas. No desktop, o catálogo e as categorias têm rolagem interna; no celular, as áreas são empilhadas. Capturas para nova revisão: `artifacts/creator-immersive-desktop.png` e `artifacts/creator-immersive-mobile.png`. A falta de artes limita a densidade real do catálogo em relação ao mockup; as demais perspectivas continuam pendentes.
+
+### Encaixe da cabeça por base
+
+As bases declaram pontos para centro da cabeça e do rosto, cabelo frontal e traseiro, orelha visível e transição entre maxilar e pescoço, além das âncoras faciais existentes. Cada arte facial ou de cabelo disponível declara encaixe próprio por ID da base, com âncora, escala, deslocamento e perspectiva ¾ direita; o catálogo valida as referências e o compositor recusa uma camada sem encaixe na base escolhida. A orelha oculta não recebe posição inventada. As escalas das sobrancelhas, olhos, nariz, boca e cabelo foram ajustadas por base. O enquadramento de retrato foi corrigido para preservar o topo do cabelo. Capturas reais no Edge para ambas as bases, com e sem o único cabelo disponível, em desktop e mobile: `artifacts/encaixe-*.png`. Outras combinações dependem de novas artes; perspectivas adicionais continuam pendentes.
+
+### Base corporal andrógina
+
+Adicionada a referência `miniature.body.humanoid-androgynous` ao catálogo visual, independente da identidade de gênero. A arte sem rosto foi extraída da imagem fornecida, com fundo transparente e enquadrada sem distorção no canvas 1024 × 1024. A base declara âncoras anatômicas próprias e 35 tons; a recoloração sombreada normaliza a luminosidade pela cor de origem, preservando variação entre cores claras e escuras. O Edge confirmou escolha, tom fantástico, gravação, reabertura e exportação/importação JSON; capturas: `artifacts/androgina-base-desktop.png`, `artifacts/androgina-base-mobile.png` e `artifacts/androgina-desktop-pele.png`. Os encaixes atuais de rosto e cabelo são adaptações provisórias das artes existentes e **não foram aprovados visualmente**; a interface informa essa pendência. Outros ângulos, tatuagens e personalização assimétrica continuam pendentes no projeto e não são declarados implementados pela nova base.
+
+### Ajustes no editor de aparência
+
+As bases são apresentadas como Base corporal 1, 2 e 3, mantendo seus IDs persistidos. Os tons naturais, fantásticos e personalizados ficam em Corpo; a categoria Pele saiu da navegação. Os botões de perspectivas foram ocultados, mantendo corpo inteiro e retrato. O asset de olhos foi editado para retirar os traços superiores semelhantes a sobrancelhas, mantendo a camada existente de sobrancelhas separada. Capturas Edge: `artifacts/sobrancelhas-base-1.png`, `artifacts/sobrancelhas-base-2.png`, `artifacts/sobrancelhas-base-3.png`, `artifacts/cores-corpo-desktop.png` e `artifacts/cores-corpo-mobile.png`. Maquiagem aparece como pendente; ainda faltam artes e máscaras registradas para boca e bochechas e persistência de intensidade/opacidade. A interface não apresenta esses efeitos como implementados.
+
+### Par de sobrancelhas e edição independente (2026-12-07)
+
+O ícone da categoria Sobrancelhas agora representa um único par. A arte em par foi separada em camadas transparentes para o lado esquerdo e direito; o editor alterna o lado ativo e permite escolher ou remover cada sobrancelha sem alterar a outra. A restauração e a aleatorização tratam os dois lados separadamente. Os assets de olhos, bases faciais e camadas de nariz e boca inspecionados não contêm sobrancelhas embutidas; a arte de olhos já está limpa e as bases faciais são sem rosto.
+
+## F06-A — ficha de jogo
+
+## F09-A — deslocamento efetivo no tabuleiro
+
+`AdventureBoardPage` consome `CharacterRecord.movement.walk` e aplica os efeitos já estruturados por `deriveConditionMovementEffects`: Exaustão reduz velocidade, condições incapacitantes levam velocidade a zero, Prone exige crawling e paga metade do deslocamento para ficar de pé, e Frightened bloqueia aproximação voluntária às fontes identificadas. A velocidade usada na prévia e na confirmação é fornecida ao motor puro `src/engine/adventure/movement.ts`, que valida novamente o percurso; componente e CSS não definem regras de custo ou colisão.
+
+O tamanho da espécie determina o footprint por `getTacticalCellFootprint`; o motor verifica ocupação da entidade inteira em cada passo. Pequena e Média ocupam 5×5 pés, Grande 10×10, Enorme 15×15 e Imensa 20×20; Minúscula ocupa 2,5×2,5 pés dentro de um quadrado compartilhável. Movimentos de NPCs/criaturas podem usar o mesmo motor quando um consumidor fornecer velocidade mecânica validada; as entidades atuais das cenas F08-A ainda não declaram velocidades próprias. Ver [Tabuleiro de aventura — movimento e alcance](BOARD.md#movimento-e-alcance-f09-a).
+
+`src/engine/characters/character-sheet.ts` projeta a ficha a partir do `CharacterRecord` e do índice/catalogo atual. A projeção deriva atributos e modificadores, bônus de proficiência, salvaguardas, perícias, percepção passiva, CA, movimento, PV/Dados de Vida, condições ativas/derivadas, recursos, equipamentos, inventário e magias/conjuração por meio dos motores F03/F04. Não persiste esses resultados derivados e não duplica regra dentro do componente Angular.
+
+`CharacterSheetPage` usa a rota protegida `/personagens/:id/ficha` e a `CharacterService` account-scoped já existente. A biblioteca disponibiliza a ficha para registros concluídos ou em aventura; rascunhos e IDs de outra conta não são expostos. Testes de atributo, perícia e salvaguarda usam `resolveD20Test`; dano, cura e PV temporários chamam F03-D; gasto de espaços usa o recurso persistido F04. Cada ação grava o agregado original com `updateProgress`; ao recarregar, a página recompõe a projeção dos valores gravados. Ações completas de ataque, descanso e execução dos efeitos de magias continuam fora deste escopo.
+
+Durante a integração, o registro `classes.fighter` em `public/data/character/classes.json` foi corrigido de Dexterity/Strength para Strength/Constitution, alinhando o catálogo ao mapa de salvaguardas já usado por `src/engine/characters/proficiencies.ts` e ao SRD 5.2.1. A inconsistência anterior impedia a conclusão estrita de um Guerreiro criado com os dados reais.
+
+Personagens completos podem persistir 0 PV e morte para refletir o resultado de dano, continuam acessíveis para leitura e não são considerados jogáveis por `isCharacterPlayable`. `CharacterService.complete` impede concluir um rascunho com 0 PV ou morto. O retrato tenta reutilizar o compositor F05; catálogo ou arte ausentes deixam o aviso de arte pendente, sem bloquear funções mecânicas. F05-J continua pendente de homologação visual pela Criadora.
+
+Referências de magia legadas sem `spellSelections` não registram tipo, origem nem atributo de conjuração; a projeção mostra esses campos como não registrados, sem presumir que sejam truques, características ou magias de Inteligência.
+
+## F17-A — recompensas e avanço de nível
+
+`src/engine/characters/progression.ts` guarda os limiares de XP do SRD 5.2.1, um ledger opcional `experienceEventIds` compatível com registros legados e a operação pura `applyAdventureReward`. Cada evento soma XP uma vez e reutiliza `transactCharacterCurrency`/`acquireCharacterItem` com IDs filhos estáveis para moedas e inventário. O personagem completo continua sendo a fonte de verdade, no armazenamento account-scoped existente; o ledger é JSON simples para o adaptador de campanha F18-A.
+
+O runtime de combate concede XP conforme o valor `experience_points` do perfil de criatura carregado do catálogo e só no estado de vitória. A ativação do Altar Lunar concede XP; resolver o Eco Sem Nome concede XP e completa o objetivo, com mais XP, 500 CP e uma bolsa de componentes. Todos os gatilhos usam IDs próprios para impedir repetição. O conteúdo entrega 25 XP do Goblin Minion, 50 XP da exploração, 75 XP da investigação e 150 XP do objetivo: 300 XP para avançar do nível 1 para 2.
+
+`advanceCharacterLevel` compõe o dado de vida de F03-D; permite método fixo do SRD ou rolagem F02, avanço em classe já possuída, subclasse catalogada no 3º nível e escolhas de +2 ou +1/+1 quando o catálogo declara Ability Score Improvement. A alternativa de escolher talento nessa melhoria ainda não está conectada. `CharacterService.updateProgress` mantém a gravação atômica no agregado e reconcilia concessões de proficiência, magias/espaços, equipamento e recursos; a ficha recalcula bônus de proficiência e valores derivados na leitura. PV atuais são preservados quando o máximo aumenta, conforme o contrato F03-D. Na conclusão de F17-A, Action Surge e várias progressões eram exibidas como indisponíveis; F17-B executa Action Surge e classifica explicitamente as características restantes de nível 1–2 na matriz abaixo.
+
+### F17-B — características e recursos até o nível 2
+
+`src/engine/characters/class-features.ts` mantém o contrato explícito de execução para **todas as 53 características de classe** que o catálogo `classes.json` concede nos níveis 1–2 das 12 classes. A spec compara nomes e níveis da matriz com o catálogo real, de modo que registro novo/removido exige classificação e motivo. A ficha projeta as características ativas como Executável, Parcial ou Indisponível; o resumo da aventura usa o mesmo contrato. Característica incompleta não ganha botão utilizável.
+
+`reconcileClassFeatureResources` executa durante criação/atualização de personagem e avanço. Action Surge (1 uso; recupera 1 em descanso curto e todos em longo), Channel Divinity (2; recupera 1 em curto e todos em longo), Monk’s Focus (máximo igual ao nível; todos em curto/longo) e Sorcery Points (máximo igual ao nível; todos em longo) são recursos JSON do agregado. A reconciliação calcula usos gastos em vez de restaurar a reserva em reload/edição. Wild Shape continua no reconciliador de conjuração existente e não ganha um contador duplicado.
+
+Action Surge está integrado ao runtime de combate: exige turno do Fighter nível 2+, recurso, ação normal já consumida e uso ainda disponível. Concede uma ação adicional única, que pode atacar ou usar Dash/Disengage/Dodge e não pode conjurar magia; replay do mesmo comando não consome novamente. Cunning Action do Ladino permite Dash e Disengage como ação bônus usando o motor de combate e seu orçamento de deslocamento; Hide permanece indisponível. Expertise de Ladino reutiliza escolhas e cálculos de proficiência existentes.
+
+Os demais efeitos até nível 2 estão classificados na [matriz de aceite F17-B do roadmap](ROADMAP.md#f17-b--características-e-recursos-de-classe-no-nível-2). Recursos de Channel Divinity, Focus, Sorcery Points e Wild Shape são serializados, mas isso não os torna ações executáveis: Divine Spark/Turn Undead, artes do Monge, conversão de Font of Magic, transformação em besta e demais escolhas/efeitos sem consumidor aparecem como indisponíveis na ficha. Referências de regra e validações integradas estão em [COMBAT.md](COMBAT.md).
+
+Validação F17-A: suíte completa com 650 testes em 73 arquivos; build Pages aprovado com aviso CSS preexistente em `miniature-appearance-editor.css` (25,80 kB para o aviso de 20 kB). Chromium percorreu o ledger de recompensa, nível 2 e recarga da ficha em desktop 1440×960 e mobile 390×844; ficha reaberta mostrou 300 XP e 20 PV máximos, sem erros de página nem overflow horizontal. Capturas em `artifacts/f17-rewards-desktop.png`, `artifacts/f17-progression-desktop.png`, `artifacts/f17-sheet-reload-desktop.png` e `artifacts/f17-sheet-reload-mobile.png`.
+
+Verificação F06-A em Edge local: projeção, componente, serviço e integração com motores cobertos pela suíte completa (557 testes/60 arquivos); build Pages concluído; Guerreiro criado pelo fluxo real com catálogo atual, rolagem de atributo, dano persistido 12→6 PV, recarga, cura persistida 6→9 PV, nova recarga e tentativa de leitura em segunda conta. Sem erros de página ou rede, sem overflow em viewports 1440×960 e 390×844. Capturas: `artifacts/f06-sheet-desktop.png` e `artifacts/f06-sheet-mobile.png`.

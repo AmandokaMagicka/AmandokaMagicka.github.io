@@ -1,4 +1,5 @@
 import { createAbilityScoreSet } from '../rules/abilities';
+import { CLASS_HIT_DICE } from '../rules/hit-points-armor';
 import { CharacterCatalogIndex } from './character';
 import { getCharacterClassOptions, getCharacterSpeciesOptions, getCharacterSubclassOptions, validateClassSpeciesChoices } from './class-species';
 
@@ -36,6 +37,17 @@ describe('F04-B class and species rules', () => {
     expect(getCharacterClassOptions(index).map((record) => record.id)).toEqual(['classes.fighter', 'classes.wizard', 'classes.monk']);
     expect(getCharacterSubclassOptions(index, 'classes.fighter').map((record) => record.id)).toEqual(['subclasses.champion']);
     expect(getCharacterSubclassOptions(index, 'classes.wizard').map((record) => record.id)).toEqual(['subclasses.evoker']);
+  });
+
+  it('offers all twelve SRD classes when their real catalog entries have supported Hit Dice', () => {
+    const classes = Object.keys(CLASS_HIT_DICE).map((id) => ({ id: `classes.${id}` }));
+    const allClassIndex: CharacterCatalogIndex = {
+      ...index,
+      catalogs: new Map(index.catalogs).set('classes', catalog('classes', classes)),
+    };
+
+    expect(getCharacterClassOptions(allClassIndex).map((record) => record.id))
+      .toEqual(classes.map((record) => record.id));
   });
 
   it('allows incomplete draft choices but requires species and class for a complete record', () => {

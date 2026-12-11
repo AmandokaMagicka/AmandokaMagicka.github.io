@@ -1,0 +1,132 @@
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { CatalogCategory, CatalogFile, CatalogLocaleBundle, CatalogManifest, CatalogRecord } from '../../../engine/catalog/catalog-types';
+import { CharacterRecord } from '../../../engine/characters/character';
+import { createAbilityScoreSet } from '../../../engine/rules/abilities';
+import { applyCondition, createConditionState } from '../../../engine/rules/conditions';
+import { createHitPointTrack } from '../../../engine/rules/hit-points-armor';
+import { CharacterService } from '../../core/characters/character.service';
+import { CatalogDataService } from '../../core/services/catalog-data.service';
+import { MiniatureCatalogService } from '../../core/characters/miniature-catalog.service';
+import { CharacterSheetPage } from './character-sheet-page';
+
+const manifest: CatalogManifest = { formatVersion: 1, sourceVersion: 'SRD 5.2.1', catalogs: {} };
+const locale: CatalogLocaleBundle = { formatVersion: 1, locale: 'pt-BR', categoryLabels: {}, translations: {} };
+function catalog(category: CatalogCategory, records: Array<{ id: string; name: string; mechanics?: Record<string, unknown> }>): CatalogFile {
+  return { formatVersion: 1, category, records: records.map((record): CatalogRecord => ({ ...record, category, mechanics: record.mechanics ?? {},
+    source: { documentId: 'srd-2024', reference: 'fixture' }, relationships: [], execution: 'supported' })) };
+}
+const catalogs = new Map<CatalogCategory, CatalogFile>([
+  ['classes', catalog('classes', [{ id: 'classes.fighter', name: 'Guerreiro' }])],
+  ['equipment', catalog('equipment', [{ id: 'equipment.backpack', name: 'Mochila', mechanics: { cost: '2.00', weight: '5.000' } }])],
+  ['species', catalog('species', [{ id: 'species.human', name: 'Humana' }])],
+  ['backgrounds', catalog('backgrounds', [{ id: 'backgrounds.acolyte', name: 'Acólita' }])],
+  ['feats', catalog('feats', [])], ['languages', catalog('languages', [])],
+]);
+const bundle = { manifest, catalogs, locale };
+
+function makeCharacter(): CharacterRecord {
+  return {
+    id: 'hero', name: 'Mira', status: 'complete', experience: 0,
+    species: { category: 'species', id: 'species.human' }, classProgression: [{ classId: 'classes.fighter', levels: 1 }],
+    background: { category: 'backgrounds', id: 'backgrounds.acolyte' }, abilityDistribution: { method: 'standard-array' },
+    abilities: createAbilityScoreSet({ strength: 15, dexterity: 14, constitution: 13, intelligence: 12, wisdom: 10, charisma: 8 }),
+    selectedSkills: [], proficiencies: [], proficiencyChoices: [], feats: [], languages: [], hitPoints: createHitPointTrack('fighter', 1),
+    armorClassSetup: { base: { kind: 'unarmored' }, modifiers: [] }, movement: { walk: 30 }, conditions: createConditionState('hero'),
+    inventory: [], equipment: {}, spells: [], spellSelections: [], resources: [],
+    narrative: { backstory: '', personality: '', ideals: '', bonds: '', flaws: '', objectives: '', motivations: '', notes: '' },
+    catalogSnapshot: { formatVersion: 1, sourceVersion: 'SRD 5.2.1' }, createdAt: '2026-12-08T00:00:00.000Z', updatedAt: '2026-12-08T00:00:00.000Z',
+  };
+}
+
+describe('CharacterSheetPage (F06-A)', () => {
+  afterEach(() => { vi.restoreAllMocks(); TestBed.resetTestingModule(); });
+
+  function configure(characterState: { current: CharacterRecord }) {
+    const update = vi.fn(async (_id: string, changes: Partial<CharacterRecord>) => {
+      characterState.current = { ...characterState.current, ...changes };
+      return characterState.current;
+    });
+    TestBed.configureTestingModule({ imports: [CharacterSheetPage], providers: [provideRouter([]),
+      { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'hero' }) } } },
+      { provide: CharacterService, useValue: { getById: vi.fn(async () => characterState.current), update } },
+      { provide: CatalogDataService, useValue: { loadBundle: vi.fn(async () => bundle) } },
+      { provide: MiniatureCatalogService, useValue: { load: vi.fn(async () => { throw new Error('Catálogo visual indisponível'); }) } },
+    ] });
+    return update;
+  }
+
+  it('opens a saved character, shows rules projections, and resolves a skill check', async () => {
+    const state = { current: makeCharacter() };
+    configure(state);
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const fixture = TestBed.createComponent(CharacterSheetPage);
+    fixture.detectChanges(); await fixture.whenStable(); await fixture.componentInstance.load('hero'); fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(page.querySelector('#sheet-title')?.textContent).toContain('Mira');
+    expect(page.textContent).toContain('Guerreiro 1');
+    expect(page.textContent).toContain('Classe de Armadura');
+    expect(page.textContent).toContain('Atletismo');
+    expect(page.textContent).toContain('11 / 11 PV');
+    page.querySelector<HTMLButtonElement>('.skill-row .quiet-action')?.click();
+    fixture.detectChanges();
+    expect(page.querySelector('.check-result')?.textContent).toContain('falha');
+  });
+
+  it('persists a damage action on the aggregate and reads it back after reopening', async () => {
+    const state = { current: makeCharacter() };
+    const update = configure(state);
+    const fixture = TestBed.createComponent(CharacterSheetPage);
+    fixture.detectChanges(); await fixture.whenStable(); await fixture.componentInstance.load('hero'); fixture.detectChanges();
+    fixture.componentInstance.damageAmount = 3;
+    await fixture.componentInstance.applyDamage(); fixture.detectChanges();
+
+    expect(update).toHaveBeenCalledWith('hero', { hitPoints: expect.objectContaining({ current: 8, maximum: 11 }) });
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('8 / 11 PV');
+    await fixture.componentInstance.load('hero'); fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('8 / 11 PV');
+  });
+
+  it('shows unsupported condition domains and applies petrified poison immunity on the sheet', async () => {
+    const character = makeCharacter();
+    character.conditions = applyCondition(character.conditions, { id: 'stone', condition: 'petrified',
+      source: { id: 'stone-source', name: 'Maldição pétrea' }, duration: { kind: 'indefinite' } });
+    const update = configure({ current: character });
+    const fixture = TestBed.createComponent(CharacterSheetPage);
+    fixture.detectChanges(); await fixture.whenStable(); await fixture.componentInstance.load('hero'); fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.textContent).toContain('Efeitos ainda indisponíveis');
+    expect(page.textContent).toContain('ações e reações');
+    fixture.componentInstance.damageType = 'poison';
+    fixture.componentInstance.damageAmount = 4;
+    await fixture.componentInstance.applyDamage(); fixture.detectChanges();
+    expect(update).toHaveBeenCalledWith('hero', { hitPoints: expect.objectContaining({ current: 11 }) });
+    expect(page.textContent).toContain('Imunidade reduziu o dano de 4 para 0');
+  });
+
+  it('buys a catalog item on the sheet and restores its quantity and wallet after reopening', async () => {
+    const character = makeCharacter();
+    character.currency = { cp: 0, sp: 0, ep: 0, gp: 10, pp: 0 };
+    character.currencyGrants = [{ source: { id: 'test:grant', name: 'Teste' }, currency: { ...character.currency } }];
+    const state = { current: character };
+    const update = configure(state);
+    const fixture = TestBed.createComponent(CharacterSheetPage);
+    fixture.detectChanges(); await fixture.whenStable(); await fixture.componentInstance.load('hero'); fixture.detectChanges();
+    fixture.componentInstance.selectedItemId = 'equipment:equipment.backpack';
+    fixture.componentInstance.itemQuantity = 2;
+    await fixture.componentInstance.buyItem(); fixture.detectChanges();
+
+    expect(update).toHaveBeenCalledWith('hero', expect.objectContaining({
+      inventory: [{ item: { id: 'equipment.backpack', category: 'equipment' }, quantity: 2 }],
+      currency: { cp: 0, sp: 0, ep: 0, gp: 6, pp: 0 },
+      currencyGrants: [{ source: { id: 'test:grant', name: 'Teste' }, currency: { cp: 0, sp: 0, ep: 0, gp: 10, pp: 0 } }],
+      currencyTransactions: [{ id: expect.any(String), copperDelta: -400 }],
+    }));
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Mochila × 2');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('6 GP');
+    await fixture.componentInstance.load('hero'); fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Mochila × 2');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('6 GP');
+  });
+});

@@ -91,7 +91,7 @@
                                                            {
                                                                "key":  "srd-2024_fighter_champion_superior-critical",
                                                                "name":  "Superior Critical",
-                                                               "desc":  "Your attack rolls with weapons and Unarmed Strikes can now score a Critical Hit on a roll of 18â20 on the d20.",
+                                                               "desc":  "Your attack rolls with weapons and Unarmed Strikes can now score a Critical Hit on a roll of 18–20 on the d20.",
                                                                "crossreferences":  {
                                                                                        "to":  [
 
@@ -111,7 +111,7 @@
                                                            {
                                                                "key":  "srd-2024_fighter_champion_survivor",
                                                                "name":  "Survivor",
-                                                               "desc":  "You attain the pinnacle of resilience in battle, giving you these benefits.\n\n**Defy Death**. You have Advantage on Death Saving Throws. Moreover, when you roll 18â20 on a Death Saving Throw, you gain the benefit of rolling a 20 on it.\n\n**Heroic Rally**. At the start of each of your turns, you regain Hit Points equal to 5 plus your Constitution modifier if you are Bloodied and have at least 1 Hit Point.",
+                                                               "desc":  "You attain the pinnacle of resilience in battle, giving you these benefits.\n\n**Defy Death**. You have Advantage on Death Saving Throws. Moreover, when you roll 18–20 on a Death Saving Throw, you gain the benefit of rolling a 20 on it.\n\n**Heroic Rally**. At the start of each of your turns, you regain Hit Points equal to 5 plus your Constitution modifier if you are Bloodied and have at least 1 Hit Point.",
                                                                "crossreferences":  {
                                                                                        "to":  [
 
@@ -585,7 +585,7 @@
                                                            {
                                                                "key":  "srd-2024_wizard_evoker_overchannel",
                                                                "name":  "Overchannel",
-                                                               "desc":  "You can increase the power of your spells. When you cast a Wizard spell with a spell slot of levels 1â5 that deals damage, you can deal maximum damage with that spell on the turn you cast it.\n\nThe first time you do so, you suffer no adverse effect. If you use this feature again before you finish a Long Rest, you take 2d12 Necrotic damage for each level of the spell slot immediately after you cast it. This damage ignores Resistance and Immunity.\n\nEach time you use this feature again before finishing a Long Rest, the Necrotic damage per spell level increases by 1d12.",
+                                                               "desc":  "You can increase the power of your spells. When you cast a Wizard spell with a spell slot of levels 1–5 that deals damage, you can deal maximum damage with that spell on the turn you cast it.\n\nThe first time you do so, you suffer no adverse effect. If you use this feature again before you finish a Long Rest, you take 2d12 Necrotic damage for each level of the spell slot immediately after you cast it. This damage ignores Resistance and Immunity.\n\nEach time you use this feature again before finishing a Long Rest, the Necrotic damage per spell level increases by 1d12.",
                                                                "crossreferences":  {
                                                                                        "to":  [
 
@@ -782,7 +782,7 @@
                                                               "name":  "Warlock",
                                                               "key":  "srd-2024_warlock"
                                                           },
-                                          "desc":  "*Make a Deal with the Lower Planes*\n\nYour pact draws on the Lower Planes, the realms of perdition. You might forge a bargain with a demon lord, an archdevil, or another fiend that is especially mighty. That patron\u0027s aims are evilâthe corruption or destruction of all things, ultimately including youâand your path is defined by the extent to which you strive against those aims.",
+                                          "desc":  "*Make a Deal with the Lower Planes*\n\nYour pact draws on the Lower Planes, the realms of perdition. You might forge a bargain with a demon lord, an archdevil, or another fiend that is especially mighty. That patron\u0027s aims are evil—the corruption or destruction of all things, ultimately including you—and your path is defined by the extent to which you strive against those aims.",
                                           "hit_dice":  null,
                                           "caster_type":  "NONE",
                                           "primary_abilities":  [
@@ -1178,7 +1178,7 @@
                                                               "name":  "Paladin",
                                                               "key":  "srd-2024_paladin"
                                                           },
-                                          "desc":  "*Uphold the Ideals of Justice and Order*\n\nThe Oath of Devotion binds Paladins to the ideals of justice and order. These Paladins meet the archetype of the knight in shining armor. They hold themselves to the highest standards of conduct, and someâfor better or worseâhold the rest of the world to the same standards.\n\nMany who swear this oath are devoted to gods of law and good and use their gods\u0027 tenets as the measure of personal devotion. Others hold angels as their ideals and incorporate images of angelic wings into their helmets or coats of arms.\n\nThese paladins share the following tenets:\n\n- Let your word be your promise.\n- Protect the weak and never fear to act.\n- Let your honorable deeds be an example.",
+                                          "desc":  "*Uphold the Ideals of Justice and Order*\n\nThe Oath of Devotion binds Paladins to the ideals of justice and order. These Paladins meet the archetype of the knight in shining armor. They hold themselves to the highest standards of conduct, and some—for better or worse—hold the rest of the world to the same standards.\n\nMany who swear this oath are devoted to gods of law and good and use their gods\u0027 tenets as the measure of personal devotion. Others hold angels as their ideals and incorporate images of angelic wings into their helmets or coats of arms.\n\nThese paladins share the following tenets:\n\n- Let your word be your promise.\n- Protect the weak and never fear to act.\n- Let your honorable deeds be an example.",
                                           "hit_dice":  null,
                                           "caster_type":  "NONE",
                                           "primary_abilities":  [

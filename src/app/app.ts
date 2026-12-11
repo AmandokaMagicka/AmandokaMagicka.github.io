@@ -41,6 +41,7 @@ export class App implements OnInit, OnDestroy {
   keepConnected = true;
   authError = '';
   authBusy = false;
+  sessionError = '';
   private authTrigger: HTMLElement | null = null;
   get activeNickname(): string | null {
     const accountNickname = this.accounts.activeNickname;
@@ -153,13 +154,27 @@ export class App implements OnInit, OnDestroy {
       const code = error instanceof Error ? error.message : '';
       this.authError = code === 'crypto-unavailable' ? 'Este navegador não disponibilizou a criptografia necessária para proteger a senha. Abra o site em uma origem segura e tente novamente.'
         : code === 'persistence-error' ? 'Não foi possível salvar a conta neste navegador. Verifique o armazenamento disponível e tente novamente.'
+          : code === 'account-storage-unavailable' ? 'O armazenamento local de contas est\u00e1 indispon\u00edvel. Habilite o armazenamento deste site e tente novamente; nenhum dado foi substitu\u00eddo.'
+          : code === 'account-data-invalid' ? 'Os dados das contas locais est\u00e3o inv\u00e1lidos ou corrompidos. Eles foram preservados; restaure um registro v\u00e1lido antes de continuar.'
+            : code === 'account-data-incompatible' ? 'Os dados das contas foram criados por uma vers\u00e3o incompat\u00edvel. Eles foram preservados para recupera\u00e7\u00e3o.'
           : code === 'nickname-invalid' ? 'Nickname inválido ou reservado. Escolha outro entre 2 e 24 caracteres.'
         : code === 'account-exists' ? 'Já existe uma conta local neste navegador. Entre com ela.'
           : code === 'password-invalid' ? 'Use uma senha com pelo menos 10 caracteres.'
             : 'Nickname ou senha incorretos.';
     } finally { this.authBusy = false; }
   }
-  logout(): void { this.closeUserMenu(); this.usage.endSession(); this.profiles.deactivate(); this.accounts.signOut(); void this.router.navigate(['/']); }
+  logout(): void {
+    this.closeUserMenu();
+    this.sessionError = '';
+    try { this.accounts.signOut(); }
+    catch {
+      this.sessionError = 'N\u00e3o foi poss\u00edvel encerrar a sess\u00e3o neste navegador. A sess\u00e3o atual foi mantida; verifique o armazenamento e tente novamente.';
+      return;
+    }
+    this.usage.endSession();
+    this.profiles.deactivate();
+    void this.router.navigate(['/']);
+  }
   private refreshHeaderPhoto(reference: string | null = this.profiles.activeProfile?.customImageRef ?? this.accounts.profileDraft?.imageRef ?? null): void {
     if (reference === this.headerImageRef) return;
     this.clearHeaderPhoto();

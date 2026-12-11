@@ -1,6 +1,7 @@
-import { RandomSource, rollDiceExpression } from '../dice/dice-engine';
+﻿import { RandomSource, rollDiceExpression } from '../dice/dice-engine';
 import { AbilityName, AbilityScoreSet, calculateAbilityModifier, effectiveAbilityScore } from './abilities';
 import { ProficiencyGrant, hasArmorTraining, validateProficiencyGrants } from './proficiencies';
+import { ConditionSource, ConditionState, deriveConditionDamageEffects } from './conditions';
 
 export const HIT_DIE_SIZES = [6, 8, 10, 12] as const;
 export type HitDieSize = typeof HIT_DIE_SIZES[number];
@@ -47,6 +48,8 @@ export interface HitDicePoolEntry {
   available: number;
 }
 export interface HitPointTrack {
+  /** Creature stat blocks may provide hit points without character levels or Hit Dice. */
+  kind?: 'creature';
   levels: HitPointLevel[];
   hitDiceAllocations: HitDiceClassAllocation[];
   constitutionModifier: number;
@@ -120,6 +123,7 @@ export function gainHitPointLevel(
   random: RandomSource = Math.random,
 ): { track: HitPointTrack; gain: HitPointLevelGain; roll: number | null } {
   validateHitPointTrack(track);
+  if (track.kind === 'creature') throw new HitPointArmorRuleError('Criaturas sem progressão de personagem não ganham nível neste motor.');
   const hitDie = hitDieForClass(classId);
   if (track.levels.length >= 20) throw new HitPointArmorRuleError('O personagem já atingiu o limite de 20 níveis do SRD.');
   if (method !== 'fixed' && method !== 'rolled') throw new HitPointArmorRuleError('Método de ganho de PV inválido.');
@@ -143,6 +147,7 @@ export function recalculateHitPointsForConstitution(
   constitutionModifier: number,
 ): ConstitutionRecalculation {
   validateHitPointTrack(track);
+  if (track.kind === 'creature') throw new HitPointArmorRuleError('A trilha da criatura não usa progressão de PV por nível de personagem.');
   validateConstitutionModifier(constitutionModifier);
   const maximum = hitPointsFromLevels(track.levels, constitutionModifier);
   const next: HitPointTrack = {
@@ -158,7 +163,15 @@ export function recalculateHitPointsForConstitution(
 
 export function getHitDicePool(track: HitPointTrack): HitDicePoolEntry[] {
   validateHitPointTrack(track);
+  if (track.kind === 'creature') return [];
   return createHitDicePool(track.hitDiceAllocations);
+}
+
+/** Creates the serializable HP state for a creature whose hit points come from a stat block. */
+export function createCreatureHitPointTrack(maximum: number, current = maximum, temporary = 0): HitPointTrack {
+  if (!validPositiveInteger(maximum) || !validNonnegativeInteger(current) || current > maximum
+    || !validNonnegativeInteger(temporary)) throw new HitPointArmorRuleError('Pontos de vida da criatura inválidos.');
+  return { kind: 'creature', levels: [], hitDiceAllocations: [], constitutionModifier: 0, maximum, current, temporary, dead: false };
 }
 
 /** Spends one available Hit Die for the rest engine while preserving the existing class allocation. */
@@ -194,6 +207,25 @@ export interface DamageApplication {
   instantDeath: boolean;
 }
 
+export const DAMAGE_TYPES = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder'] as const;
+export type DamageType = typeof DAMAGE_TYPES[number];
+export interface ConditionAwareDamageApplication extends DamageApplication {
+  requestedDamage: number;
+  damageType: DamageType;
+  damageAfterMitigation: number;
+  resistanceSources: ConditionSource[];
+  immunitySources: ConditionSource[];
+  conditionSources: ConditionSource[];
+  vulnerabilitySources?: ConditionSource[];
+}
+
+export interface DamageDefenseProfile {
+  resistances?: readonly DamageType[];
+  immunities?: readonly DamageType[];
+  vulnerabilities?: readonly DamageType[];
+  source: ConditionSource;
+}
+
 /** Applies damage to temporary HP first, then real HP, and checks only the SRD massive-damage rule. */
 export function applyDamage(track: HitPointTrack, damage: number): DamageApplication {
   validateHitPointTrack(track);
@@ -214,6 +246,43 @@ export function applyDamage(track: HitPointTrack, damage: number): DamageApplica
     hitDiceAllocations: track.hitDiceAllocations.map((allocation) => ({ ...allocation })),
   };
   return damageResult(next, damage, absorbedByTemporary, appliedToHitPoints, remainderAfterZero, next.current === 0, instantDeath);
+}
+
+/** Applies the supported condition-derived resistance/immunity before temporary or real HP. */
+export function applyDamageWithConditions(track: HitPointTrack, damage: number, damageType: DamageType,
+  conditions: ConditionState): ConditionAwareDamageApplication {
+  return applyDamageWithDefenses(track, damage, damageType, conditions);
+}
+
+/** Applies condition and stat-block defenses before temporary and real HP. */
+export function applyDamageWithDefenses(track: HitPointTrack, damage: number, damageType: DamageType,
+  conditions: ConditionState, defenses: readonly DamageDefenseProfile[] = []): ConditionAwareDamageApplication {
+  validateHitPointTrack(track);
+  validateNonnegativeAmount(damage, 'Dano');
+  if (!DAMAGE_TYPES.includes(damageType)) throw new HitPointArmorRuleError('Tipo de dano inválido.');
+  if (!Array.isArray(defenses) || defenses.some((defense) => !defense || !defense.source || !validIdName(defense.source.id, defense.source.name)
+    || !validDamageTypeList(defense.resistances) || !validDamageTypeList(defense.immunities) || !validDamageTypeList(defense.vulnerabilities))) {
+    throw new HitPointArmorRuleError('Defesas de dano inválidas.');
+  }
+  const effects = deriveConditionDamageEffects(conditions);
+  const conditionImmune = effects.immunityTypes.includes(damageType as 'poison');
+  const conditionResisted = effects.resistanceTypes.includes('all');
+  const immunitySources = defenses.filter((defense) => defense.immunities?.includes(damageType)).map((defense) => defense.source);
+  const resistanceSources = defenses.filter((defense) => defense.resistances?.includes(damageType)).map((defense) => defense.source);
+  const vulnerabilitySources = defenses.filter((defense) => defense.vulnerabilities?.includes(damageType)).map((defense) => defense.source);
+  const immune = conditionImmune || immunitySources.length > 0;
+  const resisted = conditionResisted || resistanceSources.length > 0;
+  // Resistance and vulnerability to the same damage cancel, regardless of source order.
+  let damageAfterMitigation = immune ? 0 : resisted && vulnerabilitySources.length ? damage
+    : resisted ? Math.floor(damage / 2) : damage;
+  if (!immune && !resisted && vulnerabilitySources.length) damageAfterMitigation *= 2;
+  const application = applyDamage(track, damageAfterMitigation);
+  return { ...application, requestedDamage: damage, damageType, damageAfterMitigation,
+    resistanceSources: uniqueConditionSources([...(conditionResisted ? effects.sources : []), ...(resistanceSources.length ? resistanceSources : [])]),
+    immunitySources: uniqueConditionSources([...(conditionImmune ? effects.sources : []), ...immunitySources]),
+    conditionSources: uniqueConditionSources([...(conditionImmune || conditionResisted ? effects.sources : []), ...resistanceSources, ...immunitySources,
+      ...vulnerabilitySources]),
+    ...(vulnerabilitySources.length ? { vulnerabilitySources: uniqueConditionSources(vulnerabilitySources) } : {}) };
 }
 
 function damageResult(
@@ -456,10 +525,17 @@ function validateArmorClassModifiers(modifiers: readonly ArmorClassModifier[]): 
   }
 }
 
-function validateHitPointTrack(track: HitPointTrack): void {
-  if (!track || typeof track !== 'object' || !Array.isArray(track.levels) || track.levels.length < 1 || track.levels.length > 20
+export function validateHitPointTrack(track: HitPointTrack): void {
+  if (!track || typeof track !== 'object' || !Array.isArray(track.levels) || track.levels.length > 20
     || !Array.isArray(track.hitDiceAllocations) || typeof track.dead !== 'boolean') throw new HitPointArmorRuleError('Trilha de pontos de vida inválida.');
   validateConstitutionModifier(track.constitutionModifier);
+  if (track.kind === 'creature') {
+    if (track.levels.length !== 0 || track.hitDiceAllocations.length !== 0 || !validPositiveInteger(track.maximum)
+      || !validNonnegativeInteger(track.current) || track.current > track.maximum || !validNonnegativeInteger(track.temporary)
+      || (track.dead && track.current !== 0)) throw new HitPointArmorRuleError('Trilha de pontos de vida da criatura inválida.');
+    return;
+  }
+  if (track.kind !== undefined || track.levels.length < 1) throw new HitPointArmorRuleError('Trilha de personagem inválida.');
   track.levels.forEach((level, index) => {
     if (!level || typeof level !== 'object') throw new HitPointArmorRuleError('Progressão de PV inválida.');
     const die = hitDieForClass(level.classId);
@@ -524,6 +600,12 @@ function validPositiveInteger(value: number): boolean { return Number.isSafeInte
 function validNonnegativeInteger(value: number): boolean { return Number.isSafeInteger(value) && value >= 0 && value <= 1_000_000; }
 function validIdName(id: string, name: string): boolean {
   return typeof id === 'string' && id.trim().length > 0 && typeof name === 'string' && name.trim().length > 0;
+}
+function validDamageTypeList(value: readonly DamageType[] | undefined): boolean {
+  return value === undefined || Array.isArray(value) && value.every((item) => DAMAGE_TYPES.includes(item)) && new Set(value).size === value.length;
+}
+function uniqueConditionSources(sources: readonly ConditionSource[]): ConditionSource[] {
+  return [...new Map(sources.map((source) => [source.id, { ...source }])).values()];
 }
 function isAbilityName(ability: string): ability is AbilityName {
   return ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'].includes(ability);

@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { recolorMiniaturePixels } from '../../../engine/characters/miniature-color';
+import { recolorHeadWithMasks } from '../../../engine/characters/miniature-head-color';
 
 @Injectable({ providedIn: 'root' })
 export class MiniatureImageProcessorService {
@@ -10,12 +11,14 @@ export class MiniatureImageProcessorService {
     sourceSlots: Readonly<Record<string, string>>,
     colors: Readonly<Record<string, string>>,
     colorSlotModes: Readonly<Record<string, 'exact' | 'shaded-skin' | 'shaded-iris'>> = {},
+    colorMasks: Readonly<Record<string, string>> = {},
+    occlusionMask?: string,
   ): Promise<string> {
-    if (!Object.keys(colors).length) return Promise.resolve(imagePath);
-    const key = JSON.stringify([imagePath, stableColors(sourceSlots), stableColors(colors), colorSlotModes]);
+    if (!Object.keys(colors).length && !occlusionMask) return Promise.resolve(imagePath);
+    const key = JSON.stringify([imagePath, stableColors(sourceSlots), stableColors(colors), colorSlotModes, stableColors(colorMasks), occlusionMask]);
     const cached = this.colorizedSources.get(key);
     if (cached) return cached;
-    const processing = this.createColorizedSource(imagePath, sourceSlots, colors, colorSlotModes);
+    const processing = this.createColorizedSource(imagePath, sourceSlots, colors, colorSlotModes, colorMasks, occlusionMask);
     this.colorizedSources.set(key, processing);
     if (this.colorizedSources.size > 256) this.colorizedSources.delete(this.colorizedSources.keys().next().value!);
     void processing.catch(() => { if (this.colorizedSources.get(key) === processing) this.colorizedSources.delete(key); });
@@ -27,6 +30,8 @@ export class MiniatureImageProcessorService {
     sourceSlots: Readonly<Record<string, string>>,
     colors: Readonly<Record<string, string>>,
     colorSlotModes: Readonly<Record<string, 'exact' | 'shaded-skin' | 'shaded-iris'>>,
+    colorMasks: Readonly<Record<string, string>>,
+    occlusionMask?: string,
   ): Promise<string> {
     const image = await loadImage(imagePath);
     const canvas = document.createElement('canvas');
@@ -36,7 +41,36 @@ export class MiniatureImageProcessorService {
     if (!context) throw new Error('Não foi possível processar a imagem da miniatura.');
     context.drawImage(image, 0, 0);
     const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
-    const pixels = recolorMiniaturePixels(imageData.data, sourceSlots, colors, colorSlotModes);
+    const maskedSlots = Object.keys(colorMasks).filter((slot) => colors[slot]);
+    const unmaskedColors = Object.fromEntries(Object.entries(colors).filter(([slot]) => !colorMasks[slot]));
+    let pixels = recolorMiniaturePixels(imageData.data, sourceSlots, unmaskedColors, colorSlotModes);
+    const masks = await Promise.all(maskedSlots.map(async (slot) => {
+      const mask = await loadImage(colorMasks[slot]);
+      if (mask.naturalWidth !== canvas.width || mask.naturalHeight !== canvas.height) {
+        throw new Error('As dimensões da máscara não correspondem à arte.');
+      }
+      const maskCanvas = document.createElement('canvas');
+      maskCanvas.width = canvas.width; maskCanvas.height = canvas.height;
+      const maskContext = maskCanvas.getContext('2d', { willReadFrequently: true });
+      if (!maskContext) throw new Error('Não foi possível processar a máscara da miniatura.');
+      maskContext.drawImage(mask, 0, 0);
+      const rgba = maskContext.getImageData(0, 0, canvas.width, canvas.height).data;
+      const alpha = new Uint8ClampedArray(canvas.width * canvas.height);
+      for (let i = 0; i < alpha.length; i++) alpha[i] = rgba[i * 4 + 3];
+      return { alpha, color: colors[slot] };
+    }));
+    if (masks.length) pixels = recolorHeadWithMasks(pixels, masks);
+    if (occlusionMask) {
+      const mask = await loadImage(occlusionMask);
+      if (mask.naturalWidth !== canvas.width || mask.naturalHeight !== canvas.height) throw new Error('As dimensões da máscara corporal não correspondem à base.');
+      const maskCanvas = document.createElement('canvas');
+      maskCanvas.width = canvas.width; maskCanvas.height = canvas.height;
+      const maskContext = maskCanvas.getContext('2d', { willReadFrequently: true });
+      if (!maskContext) throw new Error('Não foi possível processar a máscara corporal.');
+      maskContext.drawImage(mask, 0, 0);
+      const alpha = maskContext.getImageData(0, 0, canvas.width, canvas.height).data;
+      for (let index = 3; index < pixels.length; index += 4) pixels[index] = Math.round(pixels[index] * (255 - alpha[index]) / 255);
+    }
     imageData.data.set(pixels);
     context.putImageData(imageData, 0, 0);
     return canvas.toDataURL('image/png');

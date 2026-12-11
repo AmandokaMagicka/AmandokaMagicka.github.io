@@ -16,7 +16,7 @@ export function spellLevel(record: CatalogRecord): number | null {
 export function maximumSpellCircleForClass(classProgression: ClassProgression): number {
   const { classId, levels, subclassId = '' } = classProgression;
   if (['classes.bard','classes.cleric','classes.druid','classes.sorcerer','classes.wizard'].includes(classId)) return Math.min(9, Math.ceil(levels / 2));
-  if (['classes.paladin','classes.ranger'].includes(classId)) return levels < 2 ? 0 : Math.min(5, Math.floor((levels + 3) / 4));
+  if (['classes.paladin','classes.ranger'].includes(classId)) return Math.min(5, Math.floor((levels + 3) / 4));
   if (classId === 'classes.warlock') return Math.min(5, Math.ceil(levels / 2));
   if ((classId === 'classes.fighter' && /eldritch[- ]knight/i.test(subclassId))
     || (classId === 'classes.rogue' && /arcane[- ]trickster/i.test(subclassId))) return levels < 3 ? 0 : levels < 7 ? 1 : levels < 13 ? 2 : levels < 19 ? 3 : 4;
@@ -101,10 +101,7 @@ export function validateSpellSelectionRules(
     const classId = source.slice('class:'.length);
     const classRecord = classCatalog.find(record => record.id === classId);
     const spells = items.filter(s => s.kind === 'prepared').length;
-    const maxCantrips = classRecord ? classTableValue(classRecord, 'Cantrips', level)
-      : source.endsWith('classes.cleric') ? (level >= 10 ? 5 : level >= 4 ? 4 : 3)
-      : source.endsWith('classes.wizard') ? (level >= 10 ? 5 : level >= 4 ? 4 : 3)
-      : source.endsWith('classes.bard') || source.endsWith('classes.druid') || source.endsWith('classes.sorcerer') ? (level >= 10 ? 5 : level >= 4 ? 4 : 2) : null;
+    const maxCantrips = classRecord ? classTableValue(classRecord, 'Cantrips', level) : fallbackCantripCount(classId, level);
     const maxPrepared = classRecord ? classTableValue(classRecord, 'Prepared Spells', level) : null;
     const spellbookCount = items.filter(s => s.kind === 'spellbook').length;
     if (maxCantrips !== null && cantrips > maxCantrips) throw new SpellSelectionError(`Quantidade de truques excede o limite de ${maxCantrips}.`);
@@ -142,10 +139,32 @@ export function validateSpellSelectionRules(
   if (requireComplete) for (const cls of classes) {
     const source = `class:${cls.classId}`;
     const classRecord = classCatalog.find(record => record.id === cls.classId);
-    const requiresCantrips = classRecord ? classTableValue(classRecord, 'Cantrips', cls.levels) : cls.classId === 'classes.wizard' ? 0 : null;
-    const requiresPrepared = classRecord ? classTableValue(classRecord, 'Prepared Spells', cls.levels) : cls.classId === 'classes.wizard' ? 0 : null;
-    if ((requiresCantrips !== null || requiresPrepared !== null || cls.classId === 'classes.wizard') && !groups.has(source)) {
+    const spellcastingAvailable = maximumSpellCircleForClass(cls) > 0;
+    const requiresCantrips = spellcastingAvailable
+      ? classRecord ? classTableValue(classRecord, 'Cantrips', cls.levels) : fallbackCantripCount(cls.classId, cls.levels)
+      : null;
+    const requiresPrepared = spellcastingAvailable
+      ? classRecord ? classTableValue(classRecord, 'Prepared Spells', cls.levels) : null
+      : null;
+    if (cls.classId === 'classes.wizard' && !groups.has(source)) {
       throw new SpellSelectionError(`Escolhas obrigatórias pendentes para ${classRecord?.name ?? cls.classId}.`, 'incomplete');
+    }
+    if (!spellcastingAvailable) continue;
+    const items = groups.get(source) ?? [];
+    const cantrips = items.filter(item => item.kind === 'cantrip'
+      && !['blessed-warrior','druidic-warrior','divine-order-thaumaturge','primal-order-magician'].includes(item.classFeatureChoice ?? '')).length;
+    const prepared = items.filter(item => item.kind === 'prepared').length;
+    if (requiresCantrips !== null && cantrips !== requiresCantrips) {
+      throw new SpellSelectionError(`Escolhas obrigatórias pendentes: selecione ${requiresCantrips} truques.`, 'incomplete');
+    }
+    if (requiresPrepared !== null && prepared !== requiresPrepared) {
+      throw new SpellSelectionError(`Escolhas obrigatórias pendentes: selecione ${requiresPrepared} magias preparadas.`, 'incomplete');
+    }
+    if (cls.classId === 'classes.wizard') {
+      const spellbookCount = items.filter(item => item.kind === 'spellbook').length;
+      if (spellbookCount < 6 + 2 * Math.max(0, cls.levels - 1)) {
+        throw new SpellSelectionError('Escolhas obrigatórias pendentes no grimório do Mago.', 'incomplete');
+      }
     }
   }
   if (requireComplete) for (const cls of classes) if (cls.classId==='classes.warlock') {
@@ -172,5 +191,10 @@ function classTableValue(record: CatalogRecord, featureName: string, level: numb
   if (!eligible.length) return null;
   const count = Number((eligible[0] as Record<string, unknown>)['column_value']);
   return Number.isInteger(count) ? count : null;
+}
+function fallbackCantripCount(classId: string, level: number): number | null {
+  if (['classes.cleric','classes.wizard'].includes(classId)) return level >= 10 ? 5 : level >= 4 ? 4 : 3;
+  if (['classes.bard','classes.druid','classes.sorcerer'].includes(classId)) return level >= 10 ? 5 : level >= 4 ? 4 : 2;
+  return null;
 }
 function normalize(value: string): string { return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); }

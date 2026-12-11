@@ -83,6 +83,8 @@ export interface CharacterInventoryItem {
 
 export interface CharacterCurrency { cp: number; sp: number; ep: number; gp: number; pp: number }
 export interface CharacterCurrencyGrant { source: { id: string; name: string }; currency: CharacterCurrency }
+/** Idempotent campaign wallet changes, expressed in copper pieces. */
+export interface CharacterCurrencyTransaction { id: string; copperDelta: number }
 export interface CharacterStartingEquipment {
   awarded: boolean;
   classSourceId?: string;
@@ -130,6 +132,8 @@ export interface CharacterRecord {
   name: string;
   status: CharacterStatus;
   experience: number;
+  /** Stable IDs of adventure XP rewards already applied; omitted on legacy records. */
+  experienceEventIds?: string[];
   species?: CharacterCatalogReference;
   classProgression: ClassProgression[];
   background?: CharacterCatalogReference;
@@ -151,6 +155,9 @@ export interface CharacterRecord {
   /** Wallet and its source grants are optional for v1 backwards compatibility. */
   currency?: CharacterCurrency;
   currencyGrants?: CharacterCurrencyGrant[];
+  currencyTransactions?: CharacterCurrencyTransaction[];
+  /** Idempotency keys for loot and other non-currency inventory acquisitions. */
+  inventoryEventIds?: string[];
   /** Present on newly created drafts; undefined identifies pre-F04-F records. */
   startingEquipment?: CharacterStartingEquipment;
   equipment: Partial<Record<'armor' | 'shield' | 'mainHand' | 'offHand', CharacterCatalogReference>>;
@@ -274,6 +281,11 @@ export function validateCharacter(value: unknown, index: CharacterCatalogIndex, 
   }
 
   const character = value as unknown as CharacterRecord;
+  if (character.experienceEventIds !== undefined && (!Array.isArray(character.experienceEventIds)
+    || character.experienceEventIds.some((id) => !validId(id))
+    || new Set(character.experienceEventIds).size !== character.experienceEventIds.length)) {
+    throw invalid('Histórico de recompensas de experiência inválido.');
+  }
   validateCharacterIdentity(character, false);
   if (character.miniatureAppearance !== undefined) {
     try { validateCharacterMiniatureAppearance(character.miniatureAppearance); }
@@ -450,7 +462,6 @@ export function validatePlayableCharacter(character: CharacterRecord, index: Cha
     throw new CharacterValidationError('Alocações de Dados de Vida não correspondem à progressão por classe.', 'invalid-record');
   }
   getCharacterArmorClass(character);
-  if (character.hitPoints.current < 1 || character.hitPoints.dead) throw new CharacterValidationError('Um personagem concluído precisa estar vivo e ter pelo menos 1 PV.', 'incomplete');
   if (!character.movement || Object.entries(character.movement).some(([key, speed]) => key !== 'walk' && !['climb', 'fly', 'swim', 'burrow'].includes(key)
     || !Number.isSafeInteger(speed) || (speed as number) < 0) || !Number.isSafeInteger(character.movement.walk) || character.movement.walk < 0) {
     throw invalid('Deslocamento inválido.');
@@ -477,7 +488,8 @@ function validateRequiredFeatSpells(character: CharacterRecord, index: Character
 }
 
 export function isCharacterPlayable(value: unknown, index: CharacterCatalogIndex): boolean {
-  if (!isRecord(value) || value['status'] === 'draft') return false;
+  if (!isRecord(value) || value['status'] === 'draft' || !isRecord(value['hitPoints'])
+    || (value['hitPoints']['current'] as number) < 1 || value['hitPoints']['dead'] === true) return false;
   try {
     validateCharacter(value, index, true);
     return true;
@@ -495,7 +507,16 @@ function validateCharacterState(character: CharacterRecord): void {
   if (character.abilities) for (const ability of ABILITY_NAMES) effectiveAbilityScore(character.abilities[ability]);
   if (character.movement !== undefined && (!isRecord(character.movement) || Object.entries(character.movement).some(([key, speed]) =>
     !['walk', 'climb', 'fly', 'swim', 'burrow'].includes(key) || !Number.isSafeInteger(speed) || (speed as number) < 0))) throw invalid('Deslocamento inválido.');
-  for (const item of character.inventory) if (!isRecord(item) || !validCatalogRef(item['item']) || !Number.isSafeInteger(item['quantity']) || (item['quantity'] as number) < 0) throw invalid('Item de inventário inválido.');
+  for (const item of character.inventory) if (!isRecord(item) || !validCatalogRef(item['item']) || !Number.isSafeInteger(item['quantity']) || (item['quantity'] as number) < 1) throw invalid('Item de inventário inválido.');
+  if (character.inventoryEventIds !== undefined && (!Array.isArray(character.inventoryEventIds)
+    || character.inventoryEventIds.some((id) => !validId(id)) || new Set(character.inventoryEventIds).size !== character.inventoryEventIds.length)) {
+    throw invalid('Histórico de aquisições de inventário inválido.');
+  }
+  if (character.currencyTransactions !== undefined && (!Array.isArray(character.currencyTransactions)
+    || character.currencyTransactions.some((entry) => !isRecord(entry) || !validId(entry['id']) || !Number.isSafeInteger(entry['copperDelta']))
+    || new Set(character.currencyTransactions.map((entry) => entry.id)).size !== character.currencyTransactions.length)) {
+    throw invalid('Histórico de transações monetárias inválido.');
+  }
   const equipmentCategories = { armor: 'armor', shield: 'shields', mainHand: null, offHand: null } as const;
   for (const [slot, ref] of Object.entries(character.equipment)) {
     if (!Object.hasOwn(equipmentCategories, slot) || ref !== undefined && (!validCatalogRef(ref)

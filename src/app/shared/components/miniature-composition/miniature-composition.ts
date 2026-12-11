@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, inject, Input, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, Input, isDevMode, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
 import { CharacterMiniatureAppearance } from '../../../../engine/characters/miniature-appearance';
 import { MiniatureCatalog } from '../../../../engine/characters/miniature-catalog';
 import { MiniatureComposition, MiniatureCompositionIssue, MiniatureCompositionLayer, composeCharacterMiniature } from '../../../../engine/characters/miniature-composition';
@@ -13,11 +13,24 @@ const EMPTY_COMPOSITION: MiniatureComposition = { width: 1, height: 1, layers: [
     <div class="miniature-composition" role="img" [attr.aria-label]="label"
       [style.aspect-ratio]="composition.width + ' / ' + composition.height">
       @for (layer of composition.layers; track layer.layerId) {
-        @if (!failedLayerIds.has(layer.layerId)) {
+        @if (!failedLayerIds.has(layer.layerId) && (!layer.occlusionMask || renderedSources[layer.layerId]) && (!showDebug || !debugLayer || layer.layerId === debugLayer)) {
           <img class="miniature-layer" [src]="renderedSources[layer.layerId] || layer.source" alt="" draggable="false"
+            [class.debug-mask]="showDebug && debugMask"
             [style.left.%]="layer.left * 100" [style.top.%]="layer.top * 100"
             [style.width.%]="layer.width" [style.height.%]="layer.height" [style.z-index]="layer.order"
             (load)="verifyImageDimensions(layer, $event)" (error)="reportImageFailure(layer)" />
+        }
+      }
+      @if (showDebug) {
+        @for (layer of composition.layers; track layer.layerId) {
+          @if (!debugLayer || layer.layerId === debugLayer) {
+            <div class="debug-bounds" [style.left.%]="layer.left * 100" [style.top.%]="layer.top * 100" [style.width.%]="layer.width" [style.height.%]="layer.height"><span>{{ layer.component }} · {{ layer.order }}</span></div>
+          }
+        }
+        @for (anchor of debugAnchors; track anchor.name) {
+          <div class="debug-anchor" [style.left.%]="anchor.x * 100" [style.top.%]="anchor.y * 100"><span>{{ anchor.name }}</span></div>
+          @if (anchor.name === 'eyes' || anchor.name === 'mouth' || anchor.name === 'neck') { <div class="debug-line" [style.top.%]="anchor.y * 100"></div> }
+          @if (anchor.name === 'face-center') { <div class="debug-line vertical" [style.left.%]="anchor.x * 100"></div> }
         }
       }
       @for (issue of allIssues; track $index) { <span class="visually-hidden">{{ issue.message }}</span> }
@@ -32,6 +45,9 @@ export class MiniatureCompositionComponent implements OnChanges, OnDestroy {
   @Input({ required: true }) speciesId!: string;
   @Input({ required: true }) bodyTypeId!: string;
   @Input() label = 'Miniatura do personagem';
+  @Input() debug = false;
+  @Input() debugLayer = '';
+  @Input() debugMask = false;
 
   readonly imageProcessor = inject(MiniatureImageProcessorService);
   private readonly changeDetector = inject(ChangeDetectorRef);
@@ -43,6 +59,13 @@ export class MiniatureCompositionComponent implements OnChanges, OnDestroy {
   get allIssues(): MiniatureCompositionIssue[] { return [...this.composition.issues, ...this.imageIssues]; }
   get statusMessage(): string { return this.allIssues.map((issue) => issue.message).join(' '); }
   private imageIssues: MiniatureCompositionIssue[] = [];
+  get showDebug(): boolean { return isDevMode() && this.debug; }
+  get debugAnchors(): Array<{ name: string; x: number; y: number }> {
+    const bodyId = this.appearance?.layers.find((layer) => layer.component === 'body')?.asset.id;
+    const body = this.catalog?.categories.body.find((item) => item.id === bodyId);
+    if (!body) return [];
+    return Object.entries(body.anchors).map(([name, point]) => ({ name, x: body.position.x + point.x, y: body.position.y + point.y }));
+  }
 
   ngOnChanges(_changes: SimpleChanges): void {
     this.processRevision++;
@@ -70,10 +93,8 @@ export class MiniatureCompositionComponent implements OnChanges, OnDestroy {
   }
 
   private processColors(layer: MiniatureCompositionLayer, revision: number): void {
-    if (!Object.keys(layer.colors).length) return;
-    const colorized = Object.keys(layer.colorSlotModes).length
-      ? this.imageProcessor.colorize(layer.source, layer.sourceColors, layer.colors, layer.colorSlotModes)
-      : this.imageProcessor.colorize(layer.source, layer.sourceColors, layer.colors);
+    if (!Object.keys(layer.colors).length && !layer.occlusionMask) return;
+    const colorized = this.imageProcessor.colorize(layer.source, layer.sourceColors, layer.colors, layer.colorSlotModes, layer.colorMasks, layer.occlusionMask);
     void colorized.then((source) => {
       if (revision !== this.processRevision) return;
       this.renderedSources = { ...this.renderedSources, [layer.layerId]: source };

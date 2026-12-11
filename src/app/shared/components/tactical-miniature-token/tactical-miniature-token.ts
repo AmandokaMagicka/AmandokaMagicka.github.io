@@ -13,7 +13,7 @@ export interface TacticalMiniatureStateLabel { id: string; label: string }
   standalone: true,
   imports: [MiniatureCompositionComponent],
   template: `
-    <div class="tactical-token" [class.selected]="selected" [attr.data-size]="size"
+    <div class="tactical-token" [class.selected]="selected" [class.compact-indicators]="compactIndicators" [attr.data-size]="size"
       [attr.aria-label]="accessibleLabel" [style.left.px]="placement.leftPx" [style.top.px]="placement.topPx"
       [style.width.px]="placement.widthPx" [style.height.px]="placement.heightPx" role="img">
       <div class="token-footprint" aria-hidden="true">
@@ -22,8 +22,8 @@ export interface TacticalMiniatureStateLabel { id: string; label: string }
           <app-miniature-composition [appearance]="appearance" [catalog]="catalog" [speciesId]="speciesId"
             [bodyTypeId]="bodyTypeId" [label]="'Miniatura de ' + name" />
         </div>
-        @if (!hasAvailableBodyArtwork) { <span class="pending-art">Arte pendente</span> }
-        @if (selected) { <span class="selection-marker">Selecionado</span> }
+        @if (!hasAvailableBodyArtwork) { <span class="pending-art">{{ compactIndicators ? 'ARTE' : 'Arte pendente' }}</span> }
+        @if (selected && !compactIndicators) { <span class="selection-marker">Selecionado</span> }
         @if (states.length) {
           <ul class="state-markers" aria-label="Estados visuais">
             @for (state of states; track state.id) { <li [attr.data-state]="state.id">{{ state.label }}</li> }
@@ -46,6 +46,7 @@ export class TacticalMiniatureTokenComponent implements OnChanges {
   @Input() gridCellFeet = 5;
   @Input() anchor: TacticalMiniatureAnchor = 'footprint-center';
   @Input() selected = false;
+  @Input() compactIndicators = false;
   @Input() states: readonly TacticalMiniatureStateLabel[] = [];
 
   placement!: TacticalMiniaturePlacement;

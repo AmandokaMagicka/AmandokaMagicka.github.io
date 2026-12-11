@@ -8,7 +8,7 @@
   }
 
   <header class="site-header">
-    <a class="brand" routerLink="/" aria-label="Amandoka Magicka, início">
+    <a class="brand" routerLink="/">
       <img class="brand-mark" src="assets/brand/arcane-emblem.png" alt="" aria-hidden="true" />
       <span class="brand-copy"><strong>Amandoka</strong><small>MAGICKA</small></span>
     </a>
@@ -20,7 +20,7 @@
       <div class="user-header">
         <button class="notification-button" type="button" aria-label="Notificações" title="Notificações"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>@if (notifications.current()) { <span class="notification-count" aria-label="1 notificação não lida">1</span> }</button>
         <div class="user-menu">
-          <button id="user-menu-trigger" class="user-menu-trigger" type="button" aria-label="Abrir menu do usuário" [attr.aria-expanded]="userMenuOpen" aria-haspopup="true" (click)="toggleUserMenu()">
+          <button id="user-menu-trigger" class="user-menu-trigger" type="button" [attr.aria-label]="'Abrir menu do usuário de ' + nickname" [attr.aria-expanded]="userMenuOpen" aria-haspopup="true" (click)="toggleUserMenu()">
             <span class="header-nickname">{{ nickname }}</span>
           </button>
           @if (userMenuOpen) {
@@ -40,6 +40,8 @@
       <div class="guest-actions"><button type="button" (click)="openProfileMode('login')">Entrar</button><button type="button" class="create-profile-button" (click)="openProfileMode('create')">Criar conta</button></div>
     }
   </header>
+
+  @if (sessionError) { <p class="auth-error session-error" role="alert">{{ sessionError }}</p> }
 
   @if (authMode) {
     <div class="auth-backdrop" (click)="closeAuth()" (keydown.escape)="closeAuth()">

@@ -98,6 +98,25 @@ describe('LocalProfileService', () => {
     expect(service.profile).toBeNull();
   });
 
+  it('preserves malformed profile data and refuses to overwrite it during recovery', () => {
+    localStorage.setItem('amandoka-magicka.local-profile', '{broken');
+    expect(service.profile).toBeNull();
+    expect(localStorage.getItem('amandoka-magicka.local-profile')).toBe('{broken');
+    expect(() => service.save('Morgana', 'neutral', undefined, { zodiacId: 'zodiac-leo' })).toThrow('profile-data-invalid');
+    expect(localStorage.getItem('amandoka-magicka.local-profile')).toBe('{broken');
+  });
+
+  it('does not treat inaccessible profile storage as an empty profile', () => {
+    const original = Storage.prototype.getItem;
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (this: Storage, key: string) {
+      if (key === 'amandoka-magicka.local-profile') throw new Error('storage unavailable');
+      return original.call(this, key);
+    });
+    expect(service.profile).toBeNull();
+    expect(() => service.save('Morgana', 'neutral', undefined, { zodiacId: 'zodiac-leo' })).toThrow('profile-storage-unavailable');
+    vi.restoreAllMocks();
+  });
+
   it('requires a valid explicit zodiac before profile finalization', () => {
     expect(() => service.save('Morgana', 'neutral')).toThrow('Perfil inválido.');
     expect(() => service.save('Morgana', 'neutral', undefined, { zodiacId: 'arcana-sun' })).toThrow('Perfil inválido.');

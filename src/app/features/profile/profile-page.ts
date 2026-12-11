@@ -28,7 +28,7 @@ type ProfilePhotoTarget = 'avatar' | 'cover';
   imports: [DatePipe, FormsModule, TarotCardComponent, SymbolPreviewComponent, AchievementMedallionComponent],
   template: `
     <section class="profile-page" [class.mobile-preview-active]="mobilePreview">
-
+      @if (profilePersistenceError) { <p class="profile-persistence-error" role="alert">{{ profilePersistenceError }}</p> }
 
       @if (mode === 'login') {
         <section class="editor"><p class="eyebrow">ACESSO LOCAL</p><h2>Entrar</h2><p>Retome o perfil salvo neste navegador. Nenhuma senha é solicitada.</p>
@@ -283,6 +283,7 @@ export class ProfilePage implements OnInit, OnDestroy {
   reservedMessage = '';
   reservedExplanation = '';
   imageError = '';
+  profilePersistenceError = '';
   private savedImageRef: string | null = null;
   private savedCoverRef: string | null = null;
   private selectedImage: Blob | null = null;
@@ -519,6 +520,15 @@ export class ProfilePage implements OnInit, OnDestroy {
     } catch (error) {
       if (newlyStoredCover && newCoverRef) await this.images.remove(newCoverRef).catch(() => undefined);
       if (newlyStoredImage && newImageRef) await this.images.remove(newImageRef).catch(() => undefined);
+      const code = error instanceof Error ? error.message : '';
+      if (code === 'profile-data-invalid' || code === 'profile-data-incompatible' || code === 'profile-storage-unavailable') {
+        this.profilePersistenceError = code === 'profile-storage-unavailable'
+          ? 'O armazenamento do perfil est\u00e1 indispon\u00edvel. Habilite o armazenamento local e tente novamente; nenhum dado foi substitu\u00eddo.'
+          : code === 'profile-data-incompatible'
+            ? 'Os dados do perfil pertencem a uma vers\u00e3o incompat\u00edvel e foram preservados. Recupere uma c\u00f3pia compat\u00edvel antes de salvar.'
+            : 'Os dados do perfil local est\u00e3o inv\u00e1lidos ou corrompidos e foram preservados. Recupere uma c\u00f3pia v\u00e1lida antes de salvar.';
+        return;
+      }
       this.errors = validateProfile(this.username, this.selectedAvatar, {
         allowReservedNickname,
         zodiacId: this.chosenZodiacId,
@@ -733,7 +743,7 @@ export class ProfilePage implements OnInit, OnDestroy {
   }
 
   selectAvatar(avatar: ProfileAvatar): void { this.selectedAvatar = avatar; this.clearErrors(); }
-  clearErrors(): void { this.errors = {}; this.reservedMessage = ''; this.reservedExplanation = ''; }
+  clearErrors(): void { this.errors = {}; this.reservedMessage = ''; this.reservedExplanation = ''; this.profilePersistenceError = ''; }
   avatarLabel(avatar: string): string { return findProfileAvatar(avatar)?.name ?? avatar; }
   zodiacIcon(id: string): string {
     const sign = id.startsWith('zodiac-') ? id.slice('zodiac-'.length) : '';

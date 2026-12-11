@@ -4,7 +4,7 @@ import { CharacterProficiencyError, getCharacterProficiencyChoiceRules, reconcil
 const manifest={formatVersion:1,sourceVersion:'SRD 5.2.1',catalogs:{}};
 const record=(category:string,id:string,name:string,mechanics:Record<string,unknown>={})=>({category,id,name,mechanics,source:{documentId:'srd-2024',reference:'SRD 5.2.1'},relationships:[],execution:'supported' as const});
 const index:CharacterCatalogIndex={manifest,catalogs:new Map([
- ['classes',{formatVersion:1,category:'classes',records:[record('classes','classes.fighter','Fighter',{saving_throws:[{name:'Strength'},{name:'Constitution'}]})]}],
+ ['classes',{formatVersion:1,category:'classes',records:[record('classes','classes.fighter','Fighter',{saving_throws:[{name:'Strength'},{name:'Constitution'}]}),record('classes','classes.monk','Monk',{saving_throws:[{name:'Strength'},{name:'Dexterity'}]})]}],
  ['species',{formatVersion:1,category:'species',records:[record('species','species.human','Human')]}],
  ['backgrounds',{formatVersion:1,category:'backgrounds',records:[]}],['feats',{formatVersion:1,category:'feats',records:[]}],['subclasses',{formatVersion:1,category:'subclasses',records:[]}],['tools',{formatVersion:1,category:'tools',records:[]}],
 ]) as never};
@@ -27,6 +27,11 @@ describe('F04-E character proficiencies',()=>{
  it('does not stack duplicate training sources into a larger rank',()=>{
   const c={...character(),proficiencyChoices:[{sourceId:'class:classes.fighter:skills',selections:[{kind:'skill' as const,target:'athletics'},{kind:'skill' as const,target:'perception'}]},{sourceId:'species:species.human:skillful',selections:[{kind:'skill' as const,target:'athletics'}]}]};
   const updated=reconcileCharacterProficiencies(c,index); expect(updated.proficiencies.filter(g=>g.kind==='skill'&&g.target==='athletics')).toHaveLength(2);
+ });
+ it('grants Monk saving throws exactly as declared by the SRD class catalog',()=>{
+  const monk={...character(),classProgression:[{classId:'classes.monk',levels:1}]};
+  const reconciled=reconcileCharacterProficiencies(monk,index);
+  expect(reconciled.proficiencies.filter(g=>g.kind==='saving-throw').map(g=>g.target)).toEqual(['strength','dexterity']);
  });
  it('removes stale class/species choices and grants after an origin change while preserving unrelated provenance',()=>{
   let c=character();

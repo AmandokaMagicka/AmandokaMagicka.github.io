@@ -16,7 +16,6 @@ import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { Location } from '@angular/common';
 import { filter, Subscription } from 'rxjs';
 import { TarotCardComponent } from '../../shared/components/tarot-card/tarot-card';
-import { SymbolPreviewComponent } from '../../shared/components/symbol-preview/symbol-preview';
 import { AchievementMedallionComponent } from '../../shared/components/achievement-medallion/achievement-medallion';
 
 type SymbolOption = { id: ProfileAvatar; name: string; symbol: string };
@@ -25,7 +24,7 @@ type ProfilePhotoTarget = 'avatar' | 'cover';
 @Component({
   selector: 'app-profile-page',
   standalone: true,
-  imports: [DatePipe, FormsModule, TarotCardComponent, SymbolPreviewComponent, AchievementMedallionComponent],
+  imports: [DatePipe, FormsModule, TarotCardComponent, AchievementMedallionComponent],
   template: `
     <section class="profile-page" [class.mobile-preview-active]="mobilePreview">
       @if (profilePersistenceError) { <p class="profile-persistence-error" role="alert">{{ profilePersistenceError }}</p> }
@@ -213,15 +212,30 @@ type ProfilePhotoTarget = 'avatar' | 'cover';
         <div class="modal-backdrop" (click)="closeSymbol()" (keydown.escape)="closeSymbol()">
           <section class="symbol-modal" role="dialog" aria-modal="true" aria-labelledby="symbol-title" (click)="$event.stopPropagation()">
             <button class="modal-close" type="button" aria-label="Fechar" (click)="closeSymbol()">×</button>
-            <p class="eyebrow">{{ symbolModal.kind === 'zodiac' ? 'ZODÍACO' : 'ARCANOS MAIORES' }}</p><h2 id="symbol-title">{{ symbolModal.item?.name || 'Escolha seu símbolo' }}</h2>
-            <p class="subtle">{{ symbolModal.item ? symbolDescription(symbolModal.item.id) : 'Escolha uma opção disponível.' }}</p>
             @if (profileEditError) { <p class="profile-edit-error" role="alert">{{ profileEditError }}</p> }
-            @if (symbolModal.item && sampleArt(symbolModal.item.id); as art) { @if (symbolModal.kind === 'arcana') { <app-tarot-card class="sample-art" [art]="art" [loading]="'eager'" /> } @else { <figure class="sample-art zodiac-preview"><img [src]="art.src" [alt]="art.alt" decoding="async" /><figcaption>{{ art.caption }}</figcaption></figure> } }
-            @else if (symbolModal.item) { <div class="art-pending" aria-live="polite"><span aria-hidden="true">✧</span><p>{{ artPendingMessage(symbolModal.item.id) }}</p></div> }
-            <div class="symbol-grid" [class.arcana-grid]="symbolModal.kind === 'arcana'" aria-label="Opções disponíveis">
-              @for (item of symbolOptions(symbolModal.kind); track item.id) { <button type="button" [class.selected]="item.id === symbolModal.item?.id" (mouseenter)="schedulePreview(item)" (mouseleave)="scheduleHidePreview()" (focus)="schedulePreview(item)" (blur)="scheduleHidePreview()" (keydown.escape)="hidePreview()" (click)="selectSymbolOption(item.id)">@if (symbolModal.kind === 'zodiac') { <img class="zodiac-emblem zodiac-option-emblem" [src]="zodiacIcon(item.id)" alt="" loading="lazy" decoding="async" /> } @else { <img class="arcana-symbol-icon" [src]="arcanaIcon(item.id)" alt="" loading="lazy" decoding="async" />}<span>{{ item.name }}</span></button> }
+            <div class="symbol-detail">
+              <div class="symbol-detail-copy">
+                <p class="eyebrow">{{ symbolModal.kind === 'zodiac' ? 'ZODÍACO' : 'ARCANOS MAIORES' }}</p>
+                <h2 id="symbol-title">{{ symbolModal.item?.name || 'Escolha seu símbolo' }}</h2>
+                <p class="subtle">{{ symbolModal.item ? symbolDescription(symbolModal.item.id) : 'Escolha uma opção disponível.' }}</p>
+                @if (symbolModal.item; as item) {
+                  @let details = symbolDetails(item.id);
+                  <div class="symbol-facts">
+                    <p><strong>{{ symbolModal.kind === 'zodiac' ? 'Elemento' : 'Arquétipo' }}:</strong> {{ details.archetype }}</p>
+                    <p><strong>{{ symbolModal.kind === 'zodiac' ? 'Período' : 'Significado' }}:</strong> {{ details.meaning }}</p>
+                    <p><strong>Palavras-chave:</strong> {{ details.keywords }}</p>
+                    <p class="symbol-description">{{ details.description }}</p>
+                  </div>
+                }
+              </div>
+              <div class="symbol-art-pane">
+                @if (symbolModal.item && sampleArt(symbolModal.item.id); as art) { @if (symbolModal.kind === 'arcana') { <app-tarot-card class="sample-art" [art]="art" [loading]="'eager'" /> } @else { <figure class="sample-art zodiac-preview"><img [src]="art.src" [alt]="art.alt" decoding="async" /><figcaption>{{ art.caption }}</figcaption></figure> } }
+                @else if (symbolModal.item) { <div class="art-pending" aria-live="polite"><span aria-hidden="true">✧</span><p>{{ artPendingMessage(symbolModal.item.id) }}</p></div> }
+              </div>
             </div>
-            @if (previewItem && symbolModal) { @let details = symbolDetails(previewItem.id); <app-symbol-preview [kind]="symbolModal.kind" [title]="previewItem.name" [number]="sampleArt(previewItem.id)?.number || ''" [archetype]="details.archetype" [meaning]="details.meaning" [keywords]="details.keywords" [description]="details.description" [art]="sampleArt(previewItem.id)" (mouseenter)="clearPreviewTimer()" (mouseleave)="hidePreview()" /> }
+            <div class="symbol-grid" [class.arcana-grid]="symbolModal.kind === 'arcana'" aria-label="Opções disponíveis">
+              @for (item of symbolOptions(symbolModal.kind); track item.id) { <button type="button" [class.selected]="item.id === symbolModal.item?.id" (click)="selectSymbolOption(item.id)">@if (symbolModal.kind === 'zodiac') { <img class="zodiac-emblem zodiac-option-emblem" [src]="zodiacIcon(item.id)" alt="" loading="lazy" decoding="async" /> } @else { <img class="arcana-symbol-icon" [src]="arcanaIcon(item.id)" alt="" loading="lazy" decoding="async" />}<span>{{ item.name }}</span></button> }
+            </div>
             @if (symbolModal.kind === 'arcana' && symbolModal.item) { <button type="button" class="remove-symbol" (click)="removeSymbol()">Remover escolha</button> }
             <div class="actions"><button class="primary-button" type="button" [disabled]="!symbolModal.item" (click)="applySymbol()">Aplicar</button><button type="button" (click)="closeSymbol()">Voltar</button></div>
           </section>
@@ -256,8 +270,6 @@ export class ProfilePage implements OnInit, OnDestroy {
   constructor(private readonly profiles: LocalProfileService, private readonly images: ProfileImageService, private readonly audio: LegacyAudioService, private readonly achievementService: AchievementService, readonly usage: TimeTrackingService, private readonly route: ActivatedRoute, private readonly router: Router, private readonly location: Location) { this.audioPreferences = { ...audio.preferences }; }
   private demoTimer: ReturnType<typeof setTimeout> | null = null;
   symbolModal: { kind: 'zodiac' | 'arcana'; item: SymbolOption | null } | null = null;
-  previewItem: SymbolOption | null = null;
-  private previewTimer: ReturnType<typeof setTimeout> | null = null;
   pendingSymbols: { zodiacId?: string | null; arcanaId?: string | null } = {};
   profile: LocalProfile | null = null;
   mode: 'view' | 'create' | 'edit' | 'login' = 'view';
@@ -770,18 +782,6 @@ export class ProfilePage implements OnInit, OnDestroy {
   selectSymbolOption(id: ProfileAvatar): void {
     if (this.symbolModal) this.symbolModal = { kind: this.symbolModal.kind, item: findProfileAvatar(id) ?? null };
   }
-  schedulePreview(item: SymbolOption): void {
-    this.clearPreviewTimer();
-    if (this.symbolModal?.kind === 'arcana' && this.previewItem && this.previewItem.id !== item.id) {
-      this.previewItem = item;
-      return;
-    }
-    if (this.previewItem?.id === item.id) return;
-    this.previewTimer = setTimeout(() => { this.previewItem = item; this.previewTimer = null; }, 300);
-  }
-  scheduleHidePreview(): void { this.clearPreviewTimer(); this.previewTimer = setTimeout(() => { this.previewItem = null; this.previewTimer = null; }, 250); }
-  clearPreviewTimer(): void { if (this.previewTimer) clearTimeout(this.previewTimer); this.previewTimer = null; }
-  hidePreview(): void { this.clearPreviewTimer(); this.previewItem = null; }
   symbolDetails(id: string): { archetype: string; meaning: string; keywords: string; description: string } {
     const zodiac: Record<string, [string,string,string,string]> = {
       'zodiac-aries':['Fogo','21 de março – 19 de abril','iniciativa, coragem, impulso','O carneiro simboliza o começo da jornada e a força de avançar.'], 'zodiac-taurus':['Terra','20 de abril – 20 de maio','estabilidade, sentidos, persistência','O touro evoca firmeza, cultivo e vínculo com o mundo material.'], 'zodiac-gemini':['Ar','21 de maio – 20 de junho','curiosidade, troca, versatilidade','Os gêmeos representam diálogo, aprendizado e perspectivas múltiplas.'], 'zodiac-cancer':['Água','21 de junho – 22 de julho','cuidado, memória, proteção','O caranguejo reúne sensibilidade, abrigo e ligação com as raízes.'], 'zodiac-leo':['Fogo','23 de julho – 22 de agosto','expressão, generosidade, vitalidade','O leão representa presença, criatividade e calor compartilhado.'], 'zodiac-virgo':['Terra','23 de agosto – 22 de setembro','discernimento, serviço, método','A donzela simboliza atenção aos detalhes e cuidado artesanal.'], 'zodiac-libra':['Ar','23 de setembro – 22 de outubro','equilíbrio, acordo, beleza','A balança evoca ponderação, reciprocidade e busca de harmonia.'], 'zodiac-scorpio':['Água','23 de outubro – 21 de novembro','intensidade, transformação, profundidade','O escorpião representa regeneração, mistério e força interior.'], 'zodiac-sagittarius':['Fogo','22 de novembro – 21 de dezembro','busca, liberdade, horizonte','O arqueiro aponta para exploração, sentido e ampliação de horizontes.'], 'zodiac-capricorn':['Terra','22 de dezembro – 19 de janeiro','disciplina, ambição, constância','A cabra montesa simboliza esforço paciente e construção duradoura.'], 'zodiac-aquarius':['Ar','20 de janeiro – 18 de fevereiro','inovação, comunidade, visão','O portador da água evoca ideias novas e ideais coletivos.'], 'zodiac-pisces':['Água','19 de fevereiro – 20 de março','imaginação, empatia, transcendência','Os peixes representam sensibilidade, sonho e fluidez.']

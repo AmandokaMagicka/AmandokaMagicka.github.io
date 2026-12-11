@@ -66,7 +66,7 @@ describe('ProfilePage', () => {
     expect(page.arcanaIcon('zodiac-leo')).toBe('');
   });
 
-  it('uses the dedicated SVG icons only in the arcana grid and keeps the full card preview', () => {
+  it('uses the dedicated SVG icons in the arcana grid and displays the full selected card beside its details', () => {
     const fixture = TestBed.createComponent(ProfilePage);
     fixture.componentInstance.pendingSymbols.arcanaId = 'arcana-fool';
     fixture.componentInstance.openSymbol('arcana');
@@ -80,20 +80,7 @@ describe('ProfilePage', () => {
     expect(grid.textContent).toContain('A Sacerdotisa');
     expect(grid.textContent).toContain('A Roda da Fortuna');
 
-    expect(fixture.nativeElement.querySelector('app-tarot-card.sample-art')).not.toBeNull();
-  });
-
-  it('updates an already open arcana preview immediately without selecting the hovered card', () => {
-    const page = TestBed.createComponent(ProfilePage).componentInstance;
-    const [first, second] = page.symbolOptions('arcana');
-    page.symbolModal = { kind: 'arcana', item: first };
-    page.previewItem = first;
-
-    page.schedulePreview(second);
-
-    expect(page.previewItem?.id).toBe(second.id);
-    expect(page.symbolModal.item?.id).toBe(first.id);
-    page.hidePreview();
+    expect(fixture.nativeElement.querySelector('.symbol-art-pane app-tarot-card.sample-art')).not.toBeNull();
   });
 
   it('validates the username and creates a profile through the form', async () => {

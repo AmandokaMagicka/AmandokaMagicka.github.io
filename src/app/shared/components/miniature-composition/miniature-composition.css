@@ -20,6 +20,14 @@
   user-select: none;
 }
 
+.debug-mask { filter: brightness(0) saturate(100%) invert(81%) sepia(84%) saturate(1215%) hue-rotate(96deg); opacity:.75; }
+.debug-bounds { position:absolute; z-index:1000; border:1px dashed #00ffff; box-sizing:border-box; pointer-events:none; }
+.debug-bounds span { position:absolute; top:0; left:0; font:9px monospace; color:#031b1b; background:#8fffff; }
+.debug-anchor { position:absolute; z-index:1002; width:5px; height:5px; border:1px solid #171717; background:#ffdf00; border-radius:50%; transform:translate(-50%,-50%); pointer-events:none; }
+.debug-anchor span { position:absolute; left:5px; top:-6px; padding:1px; color:#fff; background:#211622dd; white-space:nowrap; font:8px monospace; }
+.debug-line { position:absolute; z-index:1001; top:0; left:0; width:100%; border-top:1px dashed #f6d84eaa; pointer-events:none; }
+.debug-line.vertical { top:0; width:0; height:100%; border-top:0; border-left:1px dashed #f6d84eaa; }
+
 .visually-hidden {
   position: absolute;
   width: 1px;

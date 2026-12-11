@@ -31,10 +31,11 @@ export function recolorMiniaturePixels(
     const hue = getHue(red, green, blue, max, min);
     for (const [slot, mode] of Object.entries(colorSlotModes)) {
       const target = parseHexColor(targetColors[slot]);
-      if (!target || !matchesShadedColor(mode, red, green, blue, max, min, hue)) continue;
+      const source = parseHexColor(sourceSlots[slot]);
+      if (!target || !source || !matchesShadedColor(mode, red, green, blue, max, min, hue)) continue;
       const sourceLuma = red * 0.2126 + green * 0.7152 + blue * 0.0722;
-      const targetLuma = target[0] * 0.2126 + target[1] * 0.7152 + target[2] * 0.0722;
-      const shade = Math.min(1.45, Math.max(0.3, sourceLuma / Math.max(1, targetLuma)));
+      const baseLuma = source[0] * 0.2126 + source[1] * 0.7152 + source[2] * 0.0722;
+      const shade = Math.min(1.45, Math.max(0.3, sourceLuma / Math.max(1, baseLuma)));
       result[index] = Math.min(255, target[0] * shade);
       result[index + 1] = Math.min(255, target[1] * shade);
       result[index + 2] = Math.min(255, target[2] * shade);

@@ -24,6 +24,11 @@ export interface ConditionTestEffects {
   advantage: ConditionSource[]; disadvantage: ConditionSource[]; modifiers: Array<{ id: string; name: string; amount: number; sources: ConditionSource[] }>;
   automaticFailures: ConditionSource[]; fatalSources: ConditionSource[];
 }
+export interface ConditionAttackEffects {
+  advantage: ConditionSource[];
+  disadvantage: ConditionSource[];
+  modifiers: Array<{ id: string; name: string; amount: number; sources: ConditionSource[] }>;
+}
 export type ConditionEffectDomain = 'd20-test' | 'attack' | 'movement' | 'action' | 'targeting' | 'damage' | 'condition-immunity' | 'fatality' | 'awareness' | 'other';
 export interface ConditionEffectContract { condition: ConditionId; domain: ConditionEffectDomain; rule: string; execution: 'implemented' | 'pending'; }
 export interface ConditionMovementEffects { speedReductionFeet: number; speedIsZero: boolean; cannotApproachSourceIds: string[]; mustCrawl: boolean; standCostFraction: number | null; sources: ConditionSource[] }
@@ -143,7 +148,7 @@ export function conditionSources(state: ConditionState, condition: ConditionId):
   return state.applications.filter((item) => item.condition === condition).map((item) => cloneSource(item.source));
 }
 
-/** Structured movement effects for a future movement engine. No board movement is executed here. */
+/** Structured movement effects consumed by the F09 board-movement engine. */
 export function deriveConditionMovementEffects(state: ConditionState): ConditionMovementEffects {
   validateConditionState(state);
   const active = activeConditions(state);
@@ -159,11 +164,54 @@ export function deriveConditionMovementEffects(state: ConditionState): Condition
   };
 }
 
-/** Damage resistances/immunities are represented for F03-D/F03-H consumers, not applied to HP here. */
+/** Structured damage effects consumed by the F03-D hit-point engine. */
 export function deriveConditionDamageEffects(state: ConditionState): ConditionDamageEffects {
   validateConditionState(state);
   const petrification = state.applications.filter((item) => item.condition === 'petrified');
   return { resistanceTypes: petrification.length ? ['all'] : [], immunityTypes: petrification.length ? ['poison'] : [], sources: petrification.map((item) => cloneSource(item.source)) };
+}
+
+/** D&D 2024 attack-roll effects, resolved for the attacker and a specific target. */
+export function deriveConditionAttackEffects(attacker: ConditionState, target: ConditionState,
+  context: { targetId: string; distanceFeet: number; ranged: boolean; targetCanSeeInvisible?: boolean; visibleFearSourceIds?: readonly string[] }): ConditionAttackEffects {
+  validateConditionState(attacker); validateConditionState(target);
+  if (!validId(context?.targetId) || !Number.isSafeInteger(context.distanceFeet) || context.distanceFeet < 0
+    || typeof context.ranged !== 'boolean' || (context.visibleFearSourceIds !== undefined
+      && (!Array.isArray(context.visibleFearSourceIds) || context.visibleFearSourceIds.some((id) => !validId(id))))) {
+    throw new ConditionError('Contexto de ataque inválido.');
+  }
+  const result: ConditionAttackEffects = { advantage: [], disadvantage: [], modifiers: [] };
+  const attackerActive = activeConditions(attacker), targetActive = activeConditions(target);
+  const add = (state: ConditionState, condition: ConditionId, key: 'advantage' | 'disadvantage',
+    predicate: (source: ConditionSource) => boolean = () => true) => {
+    result[key].push(...conditionSources(state, condition).filter(predicate).map((source) => ({
+      ...source, id: `condition:${condition}:${source.id}`, name: `${condition}: ${source.name}`,
+    })));
+  };
+
+  if (attackerActive.has('blinded')) add(attacker, 'blinded', 'disadvantage');
+  if (attackerActive.has('invisible') && !context.targetCanSeeInvisible) add(attacker, 'invisible', 'advantage');
+  if (attackerActive.has('poisoned')) add(attacker, 'poisoned', 'disadvantage');
+  if (attackerActive.has('frightened')) add(attacker, 'frightened', 'disadvantage', (source) =>
+    context.visibleFearSourceIds?.includes(source.responsibleActorId ?? source.id) ?? false);
+  for (const condition of ['grappled', 'prone', 'restrained'] as const) if (attackerActive.has(condition)) {
+    add(attacker, condition, 'disadvantage', condition === 'grappled'
+      ? (source) => (source.responsibleActorId ?? source.id) !== context.targetId : () => true);
+  }
+  const exhaustion = attacker.applications.filter((item) => item.condition === 'exhaustion')
+    .reduce((sum, item) => sum + (item.exhaustionLevels ?? 0), 0);
+  if (exhaustion > 0 && exhaustion < 6) result.modifiers.push({ id: 'condition:exhaustion', name: `Exaustão nível ${exhaustion}`,
+    amount: -2 * exhaustion, sources: conditionSources(attacker, 'exhaustion') });
+
+  for (const condition of ['blinded', 'paralyzed', 'petrified', 'restrained', 'stunned', 'unconscious'] as const) {
+    if (targetActive.has(condition)) add(target, condition, 'advantage');
+  }
+  if (targetActive.has('prone')) add(target, 'prone', context.distanceFeet <= 5 ? 'advantage' : 'disadvantage');
+  // Ranged attacks made while a hostile creature is within 5 feet have disadvantage.
+  // The combat engine supplies this circumstance as a normal source, since it needs the board state.
+  void context.ranged;
+  result.advantage = uniqueSources(result.advantage); result.disadvantage = uniqueSources(result.disadvantage);
+  return result;
 }
 
 /** Effects that can be resolved by the current F03-C d20 engine. */
@@ -201,7 +249,7 @@ export function deriveD20ConditionEffects(state: ConditionState, context: Condit
   return effects;
 }
 
-/** Exact rules are represented as contracts; only d20 effects and condition derivation are currently executed. */
+/** Exact rules are represented as contracts; pending domains remain unavailable to consumers. */
 export const CONDITION_SUMMARIES: Readonly<Record<ConditionId, string>> = {
   blinded: 'Can’t see; sight-dependent ability checks fail; its attacks have Disadvantage and attacks against it have Advantage.',
   charmed: 'Cannot attack or target the charmer with damaging effects; charmer has Advantage on social ability checks.',
@@ -220,8 +268,11 @@ export const CONDITION_SUMMARIES: Readonly<Record<ConditionId, string>> = {
   unconscious: 'Incapacitated and Prone; drops held items; Speed 0; fails Strength/Dexterity saves; nearby hits critical.',
 };
 const EXECUTED_EFFECTS: Partial<Record<ConditionId, readonly ConditionEffectDomain[]>> = {
-  blinded: ['d20-test'], charmed: ['d20-test'], deafened: ['d20-test'], exhaustion: ['d20-test'], frightened: ['d20-test'],
-  paralyzed: ['d20-test'], petrified: ['d20-test', 'condition-immunity'], poisoned: ['d20-test'], restrained: ['d20-test'], stunned: ['d20-test'], unconscious: ['d20-test'],
+  blinded: ['d20-test', 'attack'], charmed: ['d20-test', 'targeting'], deafened: ['d20-test'], exhaustion: ['d20-test', 'movement'],
+  frightened: ['d20-test', 'movement', 'attack'], grappled: ['movement', 'attack'], paralyzed: ['d20-test', 'movement', 'attack'],
+  petrified: ['d20-test', 'movement', 'damage', 'condition-immunity', 'attack'], poisoned: ['d20-test', 'attack'],
+  prone: ['movement', 'attack'], restrained: ['d20-test', 'movement', 'attack'], stunned: ['d20-test', 'movement', 'attack'],
+  unconscious: ['d20-test', 'movement', 'attack'], invisible: ['targeting', 'attack'], incapacitated: ['action'],
 };
 export const CONDITION_EFFECT_CONTRACTS: readonly ConditionEffectContract[] = CONDITION_IDS.flatMap((condition) => {
   const domains: readonly ConditionEffectDomain[] = condition === 'blinded' ? ['awareness', 'd20-test', 'attack']
@@ -231,7 +282,7 @@ export const CONDITION_EFFECT_CONTRACTS: readonly ConditionEffectContract[] = CO
           : condition === 'frightened' ? ['d20-test', 'movement', 'attack']
             : condition === 'grappled' || condition === 'prone' ? ['movement', 'attack']
               : condition === 'incapacitated' ? ['action', 'awareness']
-                : condition === 'invisible' ? ['targeting', 'awareness', 'other']
+                  : condition === 'invisible' ? ['targeting', 'awareness', 'attack', 'other']
                   : condition === 'paralyzed' || condition === 'stunned' ? ['action', 'd20-test', 'attack', 'movement']
                   : condition === 'petrified' ? ['action', 'd20-test', 'attack', 'movement', 'damage', 'condition-immunity']
                       : condition === 'poisoned' ? ['d20-test', 'attack']

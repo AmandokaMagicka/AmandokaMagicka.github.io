@@ -1,11 +1,12 @@
 import { inject, Injectable, InjectionToken } from '@angular/core';
 import { CharacterCatalogIndex, CharacterRecord, CharacterStoreV1, CHARACTER_STORE_KEY, createCharacterDraft,
-  isCatalogSnapshotCompatible, validateCharacter } from '../../../engine/characters/character';
+  isCatalogSnapshotCompatible, validateCharacter, CharacterValidationError } from '../../../engine/characters/character';
 import { exportCharacterJson, readCharacterExport } from '../../../engine/characters/character-transfer';
 import { migrateCharacterStore } from '../../../engine/characters/character-store';
 import { reconcileCharacterProficiencies } from '../../../engine/characters/proficiencies';
 import { reconcileCharacterStartingEquipment } from '../../../engine/characters/starting-equipment';
 import { reconcileCharacterSpellState } from '../../../engine/characters/spell-reconciliation';
+import { reconcileClassFeatureResources } from '../../../engine/characters/class-features';
 import { reconcileMiniatureAppearance } from '../../../engine/characters/miniature-personalization';
 import { MiniatureEquippedItem, reconcileMiniatureEquipment } from '../../../engine/characters/miniature-equipment';
 import { MiniatureCatalogService } from './miniature-catalog.service';
@@ -65,8 +66,8 @@ export class CharacterService {
       && JSON.stringify(character.startingEquipment) !== JSON.stringify(previous.startingEquipment)) {
       throw new CharacterServiceError('O pacote inicial não pode ser concedido novamente após concluir a personagem.', 'invalid-transition');
     }
-    const mechanical = reconcileCharacterSpellState(reconcileCharacterStartingEquipment(
-      reconcileCharacterProficiencies({ ...clone(character), updatedAt: this.now() }, index), index), index);
+    const mechanical = reconcileClassFeatureResources(reconcileCharacterSpellState(reconcileCharacterStartingEquipment(
+      reconcileCharacterProficiencies({ ...clone(character), updatedAt: this.now() }, index), index), index));
     const candidate = await this.reconcileMiniatureChanges(previous, mechanical);
     const updated = validateCharacter(candidate, index, false, true);
     store.records[position] = updated;
@@ -108,8 +109,8 @@ export class CharacterService {
         ...clone(source), id, status: importedStatus, createdAt: now, updatedAt: now, campaignId: undefined,
         conditions: { ...clone(source.conditions), creatureId: id },
       };
-      const mechanical = reconcileCharacterSpellState(reconcileCharacterStartingEquipment(
-        reconcileCharacterProficiencies(candidate, index), index), index);
+      const mechanical = reconcileClassFeatureResources(reconcileCharacterSpellState(reconcileCharacterStartingEquipment(
+        reconcileCharacterProficiencies(candidate, index), index), index));
       const reconciled = await this.reconcileMiniatureChanges(undefined, mechanical);
       imported = validateCharacter(reconciled, index, candidate.status !== 'draft');
     } catch (error) {
@@ -143,12 +144,15 @@ export class CharacterService {
       || (previous.status === 'in-adventure' && changes.status !== undefined)) {
       throw new CharacterServiceError('Transição inválida; criação e vínculo de campanha ainda não são editáveis nesta etapa.', 'invalid-transition');
     }
+    if (previous.status === 'in-adventure' && !allowRuleWarnings) {
+      throw new CharacterServiceError('A ficha está vinculada a uma campanha em andamento e não pode ser editada durante a aventura.', 'invalid-transition');
+    }
     if (previous.status !== 'draft' && previous.startingEquipment?.awarded && changes.startingEquipment !== undefined
       && JSON.stringify(changes.startingEquipment) !== JSON.stringify(previous.startingEquipment)) {
       throw new CharacterServiceError('O pacote inicial não pode ser concedido novamente após concluir a personagem.', 'invalid-transition');
     }
-    const mechanical = reconcileCharacterSpellState(reconcileCharacterStartingEquipment(reconcileCharacterProficiencies(
-      { ...clone(previous), ...clone(changes), id, createdAt: previous.createdAt, updatedAt: this.now() }, index), index), index);
+    const mechanical = reconcileClassFeatureResources(reconcileCharacterSpellState(reconcileCharacterStartingEquipment(reconcileCharacterProficiencies(
+      { ...clone(previous), ...clone(changes), id, createdAt: previous.createdAt, updatedAt: this.now() }, index), index), index));
     const candidate = await this.reconcileMiniatureChanges(previous, mechanical);
     const updated = validateCharacter(candidate, index, previous.status !== 'draft' && !allowRuleWarnings, allowRuleWarnings || previous.status === 'draft');
     store.records[position] = updated;
@@ -162,8 +166,49 @@ export class CharacterService {
     const position = store.records.findIndex((record) => record.id === id);
     if (position < 0) throw new CharacterServiceError('Personagem não encontrado.', 'not-found');
     if (store.records[position].status !== 'draft') throw new CharacterServiceError('Somente rascunhos podem ser concluídos.', 'invalid-transition');
-    const completed = validateCharacter(reconcileCharacterSpellState(reconcileCharacterStartingEquipment(
-      reconcileCharacterProficiencies({ ...clone(store.records[position]), status: 'complete', updatedAt: this.now() }, index), index), index), index, true);
+    const draftHitPoints = store.records[position].hitPoints;
+    if (!draftHitPoints || draftHitPoints.current < 1 || draftHitPoints.dead) {
+      throw new CharacterValidationError('Rascunho incompleto: um personagem novo precisa começar vivo e com pelo menos 1 PV.', 'incomplete');
+    }
+    const completed = validateCharacter(reconcileClassFeatureResources(reconcileCharacterSpellState(reconcileCharacterStartingEquipment(
+      reconcileCharacterProficiencies({ ...clone(store.records[position]), status: 'complete', updatedAt: this.now() }, index), index), index)), index, true);
+    store.records[position] = completed;
+    this.writeStore(store);
+    return clone(completed);
+  }
+
+  /** Links a completed character to one campaign; retries for that same link are idempotent. */
+  async beginAdventure(id: string, campaignId: string): Promise<CharacterRecord> {
+    if (typeof campaignId !== 'string' || !campaignId.trim()) throw new CharacterServiceError('Vínculo de campanha inválido.', 'invalid-transition');
+    const index = await this.catalogIndex();
+    const store = await this.readStore(index);
+    const position = store.records.findIndex((record) => record.id === id);
+    if (position < 0) throw new CharacterServiceError('Personagem não encontrado.', 'not-found');
+    const previous = store.records[position];
+    if (previous.status === 'in-adventure') {
+      if (previous.campaignId !== campaignId) throw new CharacterServiceError('O personagem já está vinculado a outra campanha.', 'invalid-transition');
+      return clone(previous);
+    }
+    if (previous.status !== 'complete') throw new CharacterServiceError('Somente personagens concluídos podem iniciar uma aventura.', 'invalid-transition');
+    const linked = validateCharacter({ ...clone(previous), status: 'in-adventure', campaignId, updatedAt: this.now() }, index, true);
+    store.records[position] = linked;
+    this.writeStore(store);
+    return clone(linked);
+  }
+
+  /** Releases the campaign link after the runtime has stored a terminal outcome. */
+  async finishAdventure(id: string, campaignId: string): Promise<CharacterRecord> {
+    const index = await this.catalogIndex();
+    const store = await this.readStore(index);
+    const position = store.records.findIndex((record) => record.id === id);
+    if (position < 0) throw new CharacterServiceError('Personagem não encontrado.', 'not-found');
+    const previous = store.records[position];
+    if (previous.status === 'complete' && previous.campaignId === undefined) return clone(previous);
+    if (previous.status !== 'in-adventure' || previous.campaignId !== campaignId) {
+      throw new CharacterServiceError('O personagem não está vinculado a esta campanha.', 'invalid-transition');
+    }
+    const { campaignId: _campaignId, ...record } = clone(previous);
+    const completed = validateCharacter({ ...record, status: 'complete', updatedAt: this.now() }, index, true);
     store.records[position] = completed;
     this.writeStore(store);
     return clone(completed);
@@ -192,7 +237,10 @@ export class CharacterService {
   }
 
   private async catalogIndex(): Promise<CharacterCatalogIndex> {
-    this.catalogIndexPromise ??= this.catalogData.loadBundle();
+    this.catalogIndexPromise ??= this.catalogData.loadBundle().catch((error: unknown) => {
+      this.catalogIndexPromise = undefined;
+      throw error;
+    });
     return this.catalogIndexPromise;
   }
 
@@ -227,7 +275,14 @@ export class CharacterService {
   private async readStore(index: CharacterCatalogIndex): Promise<CharacterStoreV1> {
     const account = this.requireActiveAccount();
     const key = characterStoreKeyForAccount(account.nickname, account.createdAt);
-    const value = this.storage.get<unknown>(key);
+    const inspected = this.storage.inspect<unknown>(key);
+    if (inspected.status === 'unavailable') {
+      throw new CharacterServiceError('O armazenamento local de personagens está indisponível; nenhum dado foi alterado. Habilite o armazenamento do site e tente novamente.', 'invalid-store');
+    }
+    if (inspected.status === 'invalid' || inspected.status === 'incompatible') {
+      throw new CharacterServiceError('Não foi possível ler personagens; os dados salvos foram preservados. Verifique ou restaure o armazenamento local antes de tentar novamente.', 'invalid-store');
+    }
+    const value = inspected.status === 'valid' ? inspected.payload : null;
     let store: CharacterStoreV1;
     try {
       store = migrateCharacterStore(value, index.manifest, this.now());

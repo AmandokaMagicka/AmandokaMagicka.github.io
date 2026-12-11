@@ -14,10 +14,16 @@ describe('F04-G.4 spell slots', () => {
     expect(getSpellSlotResources([{ classId:'classes.wizard', levels:20 }]).map(r=>r.maximum)).toEqual([4,3,3,3,3,2,2,1,1]);
   });
 
-  it('uses half caster progression for Paladins and Rangers', () => {
-    expect(getSpellSlotResources([{ classId: 'classes.paladin', levels: 1 }])).toEqual([]);
-    expect(getSpellSlotResources([{ classId: 'classes.ranger', levels: 2 }]).map(r => [r.id,r.maximum]))
-      .toEqual([['spell-slot:standard:1',2]]);
+  it('gives level 1 Paladins and Rangers two spell slots and follows their single-class tables', () => {
+    for (const classId of ['classes.paladin','classes.ranger']) {
+      expect(getSpellSlotResources([{ classId, levels: 1 }]).map(r => [r.id,r.maximum]))
+        .toEqual([['spell-slot:standard:1',2]]);
+    }
+    expect(getSpellSlotResources([{ classId: 'classes.ranger', levels: 2 }]).map(r => r.maximum)).toEqual([2]);
+    expect(getSpellSlotResources([{ classId: 'classes.ranger', levels: 3 }]).map(r => r.maximum)).toEqual([3]);
+    expect(getSpellSlotResources([{ classId: 'classes.ranger', levels: 5 }]).map(r => r.maximum)).toEqual([4,2]);
+    expect(maximumSpellCircleForClass({ classId: 'classes.ranger', levels: 1 })).toBe(1);
+    expect(maximumSpellCircleForClass({ classId: 'classes.paladin', levels: 1 })).toBe(1);
   });
 
   it('models Warlock Pact Magic separately with correct count and circle', () => {

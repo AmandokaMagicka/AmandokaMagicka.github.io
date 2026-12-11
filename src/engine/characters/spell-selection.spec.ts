@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { CatalogRecord } from '../catalog/catalog-types';
 import { CharacterSpell } from './character';
 import { validateSpellSelectionRules } from './spell-selection';
@@ -23,6 +25,47 @@ describe('F04-G.2 spell selection rules', () => {
     const all = [...six, ...cantrips];
     expect(() => validateSpellSelectionRules(all, wizard, all.map(s => catalog(s.spell.id, s.kind === 'cantrip' ? 0 : 1)), true)).not.toThrow();
     expect(() => validateSpellSelectionRules([...all, pick('spells.extra')], wizard, [...all.map(s => catalog(s.spell.id, s.kind === 'cantrip' ? 0 : 1)), catalog('spells.extra', 1)])).toThrow('excede');
+  });
+
+  it('requires the two level 1 Ranger preparations separately from Favored Enemy Hunter’s Mark', () => {
+    const rangerRecord = { id: 'classes.ranger', name: 'Ranger', category: 'classes', mechanics: { features: [
+      { name: 'Spellcasting' },
+      { name: 'Prepared Spells', data_for_class_table: [{ level: 1, column_value: '2' }, { level: 2, column_value: '3' }] },
+    ] }, source: { documentId: 'srd', reference: 'srd' }, relationships: [], execution: 'supported' } as unknown as CatalogRecord;
+    const classProgression = [{ classId: 'classes.ranger', levels: 1 }];
+    const rangerSpells = [catalog('spells.cure-wounds', 1, ['ranger']), catalog('spells.ensnaring-strike', 1, ['ranger']),
+      catalog('spells.hunters-mark', 1, ['ranger']), catalog('spells.hold-person', 2, ['ranger'])];
+    const prepared = (id: string): CharacterSpell => ({ ...pick(id, 'prepared'), source: { id: 'class:classes.ranger', name: 'Ranger' }, ability: 'wisdom' });
+    const favoredEnemy = { spell: { id: 'spells.hunters-mark', category: 'spells' as const }, kind: 'feature' as const,
+      source: { id: 'grant:class:classes.ranger:favored-enemy', name: 'Favored Enemy' }, ability: 'wisdom' as const,
+      alwaysPrepared: true, freeCasting: { maximum: 2, current: 2, recovery: 'longRest' as const, canUseSpellSlots: true } };
+
+    expect(() => validateSpellSelectionRules([prepared('spells.cure-wounds'), prepared('spells.ensnaring-strike'), favoredEnemy],
+      classProgression, rangerSpells, true, [rangerRecord])).not.toThrow();
+    expect(() => validateSpellSelectionRules([favoredEnemy], classProgression, rangerSpells, true, [rangerRecord])).toThrow('selecione 2 magias preparadas');
+    expect(() => validateSpellSelectionRules([prepared('spells.cure-wounds')], classProgression, rangerSpells, true, [rangerRecord])).toThrow('selecione 2 magias preparadas');
+    expect(() => validateSpellSelectionRules([prepared('spells.cure-wounds'), prepared('spells.ensnaring-strike'), prepared('spells.hold-person')],
+      classProgression, rangerSpells, false, [rangerRecord])).toThrow('círculo disponível');
+    expect(() => validateSpellSelectionRules([prepared('spells.cure-wounds'), prepared('spells.ensnaring-strike'), prepared('spells.cure-wounds')],
+      classProgression, rangerSpells, false, [rangerRecord])).toThrow('excede o limite de 2');
+  });
+
+  it('matches level 1 Ranger choices against the shipped class and spell catalogs', () => {
+    const classCatalog = JSON.parse(readFileSync(join(process.cwd(), 'public/data/character/classes.json'), 'utf8')) as { records: CatalogRecord[] };
+    const spellCatalog = JSON.parse(readFileSync(join(process.cwd(), 'public/data/spells/spells.json'), 'utf8')) as { records: CatalogRecord[] };
+    const ranger = classCatalog.records.find(record => record.id === 'classes.ranger')!;
+    const preparedFeature = (ranger.mechanics['features'] as Array<Record<string, unknown>>).find(feature => feature['name'] === 'Prepared Spells')!;
+    const preparedRow = (preparedFeature['data_for_class_table'] as Array<Record<string, unknown>>).find(row => row['level'] === 1)!;
+    expect(preparedRow['column_value']).toBe('2');
+    expect((ranger.mechanics['features'] as Array<Record<string, unknown>>).some(feature => feature['name'] === 'Spellcasting')).toBe(true);
+    const selectedRecords = spellCatalog.records.filter(record => ['cure wounds', 'ensnaring strike'].includes(record.name.toLowerCase()));
+    expect(selectedRecords).toHaveLength(2);
+    const selections: CharacterSpell[] = selectedRecords.map(record => ({ spell: { id: record.id, category: 'spells' }, kind: 'prepared',
+      source: { id: 'class:classes.ranger', name: 'Ranger' }, ability: 'wisdom' }));
+    const mark = spellCatalog.records.find(record => record.name.replace('’', "'").toLowerCase() === "hunter's mark")!;
+    selections.push({ spell: { id: mark.id, category: 'spells' }, kind: 'feature', source: { id: 'grant:class:classes.ranger:favored-enemy', name: 'Favored Enemy' },
+      ability: 'wisdom', alwaysPrepared: true, freeCasting: { maximum: 2, current: 2, recovery: 'longRest', canUseSpellSlots: true } });
+    expect(() => validateSpellSelectionRules(selections, [{ classId: 'classes.ranger', levels: 1 }], spellCatalog.records, true, classCatalog.records)).not.toThrow();
   });
 
   it('uses the SRD catalog class list and class-table limits for prepared spell selections', () => {

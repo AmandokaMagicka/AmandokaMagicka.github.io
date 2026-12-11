@@ -5,6 +5,7 @@ import { CharacterCatalogIndex, CharacterCatalogReference, createCharacterDraft,
 import { clearCharacterEquipmentSlot, getCharacterEquipmentEffects, getCharacterInventorySummary,
   getCharacterStartingEquipmentOptions, reconcileCharacterStartingEquipment, selectCharacterStartingEquipment,
   setCharacterEquipmentSlot, StartingEquipmentError, auditEquipmentCatalogs } from './starting-equipment';
+import { acquireCharacterItem, purchaseCharacterItem, removeCharacterItem, transactCharacterCurrency } from './inventory-economy';
 
 const ref = (category: CharacterCatalogReference['category'], id: string): CharacterCatalogReference => ({ category, id });
 const record = (id: string, category: CatalogCategory, mechanics: Record<string, unknown> = {}, name = id): CatalogRecord => ({
@@ -74,6 +75,23 @@ function draft(): CharacterRecord {
 }
 
 describe('starting equipment engine (F04-F)', () => {
+  it('resolves the monk proficient-tool package choice from catalog IDs and legacy names', () => {
+    const classCatalog = index.catalogs.get('classes')!;
+    const monk = classRecord('classes.monk', 'Monk', [{ choice: 'proficient-tool', quantity: 1 }], 11);
+    const catalogs = new Map(index.catalogs);
+    catalogs.set('classes', { ...classCatalog, records: [...classCatalog.records, monk] });
+    const monkIndex: CharacterCatalogIndex = { ...index, catalogs };
+    for (const target of ['tools.calligraphers-supplies', "Calligrapher's Supplies"]) {
+      const character = { ...draft(), classProgression: [{ classId: 'classes.monk', levels: 1 }],
+        proficiencyChoices: [{ sourceId: 'class:classes.monk:tools', selections: [{ kind: 'tool' as const, target }] }] };
+      const options = getCharacterStartingEquipmentOptions(character, monkIndex);
+      expect(options.classPackages[0].items[0].options).toContainEqual(ref('tools', 'tools.calligraphers-supplies'));
+      const awarded = selectCharacterStartingEquipment(character, monkIndex, { classPackageId: 'A', backgroundPackageId: 'B',
+        classItemChoices: { '0': ref('tools', 'tools.calligraphers-supplies') } });
+      expect(awarded.inventory).toContainEqual(expect.objectContaining({ item: ref('tools', 'tools.calligraphers-supplies'), quantity: 1 }));
+    }
+  });
+
   it('offers level-one packages for the initial class and background but no multiclass equipment', () => {
     const character = draft(); character.classProgression.push({ classId: 'classes.barbarian', levels: 1 });
     const options = getCharacterStartingEquipmentOptions(character, index);
@@ -174,5 +192,40 @@ describe('starting equipment engine (F04-F)', () => {
     const broken = structuredClone(index);
     const weapon = broken.catalogs.get('weapons')!.records[0]; delete weapon.mechanics['weight'];
     expect(auditEquipmentCatalogs(broken)).toContain('weapons.greataxe: invalid weight/cost');
+  });
+
+  it('records idempotent loot and purchases, debits audited prices, and rejects an overdraft', () => {
+    const awarded = selectCharacterStartingEquipment(draft(), index, { classPackageId: 'A', backgroundPackageId: 'B' });
+    const item = ref('equipment', 'equipment.backpack');
+    const loot = acquireCharacterItem(awarded, index, item, 2, 'scene:chest:reward-1');
+    expect(acquireCharacterItem(loot, index, item, 2, 'scene:chest:reward-1')).toBe(loot);
+    const purchased = purchaseCharacterItem(loot, index, item, 2, 'shop:purchase-1');
+    expect(purchased.inventory.filter((entry) => entry.item.id === item.id)).toHaveLength(1);
+    expect(purchased.inventory.find((entry) => entry.item.id === item.id)?.quantity).toBe(4);
+    expect(purchased.currency).toEqual({ cp: 0, sp: 0, ep: 0, gp: 50, pp: 0 });
+    expect(purchaseCharacterItem(purchased, index, item, 2, 'shop:purchase-1')).toBe(purchased);
+    expect(() => purchaseCharacterItem({ ...purchased, currency: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 },
+      currencyTransactions: [{ id: 'drained', copperDelta: -5400 }] }, index, item, 1, 'shop:purchase-2')).toThrow(StartingEquipmentError);
+  });
+
+  it('keeps currency balances nonnegative and consumes only unequipped inventory units', () => {
+    const awarded = selectCharacterStartingEquipment(draft(), index, { classPackageId: 'A', backgroundPackageId: 'B' });
+    const spent = transactCharacterCurrency(awarded, -15, 'purchase:small');
+    expect(spent.currency).toEqual({ cp: 5, sp: 3, ep: 1, gp: 53, pp: 0 });
+    expect(transactCharacterCurrency(spent, -15, 'purchase:small')).toBe(spent);
+    expect(() => transactCharacterCurrency(spent, -6000, 'purchase:too-much')).toThrow(StartingEquipmentError);
+    const backpack = acquireCharacterItem(spent, index, ref('equipment', 'equipment.backpack'), 3, 'loot:satchel');
+    expect(removeCharacterItem(backpack, backpack.inventory.length - 1, 2).inventory.at(-1)?.quantity).toBe(1);
+    const armorIndex = spent.inventory.findIndex((item) => item.item.id === 'armor.chain-mail');
+    const equipped = setCharacterEquipmentSlot(spent, index, armorIndex, 'armor');
+    expect(() => removeCharacterItem(equipped, armorIndex, 1)).toThrow(StartingEquipmentError);
+  });
+
+  it('anchors legacy wallet balances before recording the first transaction', () => {
+    const legacy = { ...draft(), startingEquipment: undefined, currency: { cp: 0, sp: 0, ep: 0, gp: 5, pp: 0 }, currencyGrants: [] };
+    const spent = transactCharacterCurrency(legacy, -100, 'legacy:purchase:1');
+    expect(spent.currency).toEqual({ cp: 0, sp: 0, ep: 0, gp: 4, pp: 0 });
+    expect(spent.currencyGrants).toMatchObject([{ source: { id: 'wallet:opening-balance' }, currency: { gp: 5 } }]);
+    expect(getCharacterInventorySummary(spent, index).coinWeight).toBe(0.08);
   });
 });

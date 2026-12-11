@@ -30,6 +30,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Run automated tests
+        run: npm test -- --watch=false
+
       - name: Build for the GitHub Pages root domain
         run: npm run build:pages
 

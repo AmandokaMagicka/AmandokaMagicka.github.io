@@ -11,6 +11,14 @@
   @if (error) { <p class="editor-error" role="alert">{{ error }}</p> }
 
   <div class="editor-layout">
+    <aside class="category-sidebar" aria-label="Categorias de aparência"><h3>Aparência</h3>
+      <nav class="category-tabs" aria-label="Categorias de aparência">
+        @for (category of categories; track category.id) {
+          <button type="button" class="category-tab" [class.active]="activeCategory === category.id"
+            [attr.aria-pressed]="activeCategory === category.id" (click)="selectCategory(category.id)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="categoryIcons[category.id]" /></svg><span>{{ category.label }}</span></button>
+        }
+      </nav>
+    </aside>
     <aside class="preview-column" aria-label="Prévia da miniatura e equipamento atual">
       <div class="preview-heading"><span>PRÉVIA</span><span>{{ activeBodyTypeName }}</span></div>
       <div class="preview-frame">
@@ -18,14 +26,23 @@
         <div class="frame-corner corner-top-right" aria-hidden="true"></div>
         <div class="frame-corner corner-bottom-left" aria-hidden="true"></div>
         <div class="frame-corner corner-bottom-right" aria-hidden="true"></div>
-        <app-miniature-composition [appearance]="appearance" [catalog]="catalog" [speciesId]="speciesId"
-          [bodyTypeId]="bodyTypeId" [label]="'Miniatura de ' + character.name" />
+        <div class="arcane-mark" aria-hidden="true"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="90"/><circle cx="100" cy="100" r="73"/><path d="M100 15 180 150 20 150z M100 185 20 50 180 50z M100 25v150M25 100h150"/></svg></div>
+        <div class="character-stage" [class.portrait]="portrait"><app-miniature-composition [appearance]="appearance" [catalog]="catalog" [speciesId]="speciesId"
+          [bodyTypeId]="bodyTypeId" [label]="'Miniatura de ' + character.name" [debug]="development && debug" [debugLayer]="debugLayer" [debugMask]="debugMask" [style.transform]="'scale(' + (zoom * (portrait ? 2.8 : 1)) + ')'" /></div>
+        <div class="preview-tools" aria-label="Controles da prévia">
+          <button type="button" (click)="randomize()" title="Aleatorizar aparência" aria-label="Aleatorizar aparência"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z M8 8h.1 M16 8h.1 M12 12h.1 M8 16h.1 M16 16h.1"/></svg></button>
+          <button type="button" (click)="restoreDefault()" title="Restaurar padrão" aria-label="Restaurar padrão"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 6M4 4v6h6"/></svg></button>
+          <button type="button" (click)="changeZoom(.1)" [disabled]="zoom >= 2" title="Ampliar" aria-label="Ampliar"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M14 14l6 6M7 10h6M10 7v6"/></svg></button>
+          <button type="button" (click)="changeZoom(-.1)" [disabled]="zoom <= .7" title="Reduzir" aria-label="Reduzir"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M14 14l6 6M7 10h6"/></svg></button>
+          <button type="button" disabled title="Rotação aguarda artes em outras perspectivas" aria-label="Rotação indisponível"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/></svg></button>
+        </div>
         @if (!hasBodyArtwork) {
           <p class="preview-pending" role="status">Arte do corpo pendente no catálogo. A prévia aparecerá quando o recurso estiver disponível.</p>
         }
       </div>
-      <section class="equipped-panel" aria-labelledby="equipped-title">
-        <div class="panel-heading"><span class="small-sigil" aria-hidden="true">◇</span><h3 id="equipped-title">Equipado na ficha</h3></div>
+      <section class="view-controls" aria-label="Visualização"><h3>Visualização</h3><div class="view-mode"><button type="button" [class.active]="!portrait" (click)="portrait = false; zoom = 1">Corpo inteiro</button><button type="button" [class.active]="portrait" (click)="portrait = true; zoom = 1">Retrato</button></div></section>
+      <details class="equipped-panel">
+        <summary class="panel-heading"><span class="small-sigil" aria-hidden="true">◇</span><span>Equipado na ficha</span></summary>
         @if (equipmentRows.length) {
           <ul class="equipped-list">
             @for (item of equipmentRows; track item.slot) {
@@ -38,24 +55,38 @@
             }
           </ul>
         } @else { <p class="empty-equipment">Nenhum equipamento está marcado como equipado.</p> }
-      </section>
+      </details>
+      @if (development) {
+        <details class="debug-panel"><summary>Diagnóstico visual</summary>
+          <label><input type="checkbox" [(ngModel)]="debug" /> Mostrar âncoras, linhas e limites dos quadros</label>
+          <label><input type="checkbox" [(ngModel)]="debugMask" [disabled]="!debug" /> Máscara alfa das camadas</label>
+          <label>Camada <select [(ngModel)]="debugLayer" [disabled]="!debug"><option value="">Todas</option>@for (layer of appearance.layers; track layer.id) { <option [value]="layer.id">{{ layer.order }} · {{ categoryLabel(layer.component) }}</option> }</select></label>
+        </details>
+      }
     </aside>
 
     <section class="controls-column" aria-label="Opções de aparência">
-      <div class="body-type-control"><label for="body-type">Tipo de corpo</label>
+      @if (activeCategory === 'body') {
+      <div class="body-controls">
+        <div class="body-type-control"><label for="body-base">Base corporal</label>
+          <select id="body-base" [value]="bodyLayer?.asset?.id ?? ''" (change)="selectBodyBase($any($event.target).value)">
+            @for (body of compatibleBodyComponents; track body.id) { <option [value]="body.id" [selected]="body.id === bodyLayer?.asset?.id">{{ body.name }}</option> }
+          </select>
+        </div>
+        <div class="body-type-control"><label for="body-type">Porte corporal</label>
         <select id="body-type" [value]="bodyTypeId" (change)="selectBodyType($any($event.target).value)">
-          @for (bodyType of catalog.bodyTypes; track bodyType.id) { <option [value]="bodyType.id">{{ bodyType.name }}</option> }
+          @for (bodyType of catalog.bodyTypes; track bodyType.id) { <option [value]="bodyType.id" [selected]="bodyType.id === bodyTypeId">{{ bodyType.name }}</option> }
         </select>
+        </div>
       </div>
 
-      <nav class="category-tabs" aria-label="Categorias de aparência">
-        @for (category of categories; track category.id) {
-          <button type="button" class="category-tab" [class.active]="activeCategory === category.id"
-            [attr.aria-pressed]="activeCategory === category.id" (click)="selectCategory(category.id)">{{ category.label }}</button>
-        }
-      </nav>
 
+
+      }
       <section class="category-content" [attr.aria-labelledby]="'category-' + activeCategory">
+        @if (bodyLayer?.asset?.id === 'miniature.body.humanoid-androgynous') {
+          <p class="category-note">Os traços faciais e o cabelo atuais ainda aguardam revisão artística para esta base.</p>
+        }
         <div class="category-heading"><div><p class="eyebrow">{{ categoryLabel(activeCategory) }}</p>
           <h3 [id]="'category-' + activeCategory">{{ categoryDescription(activeCategory) }}</h3></div>
           @if (isSelectableCategory(activeCategory) && activeCategory !== 'skin-tone' && selectedLayer) {
@@ -63,7 +94,16 @@
           }
         </div>
 
-        @if (activeCategory === 'skin-tone') {
+        @if (activeCategory === 'eyebrows') {
+          <div class="side-selector" role="group" aria-label="Lado da sobrancelha">
+            <button type="button" [class.active]="activeEyebrowSide === 'left'" [attr.aria-pressed]="activeEyebrowSide === 'left'" (click)="selectEyebrowSide('left')">Esquerda</button>
+            <button type="button" [class.active]="activeEyebrowSide === 'right'" [attr.aria-pressed]="activeEyebrowSide === 'right'" (click)="selectEyebrowSide('right')">Direita</button>
+          </div>
+        }
+
+        @if (activeCategory === 'makeup') {
+          <p class="empty-category">As artes de maquiagem para boca e bochechas estão pendentes de produção e adaptação às bases.</p>
+        } @else if (activeCategory === 'skin-tone') {
           <p class="category-note">A cor preserva o sombreamento muscular da base corporal selecionada.</p>
           @if (skinColorVariants.length) {
             <div class="skin-palette" aria-label="Tons de pele">
@@ -73,7 +113,7 @@
                   [attr.aria-pressed]="colorVariantSelected(variant.colors)" (click)="selectColor(variant.id)"><span></span></button>
               }
             </div>
-            <label class="custom-color-control">Cor personalizada <input type="color" [value]="currentSkinColor" (change)="selectCustomSkinColor($any($event.target).value)" /></label>
+            <label class="custom-color-control">Cor personalizada <input type="color" [value]="currentSkinColor" (input)="selectCustomSkinColor($any($event.target).value)" /></label>
           } @else {
             <p class="empty-category">Escolha uma base corporal disponível para editar o tom de pele.</p>
           }
@@ -86,44 +126,63 @@
           } @else { <p class="empty-category">Nenhum item desta categoria está equipado.</p> }
         } @else {
           @if (visibleComponents.length) {
+            <div class="catalog-filters" aria-label="Filtrar opções"><button type="button" [class.active]="availabilityFilter === 'all'" (click)="availabilityFilter = 'all'">Todos</button><button type="button" [class.active]="availabilityFilter === 'available'" (click)="availabilityFilter = 'available'">Disponíveis</button><button type="button" [class.active]="availabilityFilter === 'pending'" (click)="availabilityFilter = 'pending'">Pendentes</button></div>
             <label class="component-search">Buscar opção <input type="search" [(ngModel)]="searchQuery" placeholder="Nome ou identificador" /></label>
-            <div class="component-options" role="list" [attr.aria-label]="'Opções de ' + categoryLabel(activeCategory)">
+            <div class="component-options" role="group" [attr.aria-label]="'Opções de ' + categoryLabel(activeCategory)">
               @for (component of visibleComponents; track component.id) {
                 <button type="button" class="component-option" [class.selected]="isSelected(component)"
                   [disabled]="!compatibleIds.has(component.id)" [attr.aria-pressed]="isSelected(component)"
                   (click)="selectComponent(component)">
-                  @if (component.artworkStatus === 'available') { <img class="component-thumbnail" [src]="component.asset.path" alt="" loading="lazy" /> }
+                  @if (component.artworkStatus === 'available') { <span class="thumbnail-frame" [class.detail-thumbnail]="activeCategory !== 'body'"><img class="component-thumbnail" [src]="component.asset.path" alt="" loading="lazy" /></span> }
                   <span class="option-name">{{ component.name }}</span>
                   <span class="option-status" [class.pending]="component.artworkStatus === 'pending' || component.availability === 'pending'"
                     [class.ready]="componentStatus(component) === 'Disponível'">{{ componentStatus(component) }}</span>
                 </button>
               }
             </div>
-          } @else { <p class="empty-category">O catálogo ainda não possui componentes nesta categoria.</p> }
-          @if (selectedComponent?.colorVariants?.length && selectedLayer) {
+          } @else {
+            @if (searchQuery || availabilityFilter !== 'all') { <label class="component-search">Buscar opção <input type="search" [(ngModel)]="searchQuery" placeholder="Nome ou identificador" /></label><button type="button" class="history-button" (click)="availabilityFilter = 'all'; searchQuery = ''">Limpar filtros</button> }
+            <p class="empty-category">Nenhuma opção encontrada nesta categoria.</p>
+          }
+          @if (activeCategory === 'body') {
+            <section class="color-section" aria-label="Tons de pele"><p class="eyebrow">TOM DE PELE</p>
+              @if (skinColorVariants.length) {
+                <div class="skin-palette" aria-label="Tons de pele">
+                  @for (variant of skinColorVariants; track variant.id) {
+                    <button type="button" class="skin-swatch" [class.selected]="colorVariantSelected(variant.colors)"
+                      [style.--swatch-color]="variant.colors['skin']" [attr.aria-label]="variant.name" [attr.title]="variant.name"
+                      [attr.aria-pressed]="colorVariantSelected(variant.colors)" (click)="selectColor(variant.id)"><span></span></button>
+                  }
+                </div>
+                <label class="custom-color-control">Cor personalizada <input type="color" [value]="currentSkinColor" (input)="selectCustomSkinColor($any($event.target).value)" /></label>
+              } @else { <p class="empty-category">Escolha uma base corporal disponível para editar o tom de pele.</p> }
+            </section>
+          }
+          @if (activeCategory !== 'body' && selectedComponent?.colorVariants?.length && selectedLayer) {
             <section class="color-section" aria-label="Variações de cor"><p class="eyebrow">CORES DISPONÍVEIS</p>
               <div class="color-options">@for (variant of selectedComponent?.colorVariants; track variant.id) {
-                <button type="button" class="color-option" [class.selected]="colorVariantSelected(variant.colors)"
-                  (click)="selectColor(variant.id)"><span class="color-chip" [style.background]="firstColor(variant.colors)"></span>{{ variant.name }}</button>
+                <button type="button" class="color-option" [class.selected]="colorVariantSelected(variant.colors)" [attr.title]="variant.name" [attr.aria-label]="variant.name" [attr.aria-pressed]="colorVariantSelected(variant.colors)"
+                  (click)="selectColor(variant.id)"><span class="color-chip" [style.background]="firstColor(variant.colors)"></span></button>
               }</div>
             </section>
           }
           @if (customColorSlot === 'iris') {
-            <label class="custom-color-control">Cor personalizada da íris <input type="color" [value]="customColorValue" (change)="selectCustomColor('iris', $any($event.target).value)" /></label>
+            <label class="custom-color-control">Cor personalizada da íris <input type="color" [value]="customColorValue" (input)="selectCustomColor('iris', $any($event.target).value)" /></label>
           }
         }
       </section>
 
-      <footer class="editor-actions">
-        <button class="restore-button" type="button" (click)="restoreDefault()" [disabled]="saving">Restaurar padrão</button>
-        <div class="editor-action-group">
-          <button class="history-button" type="button" (click)="undo()" [disabled]="saving || !canUndo">Desfazer</button>
-          <button class="history-button" type="button" (click)="redo()" [disabled]="saving || !canRedo">Refazer</button>
-          <button class="history-button" type="button" (click)="exportAppearance()" [disabled]="saving">Exportar JSON</button>
-          <label class="history-button import-button">Importar JSON<input type="file" accept="application/json,.json" (change)="importAppearance($event)" [disabled]="saving" /></label>
-          <button class="cancel-button" type="button" (click)="cancel()" [disabled]="saving">Cancelar</button>
-          <button class="save-button" type="button" (click)="save()" [disabled]="saving || !!error">{{ saving ? 'Salvando…' : 'Salvar aparência' }}</button></div>
-      </footer>
     </section>
   </div>
+      <footer class="editor-actions">
+        <button class="restore-button" type="button" (click)="restoreDefault()" [disabled]="saving" title="Restaurar padrão"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 6M4 4v6h6"/></svg> Restaurar padrão</button>
+        <div class="editor-action-group">
+          <button class="history-button" type="button" (click)="undo()" [disabled]="saving || !canUndo" title="Desfazer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h10a5 5 0 0 1 5 5"/></svg> Desfazer</button>
+          <button class="history-button" type="button" (click)="redo()" [disabled]="saving || !canRedo" title="Refazer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 7 5 5-5 5m5-5H10a5 5 0 0 0-5 5"/></svg> Refazer</button>
+          <button class="history-button" type="button" (click)="exportAppearance()" [disabled]="saving" title="Exportar aparência em JSON"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 17v3h16v-3"/></svg> Exportar</button>
+          <label class="history-button import-button" title="Importar aparência em JSON"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M4 17v3h16v-3"/></svg> Importar<input type="file" accept="application/json,.json" (change)="importAppearance($event)" [disabled]="saving" /></label>
+          <button class="cancel-button" type="button" (click)="cancel()" [disabled]="saving">Voltar</button>
+          <button class="save-button" type="button" (click)="save()" [disabled]="saving || !!error">{{ saving ? 'Salvando…' : 'Salvar aparência' }}</button>
+          @if (inCreator) { <button class="save-button" type="button" (click)="nextStep()" [disabled]="saving || !!error">Próximo →</button> }</div>
+      </footer>
 </section>

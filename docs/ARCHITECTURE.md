@@ -1,5 +1,19 @@
 # Arquitetura
 
+## Investigação F14-B
+
+`src/engine/adventure/investigation.ts` mantém pistas, proveniência, hipóteses desbloqueadas, tentativas e consequências sem dependência da interface. `AdventureRuntimeState.investigation` integra o contrato serializável e o ledger F15; diálogo, exploração F10 e testes F03-C só revelam evidência após uma ação válida. A tela do tabuleiro consome esse domínio e não contém regras de dedução. Contratos, rotas de evidência e limites do mistério obrigatório estão em [INVESTIGATION.md](INVESTIGATION.md).
+
+## Save/resume de campanha F18-A
+
+`src/engine/adventure/campaign-save.ts` descreve `AdventureCampaignSaveV1` e valida o snapshot contra personagem, aventura, cenas estáticas, runtime, exploração e allowlist de criaturas. O estado do runtime por cena contém capítulos/objetivos, posições, diálogos, escolhas, pistas, hipóteses, deduções, combate/iniciativa, condições, concentração, recursos temporários e ledger de comandos/eventos; exploração é guardada em agregado paralelo indexado pela mesma cena. Os dados são JSON simples.
+
+`AdventureCampaignStorageService` usa o `LocalStorageService.inspect` para diferenciar ausente, válido, malformado e versão incompatível. As chaves delimitam conta local (nickname normalizado + criação), personagem e aventura. Saves inválidos/futuros são preservados e bloqueiam sobrescrita; não existe migração automática entre versões. Isso é isolamento dentro deste navegador/perfil local, não segurança remota nem sincronização.
+
+`CharacterService` mantém o personagem vinculado enquanto a campanha está ativa e impede edição concorrente. O personagem persistido continua autoridade para progressão, inventário/economia e ficha; após cada ação aceita, o tabuleiro salva o snapshot e reconcilia deltas no registro do personagem. Ledgers de XP/moedas/inventário e `eventIds` do runtime impedem efeitos duplicados após reload. Ao abrir rota protegida, runtime e cena são hidratados antes de comandos; a biblioteca lista data/objetivos e oferece retomar ou rever desfecho.
+
+F18-A é parcialmente homologada: desktop 1440×1000 e mobile 390×844 observaram reload de movimento, diálogo, pistas, combate ativo, Second Wind, vitória contra Skeleton, recompensa, nível 2, os finais de sucesso/derrota após reabertura e isolamento local. Concentração/efeito temporário após reload ainda não foi demonstrado no navegador. Resultados, limites e capturas estão em [ROADMAP.md](ROADMAP.md) e [ADVENTURE.md](ADVENTURE.md).
+
 ## Estrutura
 
 ```text
@@ -24,6 +38,9 @@ src/
 - Componentes standalone cuidam de apresentação e navegação.
 - Serviços em `core` não dependem de componentes.
 - `LocalStorageService` oferece `get`, `set` e `remove` com envelope de versão 1. Valores inválidos ou de outra versão são removidos e lidos como ausentes.
+- Em F00-R1-ACC-01, conta, perfil e personagens usam `inspect()` antes de ler dados recuperáveis. O resultado distingue `missing`, `invalid`, `incompatible` e `unavailable`; payload corrompido/futuro não vira store vazia e não pode ser sobrescrito automaticamente. O `get()` geral conserva a migração antiga de remover valores malformados, portanto serviços com dados recuperáveis devem preferir inspeção não destrutiva.
+- `LocalAccountService` restaura sessão somente quando a conta referenciada é válida; erro de leitura não bloqueia o shell, mas cadastro/login não substituem o catálogo. Logout persiste a remoção antes de limpar o estado em memória. Rotas de personagem continuam protegidas pelo `CharacterCreatorGuard`.
+- `DiceHistoryService` usa chave por nickname normalizado e data de criação quando existe conta ativa; o histórico sem sessão continua no namespace legado. Preferências de aparência/áudio continuam globais ao navegador por serem configurações do dispositivo, enquanto conquistas, tempo, perfil, personagens e campanhas são associados à conta.
 - LocalProfileService mantém e migra o perfil local no LocalStorage, preserva `createdAt` e a identidade migrada da Criadora ao editar. Nickname reservado e disponibilidade conhecida ficam em módulo independente. Fotos pessoais ficam no IndexedDB por `ProfileImageService`; o perfil guarda somente a referência e nunca os bytes.
 - Em F01-R4, `LocalProfileService` mantém o estado ativo separado do perfil persistido e registra a sessão em uma chave LocalStorage própria. Na inicialização, só restaura a sessão se a marca existir e o perfil salvo for válido. `activate()` retoma o registro local e `deactivate()` remove somente a marca de sessão; o cabeçalho lê `activeProfile`. Criação exige signo, e o fluxo de entrada local não usa senhas nem representa autenticação.
 - `src/app/core/profile/profile-avatars.ts` define os cinco avatares antigos mais 12 signos e 22 arcanos maiores, organizados por grupo. `profile-image.service.ts` valida PNG/JPEG/WebP por MIME, assinatura e limite de 5 MB, e acessa o IndexedDB sem dependências externas.
@@ -39,7 +56,7 @@ src/
 - Rotas atuais: `/`, `/sobre`, `/legado`, `/perfil` e `/dados`; caminhos desconhecidos redirecionam para `/`. A apresentação pública `/legado` lê `LocalAccountService.signedIn` somente para escolher a chamada final e emite um evento de interface para abrir o modal de cadastro do shell; não inicializa tempo ou conquistas.
 - O workflow `.github/workflows/pages.yml` publica o build estático no domínio raiz `https://amandokamagicka.github.io/` a cada push em `main`; usa `/` como base e duplica o shell em `404.html` para fallback de rotas.
 
-O motor de regras futuro deve permanecer independente do Angular e será definido quando sua funcionalidade for autorizada.
+Motores de regra continuam independentes do Angular; interfaces e serviços os consomem sem recalcular resultado mecânico.
 
 F03-A é documentada em [Atributos e modificadores](ABILITY_RULES.md). F03-B está documentada em [Perícias e proficiências](PROFICIENCIES.md); seu motor reutiliza os cálculos de F03-A. F03-C está documentada em [Resolução de testes](CHECK_RESOLUTION.md) e compõe os motores F02/F03-A/F03-B sem dependência Angular. As subetapas seguintes permanecem fora do escopo até autorização.
 
@@ -57,7 +74,7 @@ F01-R2 centraliza a reserva de `Amandoka`, `Amandoka Magicka` e `Amandoka Mágic
 
 Vantagem e desvantagem foram conferidas no [SRD 5.2.1 oficial](https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf), seção “Playing the Game — D20 Tests”. Consulte também o [hub oficial do SRD](https://www.dndbeyond.com/srd). Detalhes em [Motor de dados e rolagens](DICE_ENGINE.md).
 
-F03-E adiciona `conditions.ts`, motor independente do Angular para as 15 condições 2024, múltiplas fontes, imunidades, durações, condições implicadas e contratos de efeito. `checks.ts` depende do motor de condições em uma direção e consome efeitos d20. Traduções pt-BR ficam isoladas em `condition-labels.pt.ts`; movimento, ataques, ações e dano são contratos pendentes. Detalhes, regras por condição, referências e validação estão em [Condições e estados](CONDITIONS.md).
+F03-E adiciona `conditions.ts`, motor independente do Angular para as 15 condições 2024, múltiplas fontes, imunidades, durações, condições implicadas e contratos de efeito. `checks.ts` depende do motor de condições em uma direção e consome efeitos d20. Traduções pt-BR ficam isoladas em `condition-labels.pt.ts`; F09-A consome redução/zero de velocidade, crawling, levantar-se de Prone e fontes de medo. F10-A também passa condições ao resolvedor de testes e bloqueia ações de um personagem Incapacitado. Ataques e aplicações de efeitos de dano continuam pendentes. Detalhes, regras por condição, referências e validação estão em [Condições e estados](CONDITIONS.md).
 
 
 F03-F compõe `rests.ts` com os motores F02/F03-A/F03-D/F03-E. Restituições são determinísticas dado estado, relógio de jogo e fonte aleatória; `RestResult` registra snapshots, consumo, benefícios e fontes. Recursos recuperáveis declaram restauração parcial ou integral, sem catálogos de classe/magia. Detalhes em [Descansos e recuperação](RESTS.md).
@@ -97,7 +114,7 @@ Esta autenticação é uma camada de teste local, sujeita a alteração pelo pr�
 
 `src/engine/characters` contém modelo, validação, derivação e migração puros, compostos pelos tipos dos motores F02/F03. `CharacterService` exige sessão ativa local e persiste uma coleção mult personagem por conta via `LocalStorageService`, com namespace pela conta e sua data de criação; IDs usados permanecem reservados mesmo após exclusão. `CatalogDataService.loadBundle()` fornece catálogo e manifesto para validar IDs e registrar compatibilidade do snapshot. Rascunhos só ficam jogáveis pela operação validada `complete`; campanhas não são vinculadas nesta etapa.
 
-O editor visual da miniatura (MiniatureAppearanceEditorComponent) é reutilizado na etapa de aparência do criador e na edição pela biblioteca. Suas configurações continuam dentro de CharacterRecord.miniatureAppearance; o catálogo public/data/character/miniature-components.json declara as artes, compatibilidade, âncoras, cores e estado de produção. A F05-J disponibiliza duas bases corporais sem rosto e camadas iniciais independentes para olhos, sobrancelhas, nariz, boca e cabelo curto, com recoloração sombreada de pele e íris. As versões corporais originais com rosto fechado foram preservadas. Componentes sem arte permanecem pendentes.
+O editor visual da miniatura (MiniatureAppearanceEditorComponent) é reutilizado na etapa de aparência do criador e na edição pela biblioteca. Suas configurações continuam dentro de CharacterRecord.miniatureAppearance; o catálogo `public/data/character/miniature-components.json` declara artes, compatibilidade, âncoras, cores e estado de produção. Há três bases corporais sem rosto (masculina, feminina e andrógina), reutilizadas genericamente pelas nove espécies catalogadas, e camadas faciais/cabelo iniciais com recoloração sombreada. Componentes sem arte e os estudos ainda não aprovados permanecem indisponíveis para seleção.
 
 Esquema, estados, migração e limites estão em [CHARACTERS.md](CHARACTERS.md). F04-A não altera interface, perfil ou imagens. Progressão detalhada de XP e integração de campanha permanecem pendentes.
 
@@ -136,4 +153,102 @@ A descrição dos contratos, características cobertas, regras SRD e limites de 
 
 `getCreatureSizeCategory` lê tamanho estruturado da espécie/monstro e aceita o traço legado `Size`. `getTacticalCellFootprint` e `placeTacticalMiniature` são projeções geométricas puras: retornam dimensões da ocupação e posição ancorada em pixels, sem regras de movimento ou combate. `fitMiniatureComposition` mantém o aspecto da miniatura dentro da ocupação. `TacticalMiniatureTokenComponent` é uma camada reutilizável para tokens de personagens, NPCs e criaturas; recebe os indicadores de seleção/estado sem alterar o modelo mecânico e delega as imagens a `MiniatureCompositionComponent`. `MiniatureImageProcessorService` deduplica recolorações em andamento e concluídas por asset/paleta, com limite de 256 resultados.
 
-O contrato de publicação das imagens é definido em `public/data/character/miniature-components.json`: quadro transparente RGBA de 1024×1024 px, origem no topo esquerdo, `position` atual (0, 0), âncoras normalizadas e caminhos individuais. Os 13 componentes catalogados seguem pendentes (`availableImagePaths` vazio); os requisitos de transparência, posicionamento e âncoras por arquivo estão em [CHARACTERS.md — F05-I](CHARACTERS.md#especificação-para-as-artes-definitivas-pendentes). Composição, editor, persistência e projeções táticas funcionam sem os PNGs finais e informam a ausência de arte. O token é preparatório: tabuleiro, movimento e combate não fazem parte da F05.
+O contrato de publicação das imagens é definido em `public/data/character/miniature-components.json`: quadro transparente RGBA de 1024×1024 px, origem no topo esquerdo, `position` atual (0, 0), âncoras normalizadas e caminhos individuais. A árvore atual contém 22 componentes catalogados: 9 com arte disponível e 13 pendentes; os 27 caminhos declarados em `availableImagePaths` existem. Os 9 componentes disponíveis incluem as três bases e uma opção de olhos, sobrancelhas laterais, nariz, boca e um cabelo; o catálogo também fornece paleta de pele. O editor mantém categorias de pele e face expostas para a revisão visual. A disponibilidade catalogada não equivale a variedade ou aprovação: as combinações atuais foram capturadas em desktop/mobile e aguardam a Criadora. As nove espécies compartilham as bases humanoides; traços específicos continuam pendentes. Os critérios e evidências atuais estão em [CHARACTERS.md — F05-J](CHARACTERS.md#f05-j-bases-corporais-e-modularização-inicial), [MINIATURE_ART_DIAGNOSIS.md](MINIATURE_ART_DIAGNOSIS.md) e [HEAD_CATALOG_STUDY.md](HEAD_CATALOG_STUDY.md). O token segue preparatório: tabuleiro, movimento e combate não fazem parte da F05.
+
+## F06-A — ficha de jogo e estado de ações
+
+`/personagens/:id/ficha` é uma rota protegida ligada à biblioteca. A página carrega o registro pela `CharacterService`, exige sessão local e rejeita rascunhos; como a chave de personagens já é isolada por conta, a ficha lê e grava apenas o agregado pertencente à conta ativa. `src/engine/characters/character-sheet.ts` é uma projeção pura: reutiliza os motores F03/F04 para atributos, modificadores, perícias, salvaguardas, percepção passiva, CA, PV/Dados de Vida, movimento, condições, recursos, equipamento e conjuração.
+
+Os controles de teste d20, dano, cura, PV temporários e gasto de espaço de magia chamam os motores existentes e persistem o resultado no mesmo `CharacterRecord` via `CharacterService.updateProgress`; valores derivados não são copiados para outro estado nem calculados no template. Personagens completos com 0 PV ou morte continuam legíveis e persistidos; não podem iniciar jogo, e um rascunho nessas condições não pode ser concluído. A integração também alinhou as salvaguardas do registro Fighter no catálogo (Força e Constituição) com o motor F04 e o SRD 5.2.1. O compositor de miniatura é opcional e não bloqueia a ficha quando as artes não estão disponíveis. F05-J artística foi transferida para pós-MVP por decisão expressa e continua sem aprovação; a ficha não depende dessa homologação.
+
+Validação local em Edge: 557 testes em 60 arquivos, build Pages concluído, leitura/ação/reabertura e isolamento entre duas contas confirmados em 1440×960 e 390×844. Capturas estão em `artifacts/f06-sheet-desktop.png` e `artifacts/f06-sheet-mobile.png`. A implementação não cria ainda o ciclo de aventura, combate ou execução dos efeitos de magias.
+
+## F07-A — inventário e economia
+
+`src/engine/characters/inventory-economy.ts` compõe os catálogos e as operações F04 de loadout: compra usa o preço cadastrado e debita moedas em uma transição; achados e ajustes de moeda aceitam IDs idempotentes; remoção/consumo mantém a quantidade positiva e impede retirar unidades equipadas; equipagem só aceita categorias/slots compatíveis. A ficha persiste as mudanças no mesmo agregado account-scoped pelo `CharacterService`. A projeção F04 recalcula CA, carga e efeitos suportados.
+
+O histórico mantém as concessões de origem em `currencyGrants`, os deltas em cobre em `currencyTransactions` e IDs de saque em `inventoryEventIds`. O saldo precisa corresponder à carteira inicial mais os lançamentos, sem saldo negativo. Na primeira transação de personagem legado, o saldo já materializado é registrado como concessão de abertura para que reload e reconciliação não o percam. Catálogos sem preço não são compráveis; efeitos de itens não executados não são simulados.
+
+Validação F07-A no Edge: compra de itens, consumo de uma unidade, armadura equipada com CA recalculada (13), crédito/gasto de moedas, reload persistente e isolamento da segunda conta local. Viewport mobile 390×844 sem overflow; sem erros de página ou console. Capturas: `artifacts/f07-inventory-desktop.png` e `artifacts/f07-inventory-mobile.png`. A suíte passou com 561 testes em 60 arquivos; build Pages aprovado com o aviso CSS preexistente do editor de miniatura.
+
+## F08-A — tabuleiro 2D
+
+`src/engine/adventure/board.ts` define o modelo serializável de cena e valida limites, obstáculos e ocupação em coordenadas de célula. `board-scenes.ts` fornece duas cenas estáticas distintas. `inspectAdventureBoardScene` reutiliza `getTacticalCellFootprint` de F05-H, e `getCreatureSizeCategory` lê o tamanho SRD da espécie do personagem para posicionar seu token. `movement.ts` usa footprints e coordenadas do domínio para busca de caminho, custo de terreno, colisões, alcance e aplicação validada de movimento; não importa Angular nem a representação dos tokens.
+
+A rota protegida `/personagens/:id/tabuleiro` carrega o `CharacterRecord` account-scoped, usa a aparência/equipamento persistidos e reutiliza `TacticalMiniatureTokenComponent`/`MiniatureCompositionComponent`. O resize observer alinha footprints à grade responsiva. A interface lê o deslocamento de caminhada e condições do personagem, chama o motor para destacar destinos, mostrar preview e confirmar a rota. Posições confirmadas são salvas no estado de campanha por F18-A. Os dados de cena ainda não declaram velocidades para NPCs/criaturas, embora o motor aceite velocidade como entrada e mova qualquer entidade. F10-A conecta objetos a ações de exploração; F11-A consome a geometria por um motor de combate puro. Contratos e limites em [BOARD.md](BOARD.md) e [COMBAT.md](COMBAT.md).
+
+Validação: 568 testes em 62 arquivos; build Pages aprovado; Edge percorreu ficha→tabuleiro e as duas cenas em desktop 1440×960 e mobile 390×844, com escala de token alinhada à grade, controles visíveis, sem overflow, erro de console/página ou falha de rede. Capturas: `artifacts/f08-board-desktop.png` e `artifacts/f08-board-mobile.png`.
+
+## F10-A — estado de exploração e interação
+
+`src/engine/adventure/exploration.ts` mantém a lógica pura e independente de Angular. O estado de exploração é separado da definição estática do mapa, serializável e indexado por cena. Cada objeto declara ações por ID, alcance, requisito de descoberta, teste opcional e resultado tipado (`discover`, `investigate`, `open`, `activate`). `resolveBoardObjectAction` valida os dados da cena e do runtime, o tipo de ator, as condições, a distância pelo footprint e obstrução por parede/obstáculo. Testes de habilidade/perícia delegam a `resolveD20Test` de F03-C com atributos, proficiências, condições e aleatoriedade injetável.
+
+O histórico de interações registra chave de comando, ator, objeto, ação, resultado e rolagem. Repetir o mesmo comando devolve o evento anterior sem gastar outro dado nem reaplicar o resultado; uma ação terminal (objeto aberto/ativado/investigado) não pode ser executada novamente por outra chave. Falhas de teste entram no histórico mas podem ser tentadas novamente com novo comando. A página mantém o estado das cenas visitadas durante sua sessão e o reinicializa após reload; persistência/retomada pertence a F18-A.
+
+Validação F10-A: 593 testes em 64 arquivos, build Pages aprovado com bundle inicial 645,61 kB e aviso CSS preexistente do editor de miniaturas. Chromium confirmou descoberta, aproximação, investigação e ativação em desktop 1440×960 e mobile 390×844, sem overflow ou erros de página. Capturas em `artifacts/f10-exploration-*.png`. F14-A acrescenta diálogos com NPCs; F14-B conecta flags de diálogo, ações válidas de exploração e testes de perícia ao diário. F10 continua independente do motor de investigação.
+
+## F15-A — runtime de aventura, condições e eventos
+
+`src/engine/adventure/runtime.ts` é o agregado lógico puro do runtime. `AdventureRuntimeState` guarda versão, ID da aventura, tempo decorrido, cena mutável, atores, condições, trilhas de PV, perfil de descanso, contadores de turno e ledger de eventos. O estado é serializável e F18-A o checkpointa por cena; PV/condições/recursos que pertencem à ficha são reconciliados no registro persistido do personagem após ações aceitas.
+
+Comandos imutáveis recebem `commandId`, fingerprint da operação e registram fontes, resultado e momento do jogo. Repetir a mesma chave devolve a resposta armazenada sem novo teste, dano, movimento, descanso ou expiração; usar a chave para outro comando é erro. Eventos de cenário têm também ID de domínio para evitar emissão repetida. Na entrega F15-A, turnos gerais eram contados por ator; F11-A agora compõe iniciativa/ciclo de combate neste runtime.
+
+O runtime orquestra aplicação/remoção de condições, expiração por turno/tempo/evento, testes F03-C, movimento F09-A, dano F03-D com mitigações F03-E e descansos F03-F. `AdventureBoardPage` cria uma sessão runtime por cena e submete movimentos/interações a esse estado; alternar entre cenas preserva o estado de cada cena até a página ser fechada. `CharacterSheetPage` usa dano tipado e apresenta domínios de condições sem consumidor como indisponíveis.
+
+## F11-A — ciclo de combate
+
+`src/engine/adventure/combat-state.ts` define o estado serializável v1 de iniciativa, rodada, participantes, recursos por turno e salvaguardas contra a morte. `combat.ts` compõe `AdventureRuntimeState`, movimento F09, condições F03/F15, dano/PV compartilhados e exploração para fuga; todos os comandos usam o ledger idempotente do runtime. Ataques, CA, alcance, obstáculos, deslocamento, reações, dano, cura, 0 PV e encerramento são calculados no domínio. `combat-participants.ts` deriva ficha/equipamento e adaptadores de criaturas a partir de perfis explicitamente auditados.
+
+`AdventureBoardPage` apresenta a ordem/turno, recursos, ações compatíveis e histórico. O runtime é a fonte ativa durante a sessão e, a cada comando confirmado, PV, condições, recursos de magia/habilidade e seleções com usos gratuitos são reconciliados no mesmo `CharacterRecord` account-scoped via `CharacterService.updateProgress`. Cena/combate/relógio/concentração/ledger são agora gravados pelo adaptador F18-A; validação browser completa de todos esses campos continua pendente. O adaptador de magia e habilidades está em [SPELLCASTING.md](SPELLCASTING.md) e [COMBAT.md](COMBAT.md); suporte de outras criaturas em F13-A.
+
+## F12-A — execução de magias e habilidades
+
+`src/engine/adventure/magic.ts` é um motor TypeScript puro que consome personagem, catálogo e runtime. Uma lista fechada de cinco magias valida os metadados completos do registro contra o efeito implementado antes de ofertar conjuração: ataque mágico/dano, salvaguarda/dano, cura ou Hunter’s Mark com concentração. A lista e as opções indisponíveis são apresentadas na ficha de aventura; alcance, tipo de alvo, tempo de conjuração, requisitos, espaço ou uso gratuito são validados no comando antes de confirmar consumo. O ledger idempotente do runtime registra a execução e impede custo duplicado.
+
+Second Wind usa `RecoverableResource` já existente, cura pelo motor de PV e respeita recuperação de descanso curto/longo. Recursos de magia gratuitos e espaços seguem a reconciliação do personagem e o motor de descanso. Hunter’s Mark guarda alvo, origem e minuto de expiração no ator serializável; dano em combate acrescenta 1d6 de força e dano sofrido faz teste de concentração. A experiência individual de exploração atualmente executa cura no próprio personagem; conjuração de alvo, salvaguardas e efeitos hostis são integrados ao combate. Áreas e efeitos não auditados permanecem indisponíveis. F18-A persiste esse estado; o reload de Hunter’s Mark ativa foi confirmado em Chromium desktop/mobile. A expiração por relógio permanece coberta no motor, pois a UI não avança o relógio.
+
+F13-A adiciona uma allowlist fechada de Goblin Minion, Skeleton e Zombie. O adaptador verifica identidade, atributos auditados, ataques e bônus no catálogo antes de montar `CombatantDefinition`; só propriedades mapeadas para o motor compartilhado são liberadas. A decisão inimiga escolhe alvo legal, respeita alcance/linha de visão/obstáculos/condições, usa deslocamento e recursos, e registra a ação e encerramento no runtime serializável. A interface pode aplicar os três perfis à entidade de encontro atual; os dados restantes do catálogo continuam sem comportamento. Detalhes, campos, fontes e limites em [COMBAT.md](COMBAT.md).
+
+Validação F13-A: 628 testes em 68 arquivos aprovados; build Pages compilado com aviso CSS preexistente de `miniature-appearance-editor.css` (25,80 kB/20 kB). Testes integrados exercitam ataques e encerramentos de turno de Skeleton, Zombie e Goblin e validam o JSON resultante. Chromium real registrou o Skeleton acertando com Shortbow e encerrando seu turno em desktop e mobile; também iniciou combate com Zombie no mobile. O viewport 390×844 ficou sem overflow horizontal. Evidências em `artifacts/f13-enemy-desktop.png` e `artifacts/f13-enemy-mobile.png`. Nenhuma publicação ocorreu.
+
+## Diálogos ramificados (F14-A)
+
+`src/engine/adventure/dialogue.ts` declara conversas como dados, valida referências de nós/condições, detecta ciclos e escolhas indisponíveis e aplica consequências tipadas `set-flag` por transição imutável. `AdventureDialogueProgress` contém NPC ativo, flags e progresso de cada conversa, sem dependência de Angular; pode ser convertido diretamente em JSON para o futuro adaptador F18-A.
+
+`runtime.ts` adiciona o campo `dialogue` ao agregado F15 e comandos de iniciar, escolher e fechar conversa. O runtime valida ator, cena, estado vivo/incapacitado, combate ativo, distância de 5 pés e obstrução/linha de visão; escolhas indisponíveis não avançam estado. Eventos são registrados no ledger de comandos e a página sincroniza flags entre as sessões por cena enquanto a rota está aberta. F18-A persiste e restaura esse agregado nos snapshots de campanha versionados.
+
+O conteúdo cobre a Guia da Clareira no Bosque do Luar (três escolhas iniciais e dois nós de continuação) e o Guardião da Cripta na Cripta Afundada (duas perguntas e uma opção condicional). A escolha de confiar ao personagem a vigília libera uma resposta específica do Guardião. A interface usa nomes acessíveis, mensagens de estado e controles de toque com 44 px mínimos. F14-B usa as flags de diálogo como fontes de pistas e mantém dedução/mistério em um domínio próprio; diálogos ainda não abrem portas nem concedem recompensas.
+
+Validação F14-A: 637 testes em 70 arquivos; builds `build`/`build:pages` aprovados. Chromium percorreu a abordagem e o diálogo ramificado da Guia em 1440×960 e a mudança para Cripta, escolha condicional e resposta do Guardião em 390×844. Não houve erro de página/console nem overflow (390 px de largura de viewport e documento). Capturas: `artifacts/f14-dialogue-desktop.png` e `artifacts/f14-dialogue-mobile.png`.
+
+## F17-A — recompensas e progressão
+
+`src/engine/characters/progression.ts` mantém regras puras de XP, limiares do SRD 5.2.1, recompensas idempotentes, ASI e transição de um nível. `CharacterRecord.experienceEventIds` é opcional para preservar compatibilidade v1; `applyAdventureReward` grava XP no personagem e compõe os ledgers existentes de moedas e inventário com IDs filhos derivados do evento. O estado resultante pode ser serializado como JSON.
+
+O tabuleiro aciona recompensas em vitória de combate (XP lido do catálogo de criatura), ação de exploração bem-sucedida, dedução correta e conclusão do objetivo do mistério. A progressão de nível chama `gainHitPointLevel` e persiste apenas campos alterados via `CharacterService.updateProgress`, que reutiliza reconciliação de proficiências, conjuração/espaços e equipamentos. A ficha segue como projeção dos valores persistidos. As regras permanecem no engine e a interface só apresenta as escolhas e o resultado.
+
+Limites de execução estão intencionalmente visíveis: o valor fixo/rolado do PV, classe a avançar, subclasse no 3º nível e ASI +2 ou +1/+1 são escolhas fornecidas. A alternativa de escolher talento no ASI e novas escolhas de magias aprendidas/preparadas não estão integradas. Características novas sem consumidor mecânico são listadas como indisponíveis; o motor não as aplica automaticamente. A persistência após reload cobre personagem e recompensas, enquanto cena e estado da campanha continuam em memória para F18-A.
+
+Validação F11-A: 615 testes em 66 arquivos aprovados, builds padrão e Pages aprovados (bundle inicial 645,62 kB); aviso CSS preexistente em `miniature-appearance-editor.css` (25,80 kB para 20 kB). Chromium desktop 1440×1000 e mobile 390×844 confirmou vitória, sincronização/reabertura dos PV e ausência de overflow horizontal; desktop também confirmou derrota e morte após salvaguardas. Capturas: `artifacts/f11-combat-desktop.png`, `artifacts/f11-combat-mobile.png` e `artifacts/f11-combat-defeat-desktop.png`. Nenhuma publicação ocorreu.
+
+## Conteúdo e campanha F16-A
+
+O conteúdo de O Eco Sem Nome fica em `src/engine/adventure/adventure-content.ts`, separado dos motores. `adventure-validation.ts` valida referências às cenas, diálogos, pistas, recompensas e às allowlists de criatura, magia e característica executáveis. `adventure-campaign.ts` define a máquina de estados pura; `AdventureRuntimeState.campaign` em `runtime.ts` a integra ao agregado de domínio e usa IDs de evento para idempotência. O tabuleiro só apresenta comandos/resultados e transfere o agregado de campanha entre runtimes de cena na sessão ativa.
+
+O agregado é serializável e F18-A agora persiste checkpoints por conta/personagem/aventura. Conteúdo, caminhos e limites estão em [ADVENTURE.md](ADVENTURE.md); a homologação parcial e evidências estão em [ROADMAP.md](ROADMAP.md).
+
+## F00-R1 — Playwright e CI sem deploy (2026-12-11)
+
+`tools/f00-responsive-e2e.cjs` usa Playwright com Chromium e parametriza os viewports 320, 768 e 1024 CSS px. A suíte opera os controles reais para cadastro local, wizard completo de um Ladino, edição/reabertura, miniatura, tabuleiro, movimento por teclado, diálogo e pista; verifica overflow, erros de página e `prefers-reduced-motion`. Axe Core audita WCAG 2.0/2.1 A/AA em início, cadastro, criador, revisão, editor, biblioteca, tabuleiro e diálogo/clue. O recorte não atesta WCAG manual integral nem toda a aventura em cada viewport; critérios pendentes e próximos casos estão no Roadmap.
+
+`.github/workflows/ci.yml` roda em `pull_request` ou dispatch manual, instala Chromium, executa testes, builds padrão/Pages e E2E sem job nem permissão de deploy. `.github/workflows/pages.yml` continua isolado como workflow de publicação, com teste e build como gates do artefato. O workflow CI foi verificado localmente por comandos equivalentes, mas ainda não executado no GitHub Actions; não houve push, deploy ou smoke test do domínio.
+
+Nesta auditoria, as verificações Axe encontraram e a implementação corrigiu nomes acessíveis divergentes na home/cabeçalho, `role=list` incompatível com botões no editor e nome de perícia não localizado no tabuleiro. Regressões e capturas estão relacionadas em [ROADMAP.md](ROADMAP.md).
+
+A revisão de catálogo também corrigiu dois nomes ingleses do SRD 5.2.1 por chave estável do traço: Monk `Unarmored Movement` e Warlock `Magical Cunning`. `catalog-localization.spec.ts` protege esses campos contra regressão.
+
+## Auditoria F00-R1 — recuperação e compilação (2026-12-11)
+
+`CharacterService.catalogIndex()` remove a promessa compartilhada do cache quando o carregamento falha, permitindo retry após falha transitória; o teste do serviço verifica erro seguido de sucesso. `CharacterCreatorPage.loadRouteDraft()` também restaura `nameDraft` do registro selecionado ao abrir edição da biblioteca. Os testes de regressão ficam em `character.service.spec.ts` e `character-creator-page.spec.ts`.
+
+O workflow `.github/workflows/pages.yml` executa `npm test -- --watch=false` antes de `build:pages`. A fallback `404.html` foi simulada localmente com navegação direta, carregamento do bundle/manifest e guarda da rota; a nova execução remota e publicação não foram feitas. O CSS do editor foi reduzido por remoção de declarações duplicadas/sobrescritas e seletores sem consumidor; o orçamento não mudou e ambos os builds locais passaram sem aviso daquele componente. Ver [ROADMAP.md](ROADMAP.md) para resultados e limitações por critério.

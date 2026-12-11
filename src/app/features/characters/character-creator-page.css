@@ -74,3 +74,31 @@
   @media(max-width:560px) { .form-grid,.filter-grid { grid-template-columns:1fr; }.ability-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }.step-panel { padding:1rem; }.choice-grid { grid-template-columns:1fr; }.inventory-list article { align-items:flex-start; flex-direction:column; }.inventory-list select { max-width:none; } }
   @media(max-width:420px) { .creator-intro { min-height:270px; }.draft-card { grid-template-columns:36px minmax(0,1fr); gap:.65rem; }.draft-emblem { width:34px; height:34px; }.resume-action { grid-column:2; justify-self:start; min-height:34px; padding:.35rem .65rem; }.wizard-actions { grid-template-columns:1fr 1fr; }.action-group { flex-direction:column; }.action-group > button { min-height:44px; }.step-panel { min-height:240px; }.progress-summary strong { font-size:.92rem; }.derived-grid { grid-template-columns:1fr 1fr; } }
 }
+@scope (.character-creator-page) {
+  :scope:has(.appearance-step){max-width:1600px;gap:.6rem}
+  :scope:has(.appearance-step) .wizard-heading{padding:.7rem 1rem;border-bottom:1px solid #735080}
+  :scope:has(.appearance-step) .wizard-heading h1{margin:.25rem 0;font-size:clamp(1.7rem,3vw,2.7rem)}
+  :scope:has(.appearance-step) .wizard-heading > p:not(.eyebrow){display:none}
+  :scope:has(.appearance-step) .wizard-shell{background:#100c16;border-color:#735080}
+  :scope:has(.appearance-step) .step-navigation{grid-template-columns:repeat(9,minmax(80px,1fr))}
+  :scope:has(.appearance-step) .appearance-step{padding:.5rem;background:#100c16;border:0}
+  :scope:has(.appearance-step) .appearance-step > .step-ornament,:scope:has(.appearance-step) .appearance-step > .eyebrow,:scope:has(.appearance-step) .appearance-step > h2,:scope:has(.appearance-step) .appearance-step > .step-guidance{display:none}
+  @media(max-width:760px){:scope:has(.appearance-step) .step-navigation{grid-template-columns:repeat(9,82px)}}
+}
+@scope (.character-creator-page) {
+ @media(min-width:1001px) and (min-height:700px){
+  :scope:has(.appearance-step){max-width:none;gap:0}
+  :scope:has(.appearance-step) .wizard-heading{display:flex;align-items:center;gap:1rem;padding:.3rem .4rem}
+  :scope:has(.appearance-step) .wizard-heading .eyebrow{display:none}
+  :scope:has(.appearance-step) .wizard-heading h1{font-size:1.8rem;margin:0}
+  :scope:has(.appearance-step) .wizard-shell{border:0;box-shadow:none;background:transparent}
+  :scope:has(.appearance-step) .progress-summary,:scope:has(.appearance-step) .progress-track{display:none}
+  :scope:has(.appearance-step) .step-navigation{padding:.25rem;gap:.2rem}
+  :scope:has(.appearance-step) .step-tab{min-height:36px;padding:.2rem;font-size:.72rem}
+  :scope:has(.appearance-step) .step-number{width:24px;height:24px}
+  :scope:has(.appearance-step) .appearance-step{margin:0;padding:0;min-height:0}
+  :scope:has(.appearance-step) .warning-summary{position:absolute;right:.5rem;top:-2.4rem;bottom:auto;z-index:5;margin:0}
+  :scope:has(.appearance-step) .wizard-actions{padding:.2rem .5rem;min-height:36px}
+  :scope:has(.appearance-step) .wizard-actions button{min-height:34px;padding:.3rem .65rem}
+ }
+}

@@ -26,6 +26,8 @@ export interface MiniatureCompositionLayer {
   height: number;
   sourceColors: Record<string, string>;
   colorSlotModes: Record<string, 'exact' | 'shaded-skin' | 'shaded-iris'>;
+  colorMasks?: Record<string, string>;
+  occlusionMask?: string;
   colors: Record<string, string>;
 }
 
@@ -140,24 +142,32 @@ export function composeCharacterMiniature(
   }
 
   const baseBody = [...ready].find((candidate) => candidate.component.category === 'body');
+  const selectedHead = [...ready].find((candidate) => candidate.component.category === 'face'
+    && (!candidate.component.headFits || !!baseBody && !!candidate.component.headFits[baseBody.component.id]));
+  const selectedSkinColor = baseBody?.appearanceLayer.colors?.['skin'];
   const orderedCandidates = [...ready].sort((a, b) => a.appearanceLayer.order - b.appearanceLayer.order
     || a.appearanceLayer.id.localeCompare(b.appearanceLayer.id));
   for (const candidate of orderedCandidates) {
     if (!ready.has(candidate)) continue;
     const { appearanceLayer, component } = candidate;
-    const width = (component.dimensions.width / composition.width) * 100;
-    const height = (component.dimensions.height / composition.height) * 100;
+    const headFit = baseBody && component.headFits?.[baseBody.component.id];
+    if (component.headFits && !headFit) {
+      composition.issues.push({ code: 'incompatible', message: `${component.name} não possui encaixe para esta base.`, layerId: appearanceLayer.id, componentId: component.id });
+      continue;
+    }
+    const width = (component.dimensions.width / composition.width) * 100 * (headFit?.scale ?? component.scale ?? 1);
+    const height = (component.dimensions.height / composition.height) * 100 * (headFit?.scale ?? component.scale ?? 1);
     let left = component.position.x;
     let top = component.position.y;
     if (component.category !== 'body' && baseBody) {
-      const anchor = catalog.standardAnchors.find((name) => component.anchors[name] && baseBody.component.anchors[name]);
+      const anchor = headFit?.anchor ?? catalog.standardAnchors.find((name) => component.anchors[name] && baseBody.component.anchors[name]);
       if (anchor) {
         const bodyAnchor = baseBody.component.anchors[anchor];
         const layerAnchor = component.anchors[anchor];
         const bodyWidth = (baseBody.component.dimensions.width / composition.width) * 100;
         const bodyHeight = (baseBody.component.dimensions.height / composition.height) * 100;
-        left = component.position.x + baseBody.component.position.x + (bodyAnchor.x * bodyWidth - layerAnchor.x * width) / 100;
-        top = component.position.y + baseBody.component.position.y + (bodyAnchor.y * bodyHeight - layerAnchor.y * height) / 100;
+        left = component.position.x + baseBody.component.position.x + (bodyAnchor.x * bodyWidth - layerAnchor.x * width) / 100 + (headFit?.offsetX ?? 0);
+        top = component.position.y + baseBody.component.position.y + (bodyAnchor.y * bodyHeight - layerAnchor.y * height) / 100 + (headFit?.offsetY ?? 0);
       } else {
         composition.issues.push({ code: 'anchor-unavailable', message: `${component.name} não compartilha pontos de ancoragem com o corpo.`,
           layerId: appearanceLayer.id, componentId: component.id });
@@ -173,10 +183,14 @@ export function composeCharacterMiniature(
       }
       colors[slot] = color;
     }
+    if (component.category !== 'body' && selectedSkinColor && Object.hasOwn(sourceColors, 'skin')) {
+      colors['skin'] = selectedSkinColor;
+    }
     composition.layers.push({ layerId: appearanceLayer.id, componentId: component.id, component: component.category,
-      source: component.asset.path, sourceWidth: component.dimensions.width, sourceHeight: component.dimensions.height,
+      source: headFit?.assetPath ?? component.asset.path, sourceWidth: component.dimensions.width, sourceHeight: component.dimensions.height,
       order: appearanceLayer.order, left, top, width, height, sourceColors,
-      colorSlotModes: component.colorSlotModes ?? {}, colors });
+      colorSlotModes: component.colorSlotModes ?? {}, colorMasks: component.colorMasks,
+      occlusionMask: component.category === 'body' ? selectedHead?.component.bodyOcclusionMask : undefined, colors });
   }
   return composition;
 }

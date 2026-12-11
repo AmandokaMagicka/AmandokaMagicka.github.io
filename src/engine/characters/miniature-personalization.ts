@@ -19,12 +19,16 @@ export function getCompatibleMiniatureComponents(
   category: PersonalizableMiniatureCategory,
   speciesId?: string,
   requestedBodyTypeId?: string,
+  side?: 'left' | 'right',
 ): MiniatureCatalogComponent[] {
   const appearance = reconcileMiniatureAppearance(appearanceValue, catalog, speciesId, requestedBodyTypeId);
   const bodyTypeId = appearance.bodyTypeId ?? catalog.bodyTypes[0]?.id;
   if (!bodyTypeId) return [];
-  const baseline = appearance.layers.filter((layer) => layer.component !== category).map((layer) => layer.asset.id);
+  const baseline = appearance.layers.filter((layer => layer.component !== category || category === 'eyebrows'
+    && getMiniatureComponents(catalog, 'eyebrows').find((component) => component.id === layer.asset.id)?.side !== side))
+    .map((layer) => layer.asset.id);
   return getMiniatureComponents(catalog, category).filter((component) => {
+    if (category === 'eyebrows' && component.side !== side) return false;
     if (component.availability !== 'available' || component.artworkStatus !== 'available') return false;
     const proposed = pruneMissingDependencies([...baseline, component.id], catalog);
     return proposed.includes(component.id)
@@ -37,6 +41,7 @@ export function selectMiniatureComponent(
   catalog: MiniatureCatalog,
   componentId: string,
   speciesId?: string,
+  side?: 'left' | 'right',
 ): CharacterMiniatureAppearance {
   const appearance = reconcileMiniatureAppearance(appearanceValue, catalog, speciesId);
   const component = getMiniatureComponents(catalog).find((item) => item.id === componentId);
@@ -47,13 +52,21 @@ export function selectMiniatureComponent(
   if (component.availability !== 'available' || component.artworkStatus !== 'available') {
     throw new MiniatureAppearanceError(`O componente ${component.name} ainda não possui arte disponível.`, 'component-unavailable');
   }
-  const options = getCompatibleMiniatureComponents(appearance, catalog, component.category, speciesId);
+  const targetSide = component.category === 'eyebrows' ? side ?? component.side : undefined;
+  if (component.category === 'eyebrows' && (!targetSide || component.side !== targetSide)) {
+    throw new MiniatureAppearanceError('A arte não corresponde ao lado da sobrancelha selecionado.', 'incompatible');
+  }
+  const options = getCompatibleMiniatureComponents(appearance, catalog, component.category, speciesId, undefined, targetSide);
   if (!options.some((option) => option.id === component.id)) {
     throw new MiniatureAppearanceError(`O componente ${component.name} não é compatível com a aparência atual.`, 'incompatible');
   }
 
-  const previous = appearance.layers.find((layer) => layer.component === component.category);
-  const keptLayers = appearance.layers.filter((layer) => layer.component !== component.category);
+  const previous = appearance.layers.find((layer) => layer.component === component.category
+    && (component.category !== 'eyebrows' || getMiniatureComponents(catalog, 'eyebrows').find((item) => item.id === layer.asset.id)?.side === targetSide));
+  const keptLayers = appearance.layers.filter((layer) => !(component.category === 'face'
+      && ['eyes', 'eyebrows', 'nose', 'mouth'].includes(layer.component))
+    && (layer.component !== component.category
+      || component.category === 'eyebrows' && getMiniatureComponents(catalog, 'eyebrows').find((item) => item.id === layer.asset.id)?.side !== targetSide));
   const layer: CharacterMiniatureLayer = {
     id: previous?.id ?? stableLayerId(component.category, keptLayers),
     component: component.category,
@@ -90,8 +103,13 @@ export function removeMiniatureComponent(
   catalog: MiniatureCatalog,
   category: PersonalizableMiniatureCategory,
   speciesId?: string,
+  side?: 'left' | 'right',
 ): CharacterMiniatureAppearance {
   const appearance = reconcileMiniatureAppearance(appearanceValue, catalog, speciesId);
+  if (category === 'eyebrows' && side) {
+    const ids = new Set(getMiniatureComponents(catalog, 'eyebrows').filter((component) => component.side === side).map((component) => component.id));
+    return reconcileMiniatureAppearance({ ...appearance, layers: appearance.layers.filter((layer) => !ids.has(layer.asset.id)) }, catalog, speciesId);
+  }
   return reconcileMiniatureAppearance({ ...appearance,
     layers: appearance.layers.filter((layer) => layer.component !== category) }, catalog, speciesId);
 }
@@ -118,8 +136,11 @@ export function restoreDefaultMiniatureAppearance(
   }
   let appearance: CharacterMiniatureAppearance = { ...createCharacterMiniatureAppearance(), bodyTypeId };
   for (const category of ['body', 'skin-tone', 'face', 'hair', 'eyes', 'eyebrows', 'nose', 'mouth'] as const) {
-    const available = getCompatibleMiniatureComponents(appearance, catalog, category, speciesId, bodyTypeId);
-    if (available[0]) appearance = selectMiniatureComponent(appearance, catalog, available[0].id, speciesId);
+    const sides: Array<'left' | 'right' | undefined> = category === 'eyebrows' ? ['left', 'right'] : [undefined];
+    for (const side of sides) {
+      const available = getCompatibleMiniatureComponents(appearance, catalog, category, speciesId, bodyTypeId, side);
+      if (available[0]) appearance = selectMiniatureComponent(appearance, catalog, available[0].id, speciesId, side);
+    }
   }
   return appearance;
 }
@@ -144,6 +165,11 @@ export function reconcileMiniatureAppearance(
   const originalBodyIndex = appearance.layers.findIndex((layer) => layer.component === 'body');
   const originalBody = originalBodyIndex >= 0 ? appearance.layers[originalBodyIndex] : undefined;
   let layers = appearance.layers.flatMap((layer): CharacterMiniatureLayer[] => {
+    if (layer.component === 'eyebrows' && layer.asset.id === 'miniature.eyebrows.angular-stern') {
+      const sideComponents = getMiniatureComponents(catalog, 'eyebrows').filter((item) => item.side === 'left' || item.side === 'right');
+      return sideComponents.map((item, index) => ({ id: index === 0 ? layer.id : `${layer.id}:right`, component: 'eyebrows',
+        asset: { id: item.id, ...item.asset }, order: index === 0 ? layer.order : uniqueOrder(layer.order + 1, appearance.layers) }));
+    }
     const component = componentIndex.get(layer.asset.id);
     if (!component || component.category !== layer.component || component.asset.path !== layer.asset.path
       || component.asset.format !== layer.asset.format || component.asset.transparency !== layer.asset.transparency

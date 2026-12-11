@@ -1,5 +1,7 @@
-import { Injectable } from '@angular/core';
+import { Inject, Injectable, Optional } from '@angular/core';
 import { DiceRollResult, DIE_SIDES } from '../../../engine/dice/dice-engine';
+import { normalizeNickname } from '../profile/reserved-nickname';
+import { LocalAccountService } from '../profile/local-account.service';
 import { LocalStorageService } from '../storage/local-storage.service';
 
 export interface DiceHistoryEntry {
@@ -14,10 +16,10 @@ export const MAX_DICE_HISTORY_ENTRIES = 100;
 
 @Injectable({ providedIn: 'root' })
 export class DiceHistoryService {
-  constructor(private readonly storage: LocalStorageService) {}
+  constructor(private readonly storage: LocalStorageService, @Optional() @Inject(LocalAccountService) private readonly accounts: LocalAccountService | null = null) {}
 
   get history(): DiceHistoryEntry[] {
-    const stored = this.storage.get<unknown>(DICE_HISTORY_STORAGE_KEY);
+    const stored = this.storage.get<unknown>(this.storageKey());
     if (!Array.isArray(stored)) return [];
     return stored.filter(isHistoryEntry).slice(0, MAX_DICE_HISTORY_ENTRIES);
   }
@@ -25,12 +27,17 @@ export class DiceHistoryService {
   add(result: DiceRollResult, context: DiceHistoryEntry['context'] = 'free', target: number | null = null): DiceHistoryEntry[] {
     const next = [{ createdAt: new Date().toISOString(), result, context, target }, ...this.history]
       .slice(0, MAX_DICE_HISTORY_ENTRIES);
-    this.storage.set(DICE_HISTORY_STORAGE_KEY, next);
+    this.storage.set(this.storageKey(), next);
     return next;
   }
 
   clear(): void {
-    this.storage.remove(DICE_HISTORY_STORAGE_KEY);
+    this.storage.remove(this.storageKey());
+  }
+
+  private storageKey(): string {
+    const account = this.accounts?.account;
+    return account ? `${DICE_HISTORY_STORAGE_KEY}.${encodeURIComponent(normalizeNickname(account.nickname))}.${encodeURIComponent(account.createdAt)}` : DICE_HISTORY_STORAGE_KEY;
   }
 }
 

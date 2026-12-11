@@ -38,12 +38,21 @@ describe('miniature PNG color processing', () => {
   it('recolors shaded skin while preserving light and shadow contrast and alpha', () => {
     const input = new Uint8ClampedArray([255, 180, 110, 255, 150, 85, 48, 128, 25, 20, 18, 255]);
     const result = recolorMiniaturePixels(input, { skin: '#ffb46f' }, { skin: '#3388aa' }, { skin: 'shaded-skin' });
-    expect([...result.slice(0, 4)]).toEqual([74, 197, 246, 255]);
+    expect([...result.slice(0, 4)]).toEqual([51, 136, 170, 255]);
     expect(result[4]).toBeLessThan(51);
     expect(result[5]).toBeLessThan(136);
     expect(result[6]).toBeLessThan(170);
     expect(result[7]).toBe(128);
     expect([...result.slice(8)]).toEqual([25, 20, 18, 255]);
+  });
+
+  it('maps a light source skin tone to the selected natural color while retaining its shadows', () => {
+    const input = new Uint8ClampedArray([255, 180, 110, 255, 150, 85, 48, 255]);
+    const result = recolorMiniaturePixels(input, { skin: '#ffb46f' }, { skin: '#f8e5d1' }, { skin: 'shaded-skin' });
+    expect(result[0]).toBeGreaterThan(240);
+    expect(result[1]).toBeGreaterThan(220);
+    expect(result[2]).toBeGreaterThan(200);
+    expect(result[4]).toBeLessThan(result[0]);
   });
 
   it('recolors shaded amber irises while leaving highlights and alpha intact', () => {

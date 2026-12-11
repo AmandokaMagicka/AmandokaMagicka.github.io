@@ -111,6 +111,19 @@ describe('ProfilePage', () => {
     expect(fixture.componentInstance.profile?.createdAt).toBeTruthy();
   });
 
+  it('explains profile recovery and preserves corrupt data instead of overwriting it', async () => {
+    localStorage.setItem('amandoka-magicka.local-profile', '{broken');
+    const fixture = TestBed.createComponent(ProfilePage);
+    fixture.componentInstance.mode = 'create';
+    fixture.componentInstance.username = 'Morgana';
+    fixture.componentInstance.pendingSymbols.zodiacId = 'zodiac-leo';
+    fixture.detectChanges();
+    await fixture.componentInstance.save();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.profilePersistenceError).toContain('preservados');
+    expect(localStorage.getItem('amandoka-magicka.local-profile')).toBe('{broken');
+  });
+
   it('does not show creation automatically and requires a zodiac sign before creating', async () => {
     const fixture = TestBed.createComponent(ProfilePage);
     fixture.detectChanges();

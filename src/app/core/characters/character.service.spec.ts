@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { CharacterCatalogIndex, CharacterRecord } from '../../../engine/characters/character';
+import { CharacterCatalogIndex, CharacterRecord, isCharacterPlayable } from '../../../engine/characters/character';
 import { createAbilityScoreSet } from '../../../engine/rules/abilities';
 import { createHitPointTrack } from '../../../engine/rules/hit-points-armor';
 import { CatalogDataService } from '../services/catalog-data.service';
@@ -16,7 +16,8 @@ import { setCharacterEquipmentSlot, clearCharacterEquipmentSlot } from '../../..
 const manifest = { formatVersion: 1, sourceVersion: 'SRD 5.2.1', catalogs: {} };
 const catalog = (category: string, ids: string[]) => ({ formatVersion: 1, category: category as never,
   records: ids.map((id) => ({ id, name: ({'classes.wizard':'Wizard','classes.warlock':'Warlock','classes.druid':'Druid','classes.bard':'Bard','classes.ranger':'Ranger'} as Record<string,string>)[id] ?? id, category: category as never,
-    mechanics: category === 'classes' ? { saving_throws: [{ name: 'Strength' }, { name: 'Dexterity' }] }
+    mechanics: category === 'classes' ? { saving_throws: id === 'classes.fighter'
+      ? [{ name: 'Strength' }, { name: 'Constitution' }] : [{ name: 'Strength' }, { name: 'Dexterity' }] }
       : category === 'feats' ? { type: 'Origin' }
         : category === 'languages' ? { languageCategory: 'standard' } : {},
     source: { documentId: 'srd-2024', reference: 'official' }, relationships: [], execution: 'pending' as const })) });
@@ -81,6 +82,7 @@ describe('CharacterService (F04-A)', () => {
   let time = 0;
   let signedIn = true;
   let account = { nickname: 'Ada', createdAt: '2026-12-01T10:00:00.000Z' };
+  let loadCatalogBundle: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     localStorage.clear();
@@ -88,10 +90,11 @@ describe('CharacterService (F04-A)', () => {
     time = 0;
     signedIn = true;
     account = { nickname: 'Ada', createdAt: '2026-12-01T10:00:00.000Z' };
+    loadCatalogBundle = vi.fn().mockResolvedValue(catalogIndex);
     TestBed.configureTestingModule({ providers: [
       LocalStorageService,
       { provide: LocalAccountService, useValue: { get signedIn() { return signedIn; }, get account() { return signedIn ? account : null; } } },
-      { provide: CatalogDataService, useValue: { loadBundle: async () => catalogIndex } },
+      { provide: CatalogDataService, useValue: { loadBundle: loadCatalogBundle } },
       { provide: MiniatureCatalogService, useValue: { load: async () => visualCatalog } },
       { provide: CHARACTER_ID_GENERATOR, useValue: () => `character-${++id}` },
       { provide: CHARACTER_CLOCK, useValue: () => new Date(Date.UTC(2026, 11, 2, 12, 0, time++)).toISOString() },
@@ -107,6 +110,17 @@ describe('CharacterService (F04-A)', () => {
     expect(first.id).not.toBe(second.id);
     expect((await service.list()).map((record) => record.name)).toEqual(['Mira', 'Tarin']);
     expect(storage.get<{ formatVersion: number; records: CharacterRecord[] }>(characterStoreKeyForAccount(account.nickname, account.createdAt))?.formatVersion).toBe(1);
+  });
+
+  it('retries catalog loading after a transient network failure', async () => {
+    loadCatalogBundle.mockRejectedValueOnce(new Error('Network unavailable'));
+    await expect(service.createDraft('Tentativa interrompida')).rejects.toThrow('Network unavailable');
+
+    loadCatalogBundle.mockResolvedValueOnce(catalogIndex);
+    const recovered = await service.createDraft('Retomado após a rede');
+
+    expect(recovered.name).toBe('Retomado após a rede');
+    expect(loadCatalogBundle).toHaveBeenCalledTimes(2);
   });
 
   it('saves an incomplete draft with rule warnings and reopens it under the same character ID', async () => {
@@ -290,6 +304,26 @@ describe('CharacterService (F04-A)', () => {
     expect(storage.get(characterStoreKeyForAccount(account.nickname, account.createdAt))).toEqual({ formatVersion: 77, records: [] });
   });
 
+  it('preserves malformed character JSON and blocks writes until the data is restored', async () => {
+    const key = characterStoreKeyForAccount(account.nickname, account.createdAt);
+    localStorage.setItem(key, '{broken');
+    await expect(service.list()).rejects.toMatchObject({ code: 'invalid-store' });
+    expect(localStorage.getItem(key)).toBe('{broken');
+    await expect(service.createDraft('Mira')).rejects.toMatchObject({ code: 'invalid-store' });
+    expect(localStorage.getItem(key)).toBe('{broken');
+  });
+
+  it('reports unavailable character storage instead of presenting an empty library', async () => {
+    const key = characterStoreKeyForAccount(account.nickname, account.createdAt);
+    const original = Storage.prototype.getItem;
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (this: Storage, requestedKey: string) {
+      if (requestedKey === key) throw new Error('storage unavailable');
+      return original.call(this, requestedKey);
+    });
+    await expect(service.list()).rejects.toMatchObject({ code: 'invalid-store' });
+    vi.restoreAllMocks();
+  });
+
   it('migrates an older store in place while retaining legacy fields', async () => {
     storage.set(characterStoreKeyForAccount(account.nickname, account.createdAt), { records: [{ id: 'legacy', name: 'Legacy', note: 'preserved' }] });
     const [record] = await service.list();
@@ -403,6 +437,35 @@ describe('CharacterService (F04-A)', () => {
     expect(spent.resources.find(item=>item.id==='class-resource:classes.druid:wild-shape')?.current).toBe(1);
   });
 
+  it('preserves spent class resources and reward state through an edit and persisted reload', async () => {
+    const draft = await service.createDraft('Mira');
+    const progressed = await service.update(draft.id, {
+      classProgression: [{ classId: 'classes.fighter', levels: 2 }],
+      experience: 300,
+      experienceEventIds: ['adventure:objective:completed'],
+      inventory: [{ item: { category: 'equipment', id: 'equipment.adventurers-pack' }, quantity: 1 }],
+      inventoryEventIds: ['adventure:reward:equipment'],
+    });
+    const spent = await service.updateProgress(draft.id, {
+      resources: progressed.resources.map((resource) => resource.id === 'class-resource:f17b:classes.fighter:action-surge'
+        ? { ...resource, current: 0 } : resource),
+    });
+    expect(spent.resources.find((resource) => resource.id === 'class-resource:f17b:classes.fighter:action-surge')?.current).toBe(0);
+
+    await service.save({ ...spent, name: 'Mira — editada' });
+    const reloaded = (await service.list()).find((record) => record.id === draft.id)!;
+
+    expect(reloaded).toMatchObject({
+      name: 'Mira — editada', experience: 300,
+      experienceEventIds: ['adventure:objective:completed'],
+      inventory: [{ item: { category: 'equipment', id: 'equipment.adventurers-pack' }, quantity: 1 }],
+      inventoryEventIds: ['adventure:reward:equipment'],
+      classProgression: [{ classId: 'classes.fighter', levels: 2 }],
+    });
+    expect(reloaded.resources.find((resource) => resource.id === 'class-resource:f17b:classes.fighter:action-surge'))
+      .toMatchObject({ current: 0, maximum: 1 });
+  });
+
   it('does not let an incomplete draft become playable without explicit validation', async () => {
     const draft = await service.createDraft('Mira');
     await expect(service.complete(draft.id)).rejects.toThrow('Rascunho incompleto');
@@ -428,7 +491,7 @@ describe('CharacterService (F04-A)', () => {
         { id: 'athletics', kind: 'skill', target: 'athletics', rank: 'proficient', source: { id: 'background', name: 'Antecedente' } },
         { id: 'perception', kind: 'skill', target: 'perception', rank: 'proficient', source: { id: 'background', name: 'Antecedente' } },
         { id: 'strength-save', kind: 'saving-throw', target: 'strength', rank: 'proficient', source: { id: 'fighter', name: 'Classe' } },
-        { id: 'dexterity-save', kind: 'saving-throw', target: 'dexterity', rank: 'proficient', source: { id: 'fighter', name: 'Classe' } },
+        { id: 'constitution-save', kind: 'saving-throw', target: 'constitution', rank: 'proficient', source: { id: 'fighter', name: 'Classe' } },
       ],
       feats: [{ category: 'feats', id: 'feats.alert' }],
       languages: ['languages.common', 'languages.elvish', 'languages.dwarvish'].map((id) => ({ category: 'languages' as const, id })),
@@ -449,10 +512,25 @@ describe('CharacterService (F04-A)', () => {
     expect(await service.updateProgress(draft.id, { abilities: undefined })).toMatchObject({ id: draft.id, status: 'complete', abilities: undefined });
     await service.updateProgress(draft.id, { abilities: completed.abilities });
 
+    const linked = await service.beginAdventure(draft.id, 'campaign-hollow-bell');
+    expect(linked).toMatchObject({ status: 'in-adventure', campaignId: 'campaign-hollow-bell' });
+    await expect(service.update(draft.id, { name: 'Edição durante sessão' })).rejects.toThrow('não pode ser editada durante a aventura');
+    expect(await service.beginAdventure(draft.id, 'campaign-hollow-bell')).toMatchObject({ campaignId: 'campaign-hollow-bell' });
+    await expect(service.beginAdventure(draft.id, 'other-campaign')).rejects.toThrow('vinculado a outra campanha');
+    const finished = await service.finishAdventure(draft.id, 'campaign-hollow-bell');
+    expect(finished.status).toBe('complete');
+    expect(finished.campaignId).toBeUndefined();
+    expect(await service.finishAdventure(draft.id, 'campaign-hollow-bell')).toMatchObject({ status: 'complete' });
+
     const exported = JSON.parse(await service.exportJson(draft.id));
     exported.character.status = 'in-adventure'; exported.character.campaignId = 'campaign-external';
     const importedCopy = await service.importJson(exported);
     expect(importedCopy.status).toBe('complete');
     expect(importedCopy.campaignId).toBeUndefined();
+
+    const downed = await service.update(draft.id, { hitPoints: { ...completed.hitPoints!, current: 0 } });
+    expect(downed.hitPoints?.current).toBe(0);
+    expect((await service.getById(draft.id))?.hitPoints?.current).toBe(0);
+    expect(isCharacterPlayable(downed, catalogIndex)).toBe(false);
   });
 });

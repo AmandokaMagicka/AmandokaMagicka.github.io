@@ -42,7 +42,7 @@ export function getSpellSlotResources(progression: readonly ClassProgression[], 
 /** Multiclass Spellcaster level: half-caster levels round up; third-caster levels round down. Pact Magic stays separate. */
 export function getMulticlassCasterLevel(progression: readonly ClassProgression[]): number {
   // Single-class progression follows the class table; multiclass rounding is a separate rule.
-  if (progression.length === 1 && HALF_CASTERS.has(progression[0].classId)) return Math.floor(progression[0].levels / 2);
+  if (progression.length === 1 && HALF_CASTERS.has(progression[0].classId)) return Math.ceil(progression[0].levels / 2);
   return Math.min(20, progression.reduce((total, cls) => {
     if (FULL_CASTERS.has(cls.classId)) return total + cls.levels;
     if (HALF_CASTERS.has(cls.classId)) return total + Math.ceil(cls.levels / 2);

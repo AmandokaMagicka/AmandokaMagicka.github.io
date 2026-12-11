@@ -21,12 +21,46 @@ Também são representados Magical Secrets do Bard, Magical Discoveries do Colle
 
 Magias gratuitas mantêm máximo, usos atuais, recuperação e compatibilidade com espaços quando aplicável. Pact Magic e espaços convencionais têm recursos separados. A reconciliação preserva recursos gastos ao mudar nível ou fontes e ajusta os limites novos sem restaurar usos já consumidos.
 
-## Limites de escopo
+## Execução F12-A na aventura
 
-Não há interface de seleção, execução/conjuração de magias durante campanhas, resolução de salvaguardas/ataques mágicos em combate, efeitos, concentração, duração ou animações. A documentação dos recursos descreve disponibilidade e limites; não afirma que esses efeitos de campanha estejam executáveis.
+`src/engine/adventure/magic.ts` executa apenas cinco magias cujos metadados foram conferidos contra uma definição de efeito fechada: Fire Bolt (ataque/dano de fogo), Sacred Flame (salvaguarda de Destreza/dano radiante), Cure Wounds, Healing Word e Hunter’s Mark. Também executa Second Wind para Fighter. O catálogo tem 339 registros de magia; o restante não é tratado como executável. A página mostra as escolhas e o motivo quando falta suporte, requisito ou recurso.
+
+O comando puro valida personagem/origem de conjuração, correspondência exata de mecânicas no catálogo, nível, alvo, alcance, linha de visão para hostil, ação/ação bônus, turno e disponibilidade de espaço ou uso gratuito. Só depois clona e altera o estado, debita recurso uma vez e grava no ledger idempotente. Ataques, salvaguardas, dano tipado, resistência, cura, descanso e recuperação reutilizam os motores de regras. Healing Word/Cure Wounds curam o personagem durante exploração e alvos válidos durante combate. O segundo uso do mesmo `commandId` reproduz o resultado registrado sem nova rolagem ou consumo; conflito de comando é recusado.
+
+Hunter’s Mark dura uma hora no espaço de 1º/2º círculo, oito horas no 3º/4º e 24 horas em espaço 5º ou superior. Guarda o alvo e a expiração serializáveis no runtime; ataques de arma ao alvo recebem 1d6 de força. Dano sofrido aciona salvaguarda de Constituição, CD 10 ou metade do dano aplicado (o maior); incapacitação, expiração ou descanso encerram a concentração. O dado adicional entra no dano contra defesas do alvo.
+
+## Limites
+
+Não há efeitos de área, componentes materiais, duração de outros efeitos, condições aplicadas por magias, ressurreição, efeitos genéricos de item nem características além de Second Wind. A lista de cinco magias é um recorte mecânico, não cobertura do catálogo inteiro. Falta suporte ou gasto de recurso torna a conjuração indisponível com motivo explícito. F18-A e F11/F12/F13-B persistem concentração/duração no runtime; Chromium confirmou Hunter’s Mark ativa após reload, o turno/ledger preservados, e o dano adicional num ataque de arma posterior. A interface não oferece comando para avançar o relógio e observar a expiração em navegador; essa regra é coberta pelos testes do motor. Não há animações novas.
+
+## Validação integrada F11/F12/F13-B
+
+O Playwright parametrizado `node tools/f00-responsive-e2e.cjs --combat-matrix` concluiu os cenários Mago/Fire Bolt, Clérigo/Sacred Flame + Cure Wounds + Healing Word, Patrulheiro/Hunter’s Mark e Guerreiro/Second Wind. A execução real incluiu quatro classes e os três adversários suportados; os cinco screenshots `artifacts/f11-f12-f13-*.png` registram estados ativos em 1440 px, com Hunter’s Mark também em 390 px. Após reload, a concentração e alvo marcados continuaram disponíveis, o ataque subsequente adicionou dano ao mesmo Skeleton e a quantidade de eventos não aumentou. Second Wind persistiu como 1/2 usos restantes no mesmo turno sem evento duplicado. A revisão do SRD revelou que Fire Bolt ignorava a desvantagem de ataque à distância provocada por hostil visível adjacente e não incapacitado; sua resolução agora reutiliza o motor comum, e regressões confirmam a desvantagem e a exceção para criatura incapacitada. As specs também verificam custos e as demais regras cobertas pelo motor compartilhado.
 
 ## Referências
 
 Regras conferidas no [SRD oficial 5.2.1](https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf): [multiclasse e espaços](https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf#page=25), [Bard](https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf#page=33), [Druid](https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf#page=42), [Paladin](https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf#page=54), [Ranger](https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf#page=59), [Warlock](https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf#page=71) e [Wizard](https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf#page=79).
 
-Validação da entrega: 432 testes em 40 arquivos, TypeScript app/spec, build Pages e `git diff --check` aprovados.
+Validação da entrega inicial: 432 testes em 40 arquivos, TypeScript app/spec, build Pages e `git diff --check` aprovados.
+
+Validação F12-A: 622 testes em 67 arquivos; builds padrão e Pages aprovados. Chromium desktop 1440×1000 e mobile 390×844 confirmou Fire Bolt, Healing Word, custo gratuito persistido, Hunter’s Mark, concentração e dano de força no ataque subsequente; desktop percorreu derrota. Sacred Flame e sua salvaguarda/dano têm teste unitário direto. Capturas: `artifacts/f12-combat-desktop.png`, `artifacts/f12-combat-mobile.png`, `artifacts/f12-combat-defeat-desktop.png`.
+
+### Correção de conformidade Ranger nível 1 (2026-12-10)
+
+A regra D&D 2024 dá Spellcasting ao Ranger já no nível 1. O Ranger escolhe duas magias preparadas de 1º círculo, tem dois espaços de 1º círculo e recebe Hunter’s Mark sempre preparada por Favored Enemy, com dois usos sem espaço por descanso longo. Hunter’s Mark concedida pela característica não ocupa nenhuma das duas escolhas preparadas. A [tabela oficial Ranger](https://www.dndbeyond.com/sources/dnd/br-2024/character-classes) e a seção Spellcasting foram conferidas durante F00-R1.
+
+A divergência anterior vinha de duas regras no motor, não de uma ausência no catálogo: o limite máximo de círculo tratava erroneamente Ranger e Paladino de nível 1 como não conjuradores, e a tabela de espaços arredondava para baixo o nível efetivo de um meio-conjurador quando havia uma só classe. A correção remove o bloqueio incorreto, arredonda para cima o nível efetivo solo e mantém a regra separada de multiclasse do SRD. A validação permanece estrita: exige exatamente as duas escolhas Ranger, rejeita círculo não disponível e não conta a magia concedida por Favored Enemy.
+
+Regressões em `spell-selection.spec.ts` verificam a obrigação das duas escolhas com registro real de Ranger, incluindo a magia concedida pela característica; `spell-slots.spec.ts` cobre dois espaços nos níveis 1 e 2, três no nível 3 e progressão posterior. O playthrough de F00-R1 selecionou duas magias pela interface, concluiu o personagem e viu dois espaços e Hunter’s Mark na aventura.
+
+### Persistência de conjuração verificada na F18-A (2026-12-10)
+
+O consumo de Hunter’s Mark gratuita decrementa os usos no `spellSelections.freeCasting` do runtime e no recurso recuperável referenciado pelo mesmo `resourceId`. A restauração reconcilia pelo recurso persistido; atualizar ambos os contadores impede que o reload reponha usos. O painel de magias lê as seleções e recursos do runtime restaurado. Testes em `magic.spec.ts` e `adventure-board-page.spec.ts` verificam consumo até zero, replay, indisponibilidade e estado salvo com zero usos.
+
+O consumo de Hunter’s Mark gratuita decrementa os usos no `spellSelections.freeCasting` do runtime e no recurso recuperável referenciado pelo mesmo `resourceId`. A restauração reconcilia pelo recurso persistido; atualizar ambos os contadores impede que o reload reponha usos. O painel de magias lê as seleções e recursos do runtime restaurado. Testes em `magic.spec.ts` e `adventure-board-page.spec.ts` verificam consumo até zero, replay, indisponibilidade e estado salvo com zero usos.
+
+Chromium desktop/mobile demonstrou Hunter’s Mark ativa no alvo Skeleton após reload, expiração ainda no minuto 60, combate/turno restaurados e segundo uso consumido uma única vez. Expiração da condição temporária e da concentração pelo relógio têm cobertura de motor em `runtime.spec.ts`/`magic.spec.ts`; a interface atual não expõe comando para avançar o relógio, portanto o browser não foi usado para simular a expiração temporal.
+
+### Integridade de caracteres dos catálogos (2026-12-11)
+
+A auditoria de codificação F00-R1 encontrou sequências UTF-8 interpretadas incorretamente em textos de classes, talentos, espécies, subclasses, equipamentos, monstros e magias. Travessões, apóstrofos tipográficos e sinais matemáticos foram normalizados nos JSON de origem. `catalog-localization.spec.ts` percorre os caminhos do manifest e rejeita caracteres de controle indevidos; verifica ainda `×`, `—` e `–` no catálogo de magias. Nenhum campo mecânico foi alterado nesta normalização.

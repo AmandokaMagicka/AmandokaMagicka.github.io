@@ -3,6 +3,7 @@ import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
 import { routes } from './app.routes';
 import { LocalProfileService } from './core/profile/local-profile.service';
+import { LocalAccountService } from './core/profile/local-account.service';
 import { LegacyNotificationService } from './core/profile/legacy-notification.service';
 import { ACHIEVEMENT_CATALOG } from './core/profile/achievement.service';
 import { LocalStorageService } from './core/storage/local-storage.service';
@@ -32,6 +33,9 @@ describe('App', () => {
 
     const rendered = fixture.nativeElement as HTMLElement;
     expect(rendered.querySelector('.brand-copy strong')?.textContent).toContain('Amandoka');
+    expect(rendered.querySelector('.brand')?.textContent).toContain('MAGICKA');
+    expect(rendered.querySelector('.identity-card')?.textContent).toContain('Sua identidade mística');
+    expect(rendered.querySelector('.identity-card')?.textContent).toContain('Criar minha conta');
     expect(rendered.querySelector('h1')?.textContent).toContain('A sua jornada');
   });
 
@@ -83,7 +87,7 @@ describe('App', () => {
     expect(rendered.querySelector('.hero-actions')?.textContent).not.toContain('Descobrir meu perfil');
     expect(rendered.querySelector('.hero-actions')?.textContent).not.toContain('Criar minha conta');
     expect(rendered.querySelector('.hero-copy .intro')?.textContent).not.toContain('Crie uma identidade');
-    expect(rendered.querySelector('.identity-card')?.getAttribute('aria-label')).toContain('Meu perfil');
+    expect(rendered.querySelector('.identity-card')?.getAttribute('aria-label')).toBeNull();
     expect(rendered.querySelector('.identity-card')?.getAttribute('href')).toContain('/perfil');
     expect(rendered.querySelector('.identity-card')?.textContent).toContain('Meu perfil');
     expect(rendered.querySelector('.identity-card')?.textContent).not.toContain('Criar minha conta');
@@ -158,6 +162,7 @@ describe('App', () => {
     expect(rendered.querySelector('.notification-button')).not.toBeNull();
     expect(rendered.querySelector('.user-menu-trigger')?.textContent).not.toContain('Olá');
     expect(rendered.querySelector('.user-menu-trigger')?.textContent).toContain('Morgana');
+    expect(rendered.querySelector('.user-menu-trigger')?.getAttribute('aria-label')).toContain('Morgana');
     expect(rendered.querySelector('.user-menu-trigger .header-avatar')).toBeNull();
     expect(rendered.querySelector('.user-menu-trigger .user-menu-chevron')).toBeNull();
     rendered.querySelector<HTMLButtonElement>('.user-menu-trigger')?.click();
@@ -186,6 +191,27 @@ describe('App', () => {
     expect(rendered.querySelector('.guest-actions')?.textContent).toContain('Entrar');
     expect(rendered.querySelector('.guest-actions')?.textContent).toContain('Criar conta');
     expect(rendered.querySelector('.user-menu')).toBeNull();
+  });
+
+  it('keeps the account visible and explains how to recover when logout persistence fails', async () => {
+    seedConnectedAccount('Morgana');
+    const storage = TestBed.inject(LocalStorageService);
+    const originalRemove = storage.remove.bind(storage);
+    vi.spyOn(storage, 'remove').mockImplementation((key) => {
+      if (key === 'amandoka-magicka.local-account-session') throw new Error('storage unavailable');
+      originalRemove(key);
+    });
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const rendered = fixture.nativeElement as HTMLElement;
+    rendered.querySelector<HTMLButtonElement>('.user-menu-trigger')?.click();
+    fixture.detectChanges();
+    rendered.querySelector<HTMLButtonElement>('.user-menu-panel button')?.click();
+    fixture.detectChanges();
+    expect(TestBed.inject(LocalAccountService).activeNickname).toBe('Morgana');
+    expect(rendered.querySelector('.guest-actions')).toBeNull();
+    expect(rendered.querySelector('[role="alert"]')?.textContent).toContain('atual foi mantida');
   });
 
   it('updates the account menu nickname immediately when the profile nickname changes', async () => {

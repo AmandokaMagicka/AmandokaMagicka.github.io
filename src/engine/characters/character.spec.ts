@@ -21,7 +21,8 @@ const ref = (category: 'species' | 'classes' | 'backgrounds' | 'feats' | 'langua
 function file(category: string, ids: string[]) {
   return { formatVersion: 1, category: category as never,
     records: ids.map((id) => ({ id, name: id, category: category as never,
-      mechanics: category === 'classes' ? { saving_throws: [{ name: 'Strength' }, { name: 'Dexterity' }] }
+      mechanics: category === 'classes' ? { saving_throws: id === 'classes.fighter'
+        ? [{ name: 'Strength' }, { name: 'Constitution' }] : [{ name: 'Strength' }, { name: 'Dexterity' }] }
         : category === 'spells' ? { level: id === 'spells.light' || id === 'spells.dancing-lights' ? 0 : 1 }
         : category === 'feats' ? { type: 'Origin' } : {},
       source: { documentId: 'srd-2024', reference: 'official' }, relationships: [], execution: 'pending' as const })) };
@@ -44,7 +45,7 @@ function playableDraft(): CharacterRecord {
       { id: 'athletics', kind: 'skill', target: 'athletics', rank: 'proficient', source: { id: 'background', name: 'Antecedente' } },
       { id: 'perception', kind: 'skill', target: 'perception', rank: 'proficient', source: { id: 'background', name: 'Antecedente' } },
       { id: 'strength-save', kind: 'saving-throw', target: 'strength', rank: 'proficient', source: { id: 'fighter', name: 'Classe' } },
-      { id: 'dexterity-save', kind: 'saving-throw', target: 'dexterity', rank: 'proficient', source: { id: 'fighter', name: 'Classe' } },
+      { id: 'constitution-save', kind: 'saving-throw', target: 'constitution', rank: 'proficient', source: { id: 'fighter', name: 'Classe' } },
     ],
     feats: [ref('feats', 'feats.alert')],
     languages: [ref('languages', 'languages.common'), ref('languages', 'languages.elvish'), ref('languages', 'languages.dwarvish')],

@@ -66,7 +66,7 @@ describe('MiniatureCompositionComponent', () => {
     expect(images.map((image) => image.getAttribute('src'))).toEqual([body.asset.path, 'data:image/png;base64,colorized-fixture']);
     expect(images.map((image) => image.style.zIndex)).toEqual(['10', '50']);
     expect(images.every((image) => image.alt === '' && image.draggable === false)).toBe(true);
-    expect(processor.colorize).toHaveBeenCalledWith(hair.asset.path, { hair: '#00ffff' }, { hair: '#c5c3cc' });
+    expect(processor.colorize).toHaveBeenCalledWith(hair.asset.path, { hair: '#00ffff' }, { hair: '#c5c3cc' }, {}, undefined, undefined);
   });
 
   it('rebuilds the layer stack when character appearance changes', async () => {
@@ -78,6 +78,22 @@ describe('MiniatureCompositionComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('img.miniature-layer')).toHaveLength(1);
     expect(fixture.componentInstance.composition.layers.map((layer) => layer.componentId)).toEqual([body.id]);
+  });
+
+  it('isolates a layer and displays its alpha and bounds only in diagnostic mode', () => {
+    const fixture = createFixture();
+    fixture.componentRef.setInput('debug', true);
+    fixture.componentRef.setInput('debugLayer', 'layer:hair');
+    fixture.componentRef.setInput('debugMask', true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.debug-anchor')).toHaveLength(1);
+    expect(fixture.nativeElement.querySelectorAll('.debug-bounds')).toHaveLength(1);
+    expect(fixture.nativeElement.querySelectorAll('img.debug-mask')).toHaveLength(1);
+    expect(fixture.nativeElement.querySelector('.debug-bounds').textContent).toContain('hair');
+    fixture.componentRef.setInput('debug', false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.debug-anchor, .debug-bounds, img.debug-mask')).toHaveLength(0);
+    expect(fixture.nativeElement.querySelectorAll('img.miniature-layer')).toHaveLength(2);
   });
 
   it('keeps pending art out of the image stack and exposes an accessible status', () => {

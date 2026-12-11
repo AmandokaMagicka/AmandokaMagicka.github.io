@@ -1,11 +1,12 @@
 {
   "name": "amandoka-magicka",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
     "build:pages": "ng build --base-href /",
+    "test:e2e:f00": "node tools/f00-responsive-e2e.cjs --matrix",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
   },
@@ -26,7 +27,9 @@
     "@angular/build": "^22.3.0",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
+    "axe-core": "^4.14.1",
     "jsdom": "^31.0.0",
+    "playwright": "^1.65.2",
     "typescript": "~6.0.2",
     "vitest": "^5.0.0"
   }

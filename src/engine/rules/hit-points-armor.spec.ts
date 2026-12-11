@@ -1,7 +1,7 @@
 import { AbilityValues, createAbilityScoreSet } from './abilities';
 import { addProficiencyGrant, ProficiencyGrant } from './proficiencies';
 import {
-  applyDamage, calculateArmorClass, CLASS_HIT_DICE, createHitDicePool, createHitPointTrack,
+  applyDamage, applyDamageWithDefenses, calculateArmorClass, CLASS_HIT_DICE, createHitDicePool, createHitPointTrack,
   gainHitPointLevel, getHitDicePool, healHitPoints, HitPointArmorRuleError,
   recalculateHitPointsForConstitution, receiveTemporaryHitPoints,
 } from './hit-points-armor';
@@ -74,6 +74,18 @@ describe('hit points and armor class (F03-D)', () => {
     const atZero = applyDamage(full, 8).track;
     expect(healHitPoints(atZero, 3)).toMatchObject({ restored: 3, atZeroHitPoints: false, track: { current: 3 } });
     expect(healHitPoints(receiveTemporaryHitPoints(atZero, 4, 'take-new'), 2).track.temporary).toBe(4);
+  });
+
+  it('cancels resistance and vulnerability to the same damage type before rounding', () => {
+    const track = createHitPointTrack('fighter', 0);
+    const mitigated = applyDamageWithDefenses(track, 5, 'fire', { creatureId: 'target', applications: [], immunities: [] }, [
+      { source: source('resistant'), resistances: ['fire'] }, { source: source('vulnerable'), vulnerabilities: ['fire'] },
+    ]);
+    expect(mitigated.damageAfterMitigation).toBe(5);
+    expect(mitigated.track.current).toBe(5);
+    expect(applyDamageWithDefenses(track, 5, 'fire', { creatureId: 'target', applications: [], immunities: [] }, [
+      { source: source('resistant'), resistances: ['fire'] },
+    ]).damageAfterMitigation).toBe(2);
   });
 
   it('lets the recipient keep current temporary HP or replace it, without adding them', () => {

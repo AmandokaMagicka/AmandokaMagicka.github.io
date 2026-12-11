@@ -35,13 +35,13 @@ import { LocalProfileService } from '../../core/profile/local-profile.service';
       <header class="section-heading"><div><p class="eyebrow">ESCOLHA POR ONDE COMEÇAR</p><h2 id="discover-title">Seu espaço entre as estrelas</h2></div></header>
       <div class="discovery-grid">
         @if (accounts.signedIn) {
-        <a class="discovery-card identity-card" [routerLink]="'/perfil'" [attr.aria-label]="hasCompletedProfile ? 'Sua identidade mística. Explore sua identidade, personalize seu perfil e acompanhe seu legado. Meu perfil' : 'Complete sua identidade. Personalize seu perfil e escolha os símbolos que representam você. Completar perfil'">
-          <div class="tarot-fan" aria-label="Leque de arcanos">@for (card of fanCards; track card.number) { <app-tarot-card class="fan-card" [class.fan-center]="card.number === 'II'" [style.--fan-index]="$index" [art]="card" /> }</div>
+        <a class="discovery-card identity-card" [routerLink]="'/perfil'">
+          <div class="tarot-fan" aria-hidden="true">@for (card of fanCards; track card.number) { <app-tarot-card class="fan-card" [class.fan-center]="card.number === 'II'" [style.--fan-index]="$index" [art]="card" /> }</div>
           <div class="card-copy"><p class="eyebrow">IDENTIDADE MÍSTICA</p><h3>{{ hasCompletedProfile ? 'Sua identidade mística' : 'Complete sua identidade' }}</h3><p>{{ hasCompletedProfile ? 'Explore sua identidade, personalize seu perfil e acompanhe seu legado.' : 'Personalize seu perfil e escolha os símbolos que representam você.' }}</p><span class="card-link">{{ hasCompletedProfile ? 'Meu perfil' : 'Completar perfil' }} <span aria-hidden="true">↗</span></span></div>
         </a>
         } @else {
-        <button class="discovery-card identity-card identity-card-action" type="button" (click)="openRegistration()" aria-label="Sua identidade mística. Descubra os símbolos que representam sua identidade e comece a construir seu legado. Criar minha conta">
-          <div class="tarot-fan" aria-label="Leque de arcanos">@for (card of fanCards; track card.number) { <app-tarot-card class="fan-card" [class.fan-center]="card.number === 'II'" [style.--fan-index]="$index" [art]="card" /> }</div>
+        <button class="discovery-card identity-card identity-card-action" type="button" (click)="openRegistration()">
+          <div class="tarot-fan" aria-hidden="true">@for (card of fanCards; track card.number) { <app-tarot-card class="fan-card" [class.fan-center]="card.number === 'II'" [style.--fan-index]="$index" [art]="card" /> }</div>
           <span class="card-copy"><span class="eyebrow">IDENTIDADE MÍSTICA</span><span class="card-title">Sua identidade mística</span><span class="card-description">Descubra os símbolos que representam sua identidade e comece a construir seu legado.</span><span class="card-link">Criar minha conta <span aria-hidden="true">↗</span></span></span>
         </button>
         }

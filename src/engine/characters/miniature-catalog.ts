@@ -8,17 +8,21 @@ export interface MiniatureBodyType { id: string; name: string }
 export interface MiniatureColorVariant { id: string; name: string; colors: Record<string, string> }
 export type MiniatureEquipmentCatalogCategory = 'equipment' | 'weapons' | 'armor' | 'shields' | 'tools';
 export interface MiniatureEquipmentReference { category: MiniatureEquipmentCatalogCategory; id: string }
+export interface MiniatureHeadFit { anchor: string; scale: number; offsetX: number; offsetY: number; perspective: 'three-quarter-right'; assetPath?: string }
 
 export interface MiniatureCatalogComponent {
   id: string;
   name: string;
   category: MiniatureComponentType;
+  side?: 'left' | 'right';
   asset: { path: string; format: 'png'; transparency: 'alpha' };
   order: number;
   availability: 'available' | 'pending';
   artworkStatus: 'available' | 'pending';
   dimensions: { width: number; height: number };
   position: MiniaturePoint;
+  scale?: number;
+  headFits?: Record<string, MiniatureHeadFit>;
   anchors: Record<string, MiniaturePoint>;
   compatibility: {
     speciesIds: string[];
@@ -27,6 +31,10 @@ export interface MiniatureCatalogComponent {
   };
   /** Reserved RGB source pixels in the PNG for precise, alpha-preserving recoloring. */
   colorSlots?: Record<string, string>;
+  /** Full-canvas PNG alpha masks registered to this exact artwork. */
+  colorMasks?: Record<string, string>;
+  /** Alpha mask hiding the original skull when this complete head is present. */
+  bodyOcclusionMask?: string;
   /** Pixel recoloring mode for each declared slot. */
   colorSlotModes?: Record<string, 'exact' | 'shaded-skin' | 'shaded-iris'>;
   colorVariants?: MiniatureColorVariant[];
@@ -98,7 +106,12 @@ export function validateMiniatureCatalog(value: unknown, references: MiniatureCa
   const colorVariantIds = new Set<string>();
   const declaredAvailableImages = new Set<string>();
   for (const component of components.values()) {
-    if (component.artworkStatus === 'available') declaredAvailableImages.add(component.asset.path);
+    if (component.artworkStatus === 'available') {
+      declaredAvailableImages.add(component.asset.path);
+      for (const fit of Object.values(component.headFits ?? {})) if (fit.assetPath) declaredAvailableImages.add(fit.assetPath);
+      for (const path of Object.values(component.colorMasks ?? {})) declaredAvailableImages.add(path);
+      if (component.bodyOcclusionMask) declaredAvailableImages.add(component.bodyOcclusionMask);
+    }
     for (const variant of component.colorVariants ?? []) {
       if (colorVariantIds.has(variant.id)) throw new Error(`Identificador de variação de cor duplicado: ${variant.id}.`);
       colorVariantIds.add(variant.id);
@@ -145,6 +158,12 @@ export function validateMiniatureCatalog(value: unknown, references: MiniatureCa
       throw new Error(`Componente ${component.id} exige um componente incompatível: ${requiredId}.`);
     }
   }
+  for (const component of components.values()) for (const [bodyId, fit] of Object.entries(component.headFits ?? {})) {
+    const body = components.get(bodyId);
+    if (!body || body.category !== 'body' || !body.anchors[fit.anchor] || !component.anchors[fit.anchor]) {
+      throw new Error(`Encaixe anatômico inválido: ${component.id} / ${bodyId}.`);
+    }
+  }
 
   return value as unknown as MiniatureCatalog;
 }
@@ -167,10 +186,12 @@ export function isMiniatureSelectionCompatible(
   const selected = [...uniqueIds].map((id) => components.get(id));
   if (selected.some((component) => !component || component.availability !== 'available')) return false;
   const items = selected as MiniatureCatalogComponent[];
+  const body = items.find((component) => component.category === 'body');
   for (const component of items) {
     const { speciesIds, bodyTypeIds, requiresComponentIds } = component.compatibility;
     if ((!speciesIds.includes('*') && !speciesIds.includes(speciesId)) || !bodyTypeIds.includes(bodyTypeId)
-      || requiresComponentIds.some((requiredId) => !uniqueIds.has(requiredId))) return false;
+      || requiresComponentIds.some((requiredId) => !uniqueIds.has(requiredId))
+      || body && component.headFits && !component.headFits[body.id]) return false;
   }
   return catalog.incompatibilities.every(({ componentIds: pair }) => !(uniqueIds.has(pair[0]) && uniqueIds.has(pair[1])));
 }
@@ -185,13 +206,23 @@ function validateComponent(
   ids: Set<string>,
 ): void {
   if (!isRecord(value) || !validStableId(value['id']) || ids.has(value['id']) || !validText(value['name'])
-    || value['category'] !== category || !isRecord(value['asset']) || !validAssetPath(value['asset']['path'])
+    || value['category'] !== category || value['side'] !== undefined && (category !== 'eyebrows' || !['left', 'right'].includes(value['side'] as string))
+    || !isRecord(value['asset']) || !validAssetPath(value['asset']['path'])
     || value['asset']['format'] !== 'png' || value['asset']['transparency'] !== 'alpha'
     || !Number.isSafeInteger(value['order']) || (value['order'] as number) < 0
     || !['available', 'pending'].includes(value['availability'] as string)
     || !['available', 'pending'].includes(value['artworkStatus'] as string)
     || value['artworkStatus'] === 'available' && !availableImagePaths.has(value['asset']['path'] as string)
     || value['artworkStatus'] === 'pending' && availableImagePaths.has(value['asset']['path'] as string)
+    || value['scale'] !== undefined && (typeof value['scale'] !== 'number' || !Number.isFinite(value['scale']) || value['scale'] <= 0 || value['scale'] > 1)
+    || value['headFits'] !== undefined && (!isRecord(value['headFits']) || !Object.keys(value['headFits']).length
+      || Object.entries(value['headFits']).some(([bodyId, fit]) => !validStableId(bodyId) || !isRecord(fit)
+        || typeof fit['anchor'] !== 'string' || !standardAnchors.has(fit['anchor'])
+        || typeof fit['scale'] !== 'number' || !Number.isFinite(fit['scale']) || fit['scale'] <= 0 || fit['scale'] > 1
+        || typeof fit['offsetX'] !== 'number' || !Number.isFinite(fit['offsetX']) || Math.abs(fit['offsetX']) > .25
+        || typeof fit['offsetY'] !== 'number' || !Number.isFinite(fit['offsetY']) || Math.abs(fit['offsetY']) > .25
+        || fit['assetPath'] !== undefined && (!validAssetPath(fit['assetPath']) || !availableImagePaths.has(fit['assetPath'] as string))
+        || fit['perspective'] !== 'three-quarter-right'))
     || !isRecord(value['dimensions']) || value['dimensions']['width'] !== MINIATURE_CANVAS_SIZE
     || value['dimensions']['height'] !== MINIATURE_CANVAS_SIZE || !isPoint(value['position'])
     || !isRecord(value['anchors']) || Object.keys(value['anchors']).length === 0
@@ -206,6 +237,15 @@ function validateComponent(
     || value['compatibility']['speciesIds'].includes('*') && value['compatibility']['speciesIds'].length !== 1
     || value['compatibility']['bodyTypeIds'].some((id) => !bodyTypes.has(id))
     || value['colorSlots'] !== undefined && !validColorSlots(value['colorSlots'])
+    || value['bodyOcclusionMask'] !== undefined && (category !== 'face' || !validAssetPath(value['bodyOcclusionMask'])
+      || value['artworkStatus'] === 'available' && !availableImagePaths.has(value['bodyOcclusionMask'] as string)
+      || value['artworkStatus'] === 'pending' && availableImagePaths.has(value['bodyOcclusionMask'] as string))
+    || value['colorMasks'] !== undefined && (!isRecord(value['colorMasks']) || !Object.keys(value['colorMasks']).length
+      || Object.entries(value['colorMasks']).some(([slot, path]) => !isRecord(value['colorSlots'])
+        || !Object.hasOwn(value['colorSlots'], slot) || !validAssetPath(path)
+        || value['artworkStatus'] === 'available' && !availableImagePaths.has(path as string)
+        || value['artworkStatus'] === 'pending' && availableImagePaths.has(path as string))
+      || isRecord(value['headFits']) && Object.values(value['headFits']).some((fit) => isRecord(fit) && fit['assetPath'] !== undefined))
     || value['colorSlotModes'] !== undefined && (!isRecord(value['colorSlotModes'])
       || Object.entries(value['colorSlotModes']).some(([slot, mode]) => !validStableId(slot)
         || !['exact', 'shaded-skin', 'shaded-iris'].includes(mode as string)

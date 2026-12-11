@@ -29,6 +29,26 @@ describe('LocalStorageService', () => {
     expect(localStorage.getItem('future')).toBeNull();
   });
 
+  it('can inspect malformed and future-version values without deleting them', () => {
+    localStorage.setItem('campaign-broken', '{invalid');
+    localStorage.setItem('campaign-future', JSON.stringify({ schemaVersion: 9, payload: { save: true } }));
+
+    expect(service.inspect('campaign-broken')).toEqual({ status: 'invalid' });
+    expect(service.inspect('campaign-future')).toEqual({ status: 'incompatible' });
+    expect(localStorage.getItem('campaign-broken')).toBe('{invalid');
+    expect(localStorage.getItem('campaign-future')).not.toBeNull();
+  });
+
+  it('distinguishes inaccessible browser storage from malformed persisted data', () => {
+    const original = Storage.prototype.getItem;
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (this: Storage, key: string) {
+      if (key === 'blocked') throw new Error('storage unavailable');
+      return original.call(this, key);
+    });
+    expect(service.inspect('blocked')).toEqual({ status: 'unavailable' });
+    vi.restoreAllMocks();
+  });
+
   it('removes a stored value by key', () => {
     service.set('preferences', { music: false });
     service.remove('preferences');

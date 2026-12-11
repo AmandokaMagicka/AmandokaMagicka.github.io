@@ -1,6 +1,7 @@
 import { MINIATURE_COMPONENT_TYPES } from './miniature-appearance';
 import { MINIATURE_CATALOG_FORMAT_VERSION, MINIATURE_CANVAS_SIZE, MiniatureCatalog,
   getMiniatureComponents, isMiniatureSelectionCompatible, validateMiniatureCatalog } from './miniature-catalog';
+import { getCompatibleMiniatureComponents, restoreDefaultMiniatureAppearance, selectMiniatureComponent } from './miniature-personalization';
 import rawMiniatureCatalog from '../../../public/data/character/miniature-components.json';
 
 const speciesIds = new Set(['species.human', 'species.dragonborn']);
@@ -37,14 +38,63 @@ function validCatalog(): MiniatureCatalog {
 }
 
 describe('character miniature component catalog', () => {
+  it('requires registered mask paths and declared slots for available artwork', () => {
+    const catalog = validCatalog();
+    const face = catalog.categories.face[0];
+    face.artworkStatus = 'available';
+    face.colorSlots = { 'iris-left': '#ffffff' };
+    face.colorMasks = { 'iris-left': 'assets/miniatures/components/masks/left.png' };
+    catalog.availableImagePaths.push(face.asset.path, face.colorMasks['iris-left']);
+    expect(() => validateMiniatureCatalog(catalog, { speciesIds })).not.toThrow();
+    catalog.availableImagePaths.pop();
+    expect(() => validateMiniatureCatalog(catalog, { speciesIds })).toThrow();
+    catalog.availableImagePaths.push(face.colorMasks['iris-left']);
+    face.colorMasks = { unknown: 'assets/miniatures/components/masks/left.png' };
+    expect(() => validateMiniatureCatalog(catalog, { speciesIds })).toThrow();
+  });
   it('validates the checked-in static catalog against the available species references', () => {
     const catalog = validateMiniatureCatalog(rawMiniatureCatalog as unknown, { speciesIds });
     expect(Object.keys(catalog.categories)).toEqual([...MINIATURE_COMPONENT_TYPES]);
-    expect(getMiniatureComponents(catalog)).toHaveLength(20);
+    expect(getMiniatureComponents(catalog)).toHaveLength(22);
     expect(getMiniatureComponents(catalog, 'body').filter((component) => component.artworkStatus === 'available').map((component) => component.id))
-      .toEqual(['miniature.body.humanoid-masculine', 'miniature.body.humanoid-feminine']);
-    expect(catalog.availableImagePaths).toHaveLength(7);
+      .toEqual(['miniature.body.humanoid-masculine', 'miniature.body.humanoid-feminine', 'miniature.body.humanoid-androgynous']);
+    expect(catalog.availableImagePaths).toHaveLength(27);
     expect(catalog.categories.eyes.find((item) => item.id === 'miniature.eyes.angular-serious')?.colorSlotModes).toEqual({ iris: 'shaded-iris' });
+  });
+
+  it('keeps both body bases and the facial layers selectable in the real catalog', () => {
+    const catalog = validateMiniatureCatalog(rawMiniatureCatalog as unknown, { speciesIds });
+    const appearance = restoreDefaultMiniatureAppearance(catalog, 'species.human');
+    const compatibleBodies = getCompatibleMiniatureComponents(appearance, catalog, 'body', 'species.human');
+    expect(compatibleBodies.map((component) => component.id)).toEqual(expect.arrayContaining([
+      'miniature.body.humanoid-masculine', 'miniature.body.humanoid-feminine', 'miniature.body.humanoid-androgynous',
+    ]));
+    for (const category of ['eyes', 'nose', 'mouth', 'hair'] as const) {
+      expect(getCompatibleMiniatureComponents(appearance, catalog, category, 'species.human')).not.toHaveLength(0);
+    }
+    expect(getCompatibleMiniatureComponents(appearance, catalog, 'eyebrows', 'species.human', undefined, 'left')).not.toHaveLength(0);
+    expect(getCompatibleMiniatureComponents(appearance, catalog, 'eyebrows', 'species.human', undefined, 'right')).not.toHaveLength(0);
+    expect(appearance.layers.filter((layer) => layer.component === 'eyebrows')).toHaveLength(2);
+    const feminine = selectMiniatureComponent(appearance, catalog, 'miniature.body.humanoid-feminine', 'species.human');
+    expect(feminine.layers.find((layer) => layer.component === 'body')?.asset.id).toBe('miniature.body.humanoid-feminine');
+    const androgynous = selectMiniatureComponent(appearance, catalog, 'miniature.body.humanoid-androgynous', 'species.human');
+    expect(androgynous.layers.find((layer) => layer.component === 'body')?.asset.id).toBe('miniature.body.humanoid-androgynous');
+    for (const category of ['eyes', 'nose', 'mouth', 'hair'] as const) {
+      expect(getCompatibleMiniatureComponents(androgynous, catalog, category, 'species.human')).not.toHaveLength(0);
+    }
+    expect(getCompatibleMiniatureComponents(androgynous, catalog, 'eyebrows', 'species.human', undefined, 'left')).not.toHaveLength(0);
+    expect(getCompatibleMiniatureComponents(androgynous, catalog, 'eyebrows', 'species.human', undefined, 'right')).not.toHaveLength(0);
+  });
+
+  it('refuses a head component for a body without an anatomical fit', () => {
+    const catalog = validateMiniatureCatalog(rawMiniatureCatalog as unknown, { speciesIds });
+    const hair = catalog.categories.hair.find((component) => component.artworkStatus === 'available')!;
+    const withoutFemale = { ...catalog, categories: { ...catalog.categories,
+      hair: catalog.categories.hair.map((component) => component.id !== hair.id ? component : {
+        ...component, headFits: { 'miniature.body.humanoid-masculine': component.headFits!['miniature.body.humanoid-masculine'] },
+      }) } };
+    expect(isMiniatureSelectionCompatible(withoutFemale, ['miniature.body.humanoid-masculine', hair.id], 'species.human', 'humanoid-standard')).toBe(true);
+    expect(isMiniatureSelectionCompatible(withoutFemale, ['miniature.body.humanoid-feminine', hair.id], 'species.human', 'humanoid-standard')).toBe(false);
   });
 
   it('validates and organizes all fifteen categories with stable data-only entries', () => {

@@ -68,7 +68,15 @@ Na branch de trabalho inicial, a F03-H aguardava a integração da F03-G. Essa p
 
 F04 pode reutilizar o motor de atributos e os fluxos de geração, os nomes/atributos de perícias, os cálculos de bônus de proficiência, os registros de classes/dados de vida e a progressão de PV. Os catálogos de espécie, classe, antecedente e talentos estão carregáveis, mas são dados de referência. Ainda não há modelo agregado de personagem, validação de invariantes da ficha, composição automática de escolhas/concessões por classe ou antecedente, nem aplicação de traços raciais, talentos e características. F04 precisa definir esses contratos e selecionar explicitamente conteúdo executável; não deve assumir que todo texto mecânico catalogado já tem motor.
 
-Continuam para sistemas futuros: ataques e combate, movimento/alvos, aplicação de resistência e imunidade a tipos de dano, efeitos completos de equipamento, magias/características, progressão de nível, eventos automáticos de jogo e persistência/migração de personagem/campanha. Petrificado ainda não reduz dano no motor de PV; efeitos condicionais não consumidos permanecem pendentes.
+No corte original da auditoria F03-H (2026-12-02), continuavam para sistemas futuros ataques/combate, movimento/alvos, defesas tipadas, efeitos completos de equipamento, magias/características, progressão, eventos automáticos e persistência. F09-A, F11-A e F15-A acrescentaram depois consumidores delimitados; as pendências atuais e seus limites estão nas seções e documentos posteriores abaixo. Petrificado ainda não reduzia dano naquele corte; o motor de PV recebeu a integração F15/F11 documentada em [HIT_POINTS_ARMOR.md](HIT_POINTS_ARMOR.md).
+
+### Consumidores adicionados por F11-A (2026-12-09)
+
+O ciclo de combate em `src/engine/adventure/combat.ts` agora consome ataques, alvos, CA, iniciativa, movimento/reação e os domínios de condição usados pelo encontro. Dano tipado usa `applyDamageWithDefenses`; resistência/vulnerabilidade simultâneas ao mesmo tipo se cancelam. `HitPointTrack` passou a representar também PV simples de criatura (`kind: 'creature'`) sem progressão de classe. O recorte auditado de criatura é somente Goblin Minion, identificado em [COMBAT.md](COMBAT.md); o restante dos registros de monstro continua dado estático.
+
+Condições de ataque têm proveniência e aplicam vantagem/desvantagem conforme o atacante, alvo, distância e invisibilidade perceptível. Incapacitado bloqueia ação, ação bônus, reação e deslocamento voluntário. Iniciativa empatada mantém a ordem declarada como adjudicação determinística do DM no modo solo. F12-A ainda deve executar magias e habilidades; F13-A ainda deve ampliar/adaptar criaturas do conteúdo da aventura; F18-A ainda deve persistir e retomar o runtime.
+
+Validação F11-A: `npm.cmd test -- --watch=false` aprovou 615 testes em 66 arquivos; build padrão e Pages concluíram. Casos incluíram vitória, derrota após salvaguardas, estabilização, 20 natural, ataque crítico, paredes, alcance, Desengajar/Ataque de Oportunidade, recurso repetido, cura, imunidade/resistência/vulnerabilidade, fuga válida, condição Invisível e idempotência. O estado é serializável, sem estruturas DOM/Angular no motor.
 
 ### Resultado
 

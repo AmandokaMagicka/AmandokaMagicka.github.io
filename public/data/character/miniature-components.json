@@ -20,16 +20,43 @@
     "foot-right",
     "eyebrows",
     "nose",
-    "mouth"
+    "mouth",
+    "head-center",
+    "face-center",
+    "hair-front",
+    "hair-back",
+    "ear-left",
+    "ear-right",
+    "jaw-neck"
   ],
   "availableImagePaths": [
     "assets/miniatures/components/body/humanoid-masculine-faceless.png",
     "assets/miniatures/components/body/humanoid-feminine-faceless.png",
     "assets/miniatures/components/hair/short-layered.png",
-    "assets/miniatures/components/eyes/angular-serious.png",
-    "assets/miniatures/components/eyebrows/angular-stern.png",
-    "assets/miniatures/components/nose/straight.png",
-    "assets/miniatures/components/mouth/neutral.png"
+    "assets/miniatures/components/eyes/three-quarter-amber.png",
+    "assets/miniatures/components/nose/three-quarter.png",
+    "assets/miniatures/components/mouth/three-quarter-neutral.png",
+    "assets/miniatures/components/body/humanoid-androgynous-faceless.png",
+    "assets/miniatures/components/eyebrows/angular-stern-left.png",
+    "assets/miniatures/components/eyebrows/angular-stern-right.png",
+    "assets/miniatures/components/eyes/angular-serious-masculine.png",
+    "assets/miniatures/components/eyebrows/angular-stern-left-masculine.png",
+    "assets/miniatures/components/eyebrows/angular-stern-right-masculine.png",
+    "assets/miniatures/components/nose/straight-masculine.png",
+    "assets/miniatures/components/mouth/neutral-masculine.png",
+    "assets/miniatures/components/hair/short-layered-masculine.png",
+    "assets/miniatures/components/eyes/angular-serious-feminine.png",
+    "assets/miniatures/components/eyebrows/angular-stern-left-feminine.png",
+    "assets/miniatures/components/eyebrows/angular-stern-right-feminine.png",
+    "assets/miniatures/components/nose/straight-feminine.png",
+    "assets/miniatures/components/mouth/neutral-feminine.png",
+    "assets/miniatures/components/hair/short-layered-feminine.png",
+    "assets/miniatures/components/eyes/angular-serious-androgynous.png",
+    "assets/miniatures/components/eyebrows/angular-stern-left-androgynous.png",
+    "assets/miniatures/components/eyebrows/angular-stern-right-androgynous.png",
+    "assets/miniatures/components/nose/straight-androgynous.png",
+    "assets/miniatures/components/mouth/neutral-androgynous.png",
+    "assets/miniatures/components/hair/short-layered-androgynous.png"
   ],
   "bodyTypes": [
     {
@@ -123,7 +150,7 @@
       },
       {
         "id": "miniature.body.humanoid-masculine",
-        "name": "Base corporal masculina",
+        "name": "Base corporal 1",
         "category": "body",
         "asset": {
           "path": "assets/miniatures/components/body/humanoid-masculine-faceless.png",
@@ -147,19 +174,19 @@
             "y": 0.025
           },
           "eyes": {
-            "x": 0.5,
+            "x": 0.526,
             "y": 0.105
           },
           "eyebrows": {
-            "x": 0.5,
-            "y": 0.078
+            "x": 0.526,
+            "y": 0.086
           },
           "nose": {
-            "x": 0.5,
-            "y": 0.122
+            "x": 0.539,
+            "y": 0.128
           },
           "mouth": {
-            "x": 0.5,
+            "x": 0.535,
             "y": 0.148
           },
           "neck": {
@@ -193,6 +220,30 @@
           "foot-right": {
             "x": 0.65,
             "y": 0.98
+          },
+          "head-center": {
+            "x": 0.505,
+            "y": 0.09
+          },
+          "face-center": {
+            "x": 0.53,
+            "y": 0.12
+          },
+          "hair-front": {
+            "x": 0.5,
+            "y": 0.025
+          },
+          "hair-back": {
+            "x": 0.5,
+            "y": 0.025
+          },
+          "ear-left": {
+            "x": 0.465,
+            "y": 0.105
+          },
+          "jaw-neck": {
+            "x": 0.515,
+            "y": 0.16
           }
         },
         "compatibility": {
@@ -462,7 +513,7 @@
       },
       {
         "id": "miniature.body.humanoid-feminine",
-        "name": "Base corporal feminina",
+        "name": "Base corporal 2",
         "category": "body",
         "asset": {
           "path": "assets/miniatures/components/body/humanoid-feminine-faceless.png",
@@ -486,20 +537,20 @@
             "y": 0.05
           },
           "eyes": {
-            "x": 0.5,
+            "x": 0.525,
             "y": 0.14
           },
           "eyebrows": {
-            "x": 0.5,
+            "x": 0.525,
             "y": 0.12
           },
           "nose": {
-            "x": 0.5,
-            "y": 0.16
+            "x": 0.539,
+            "y": 0.163
           },
           "mouth": {
-            "x": 0.5,
-            "y": 0.19
+            "x": 0.535,
+            "y": 0.187
           },
           "neck": {
             "x": 0.5,
@@ -532,6 +583,30 @@
           "foot-right": {
             "x": 0.68,
             "y": 0.98
+          },
+          "head-center": {
+            "x": 0.505,
+            "y": 0.125
+          },
+          "face-center": {
+            "x": 0.53,
+            "y": 0.154
+          },
+          "hair-front": {
+            "x": 0.5,
+            "y": 0.05
+          },
+          "hair-back": {
+            "x": 0.5,
+            "y": 0.05
+          },
+          "ear-left": {
+            "x": 0.465,
+            "y": 0.147
+          },
+          "jaw-neck": {
+            "x": 0.515,
+            "y": 0.2
           }
         },
         "compatibility": {
@@ -798,6 +873,369 @@
             }
           }
         ]
+      },
+      {
+        "id": "miniature.body.humanoid-androgynous",
+        "name": "Base corporal 3",
+        "category": "body",
+        "asset": {
+          "path": "assets/miniatures/components/body/humanoid-androgynous-faceless.png",
+          "format": "png",
+          "transparency": "alpha"
+        },
+        "order": 11,
+        "availability": "available",
+        "artworkStatus": "available",
+        "dimensions": {
+          "width": 1024,
+          "height": 1024
+        },
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "anchors": {
+          "head-top": {
+            "x": 0.512,
+            "y": 0.031
+          },
+          "eyes": {
+            "x": 0.531,
+            "y": 0.119
+          },
+          "eyebrows": {
+            "x": 0.531,
+            "y": 0.1
+          },
+          "nose": {
+            "x": 0.544,
+            "y": 0.142
+          },
+          "mouth": {
+            "x": 0.541,
+            "y": 0.163
+          },
+          "neck": {
+            "x": 0.511,
+            "y": 0.199
+          },
+          "shoulder-left": {
+            "x": 0.428,
+            "y": 0.22
+          },
+          "shoulder-right": {
+            "x": 0.576,
+            "y": 0.222
+          },
+          "waist": {
+            "x": 0.509,
+            "y": 0.412
+          },
+          "hand-left": {
+            "x": 0.344,
+            "y": 0.518
+          },
+          "hand-right": {
+            "x": 0.656,
+            "y": 0.516
+          },
+          "foot-left": {
+            "x": 0.344,
+            "y": 0.952
+          },
+          "foot-right": {
+            "x": 0.651,
+            "y": 0.944
+          },
+          "head-center": {
+            "x": 0.512,
+            "y": 0.095
+          },
+          "face-center": {
+            "x": 0.536,
+            "y": 0.132
+          },
+          "hair-front": {
+            "x": 0.512,
+            "y": 0.031
+          },
+          "hair-back": {
+            "x": 0.512,
+            "y": 0.031
+          },
+          "ear-left": {
+            "x": 0.478,
+            "y": 0.119
+          },
+          "jaw-neck": {
+            "x": 0.523,
+            "y": 0.177
+          }
+        },
+        "compatibility": {
+          "speciesIds": [
+            "*"
+          ],
+          "bodyTypeIds": [
+            "humanoid-standard",
+            "humanoid-small",
+            "humanoid-large"
+          ],
+          "requiresComponentIds": []
+        },
+        "colorSlots": {
+          "skin": "#ffb46f"
+        },
+        "colorSlotModes": {
+          "skin": "shaded-skin"
+        },
+        "colorVariants": [
+          {
+            "id": "miniature.color.skin.natural.porcelain.humanoid-androgynous",
+            "name": "Porcelana",
+            "colors": {
+              "skin": "#f8e5d1"
+            }
+          },
+          {
+            "id": "miniature.color.skin.natural.ivory.humanoid-androgynous",
+            "name": "Marfim",
+            "colors": {
+              "skin": "#efd6b3"
+            }
+          },
+          {
+            "id": "miniature.color.skin.natural.light.humanoid-androgynous",
+            "name": "Claro",
+            "colors": {
+              "skin": "#e7c29a"
+            }
+          },
+          {
+            "id": "miniature.color.skin.natural.beige.humanoid-androgynous",
+            "name": "Bege",
+            "colors": {
+              "skin": "#d9ad7e"
+            }
+          },
+          {
+            "id": "miniature.color.skin.natural.warm.humanoid-androgynous",
+            "name": "Quente",
+            "colors": {
+              "skin": "#ce9b68"
+            }
+          },
+          {
+            "id": "miniature.color.skin.natural.olive.humanoid-androgynous",
+            "name": "Oliva",
+            "colors": {
+              "skin": "#b88658"
+            }
+          },
+          {
+            "id": "miniature.color.skin.natural.honey.humanoid-androgynous",
+            "name": "Mel",
+            "colors": {
+              "skin": "#b77a4c"
+            }
+          },
+          {
+            "id": "miniature.color.skin.natural.copper.humanoid-androgynous",
+            "name": "Cobre",
+            "colors": {
+              "skin": "#a96542"
+            }
+          },
+          {
+            "id": "miniature.color.skin.natural.chestnut.humanoid-androgynous",
+            "name": "Castanho",
+            "colors": {
+              "skin": "#8d593d"
+            }
+          },
+          {
+            "id": "miniature.color.skin.natural.deep.humanoid-androgynous",
+            "name": "Escuro",
+            "colors": {
+              "skin": "#70452f"
+            }
+          },
+          {
+            "id": "miniature.color.skin.fantasy.spectral.humanoid-androgynous",
+            "name": "Branco espectral",
+            "colors": {
+              "skin": "#e7edf4"
+            }
+          },
+          {
+            "id": "miniature.color.skin.fantasy.gray.humanoid-androgynous",
+            "name": "Cinza",
+            "colors": {
+              "skin": "#92949c"
+            }
+          },
+          {
+            "id": "miniature.color.skin.fantasy.obsidian.humanoid-androgynous",
+            "name": "Obsidiana",
+            "colors": {
+              "skin": "#37323d"
+            }
+          },
+          {
+            "id": "miniature.color.skin.fantasy.silver.humanoid-androgynous",
+            "name": "Prateado",
+            "colors": {
+              "skin": "#c3c9d2"
+            }
+          },
+          {
+            "id": "miniature.color.skin.fantasy.gold.humanoid-androgynous",
+            "name": "Dourado",
+            "colors": {
+              "skin": "#d9ae45"
+            }
+          },
+          {
+            "id": "miniature.color.skin.fantasy.orc.humanoid-androgynous",
+            "name": "Verde orc",
+            "colors": {
+              "skin": "#52713b"
+            }
+          },
+          {
+            "id": "miniature.color.skin.fantasy.moss.humanoid-androgynous",
+            "name": "Verde musgo",
+            "colors": {
+              "skin": "#687d4b"
+            }
+          },
+          {
+            "id": "miniature.color.skin.fantasy.mint.humanoid-androgynous",
+            "name": "Verde menta",
+            "colors": {
+              "skin": "#77c6a2"
+            }
+          },
+          {
+            "id": "miniature.color.skin.fantasy.emerald.humanoid-androgynous",
+            "name": "Esmeralda",
+            "colors": {
+              "skin": "#27805c"
+            }
+          },
+          {
+            "id": "miniature.color.skin.fantasy.acid.humanoid-androgynous",
+            "name": "Verde ácido",
+            "colors": {
+              "skin": "#b2c938"
+            }
+          },
+          {
+            "id": "miniature.color.skin.fantasy.sky.humanoid-androgynous",
+            "name": "Azul celeste",
+            "colors": {
+              "skin": "#5ba4db"
+            }
+          },
+          {
+            "id": "miniature.color.skin.fantasy.ocean.humanoid-androgynous",
+            "name": "Azul oceânico",
+            "colors": {
+              "skin": "#3374aa"
+            }
+          },
+          {
+            "id": "miniature.color.skin.fantasy.night.humanoid-androgynous",
+            "name": "Azul noturno",
+            "colors": {
+              "skin": "#3b477e"
+            }
+          },
+          {
+            "id": "miniature.color.skin.fantasy.turquoise.humanoid-androgynous",
+            "name": "Turquesa",
+            "colors": {
+              "skin": "#42bdb8"
+            }
+          },
+          {
+            "id": "miniature.color.skin.fantasy.glacial.humanoid-androgynous",
+            "name": "Azul glacial",
+            "colors": {
+              "skin": "#a1d7e4"
+            }
+          },
+          {
+            "id": "miniature.color.skin.fantasy.lavender.humanoid-androgynous",
+            "name": "Lavanda",
+            "colors": {
+              "skin": "#b5a0d1"
+            }
+          },
+          {
+            "id": "miniature.color.skin.fantasy.violet.humanoid-androgynous",
+            "name": "Violeta",
+            "colors": {
+              "skin": "#8757b2"
+            }
+          },
+          {
+            "id": "miniature.color.skin.fantasy.abyss.humanoid-androgynous",
+            "name": "Roxo abissal",
+            "colors": {
+              "skin": "#4b306e"
+            }
+          },
+          {
+            "id": "miniature.color.skin.fantasy.magenta.humanoid-androgynous",
+            "name": "Magenta",
+            "colors": {
+              "skin": "#cc4c9a"
+            }
+          },
+          {
+            "id": "miniature.color.skin.fantasy.pink.humanoid-androgynous",
+            "name": "Rosa",
+            "colors": {
+              "skin": "#e78bb2"
+            }
+          },
+          {
+            "id": "miniature.color.skin.fantasy.infernal.humanoid-androgynous",
+            "name": "Vermelho infernal",
+            "colors": {
+              "skin": "#8c3439"
+            }
+          },
+          {
+            "id": "miniature.color.skin.fantasy.crimson.humanoid-androgynous",
+            "name": "Carmesim",
+            "colors": {
+              "skin": "#b63846"
+            }
+          },
+          {
+            "id": "miniature.color.skin.fantasy.coral.humanoid-androgynous",
+            "name": "Coral",
+            "colors": {
+              "skin": "#e97862"
+            }
+          },
+          {
+            "id": "miniature.color.skin.fantasy.orange.humanoid-androgynous",
+            "name": "Laranja",
+            "colors": {
+              "skin": "#db7e36"
+            }
+          },
+          {
+            "id": "miniature.color.skin.fantasy.arcane.humanoid-androgynous",
+            "name": "Amarelo arcano",
+            "colors": {
+              "skin": "#e3c442"
+            }
+          }
+        ]
       }
     ],
     "skin-tone": [
@@ -984,10 +1422,10 @@
       },
       {
         "id": "miniature.eyes.angular-serious",
-        "name": "Olhos angulares",
+        "name": "Olhos em três quartos",
         "category": "eyes",
         "asset": {
-          "path": "assets/miniatures/components/eyes/angular-serious.png",
+          "path": "assets/miniatures/components/eyes/three-quarter-amber.png",
           "format": "png",
           "transparency": "alpha"
         },
@@ -1005,7 +1443,7 @@
         "anchors": {
           "eyes": {
             "x": 0.5,
-            "y": 0.105
+            "y": 0.14
           }
         },
         "compatibility": {
@@ -1061,16 +1499,43 @@
               "iris": "#bd4c54"
             }
           }
-        ]
+        ],
+        "scale": 0.27,
+        "headFits": {
+          "miniature.body.humanoid-masculine": {
+            "anchor": "eyes",
+            "scale": 1,
+            "offsetX": -0.026,
+            "offsetY": 0.035,
+            "perspective": "three-quarter-right",
+            "assetPath": "assets/miniatures/components/eyes/angular-serious-masculine.png"
+          },
+          "miniature.body.humanoid-feminine": {
+            "anchor": "eyes",
+            "scale": 1,
+            "offsetX": -0.025,
+            "offsetY": 0,
+            "perspective": "three-quarter-right",
+            "assetPath": "assets/miniatures/components/eyes/angular-serious-feminine.png"
+          },
+          "miniature.body.humanoid-androgynous": {
+            "anchor": "eyes",
+            "scale": 1,
+            "offsetX": -0.031,
+            "offsetY": 0.021,
+            "perspective": "three-quarter-right",
+            "assetPath": "assets/miniatures/components/eyes/angular-serious-androgynous.png"
+          }
+        }
       }
     ],
     "eyebrows": [
       {
-        "id": "miniature.eyebrows.angular-stern",
-        "name": "Sobrancelhas angulares",
+        "id": "miniature.eyebrows.angular-stern.left",
+        "name": "Sobrancelha angular esquerda",
         "category": "eyebrows",
         "asset": {
-          "path": "assets/miniatures/components/eyebrows/angular-stern.png",
+          "path": "assets/miniatures/components/eyebrows/angular-stern-left.png",
           "format": "png",
           "transparency": "alpha"
         },
@@ -1101,16 +1566,108 @@
             "humanoid-large"
           ],
           "requiresComponentIds": []
-        }
+        },
+        "headFits": {
+          "miniature.body.humanoid-masculine": {
+            "anchor": "eyebrows",
+            "scale": 1,
+            "offsetX": -0.026,
+            "offsetY": -0.008,
+            "perspective": "three-quarter-right",
+            "assetPath": "assets/miniatures/components/eyebrows/angular-stern-left-masculine.png"
+          },
+          "miniature.body.humanoid-feminine": {
+            "anchor": "eyebrows",
+            "scale": 1,
+            "offsetX": -0.025,
+            "offsetY": -0.042,
+            "perspective": "three-quarter-right",
+            "assetPath": "assets/miniatures/components/eyebrows/angular-stern-left-feminine.png"
+          },
+          "miniature.body.humanoid-androgynous": {
+            "anchor": "eyebrows",
+            "scale": 1,
+            "offsetX": -0.031,
+            "offsetY": -0.022,
+            "perspective": "three-quarter-right",
+            "assetPath": "assets/miniatures/components/eyebrows/angular-stern-left-androgynous.png"
+          }
+        },
+        "side": "left"
+      },
+      {
+        "id": "miniature.eyebrows.angular-stern.right",
+        "name": "Sobrancelha angular direita",
+        "category": "eyebrows",
+        "asset": {
+          "path": "assets/miniatures/components/eyebrows/angular-stern-right.png",
+          "format": "png",
+          "transparency": "alpha"
+        },
+        "order": 45,
+        "availability": "available",
+        "artworkStatus": "available",
+        "dimensions": {
+          "width": 1024,
+          "height": 1024
+        },
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "anchors": {
+          "eyebrows": {
+            "x": 0.5,
+            "y": 0.078
+          }
+        },
+        "compatibility": {
+          "speciesIds": [
+            "*"
+          ],
+          "bodyTypeIds": [
+            "humanoid-standard",
+            "humanoid-small",
+            "humanoid-large"
+          ],
+          "requiresComponentIds": []
+        },
+        "headFits": {
+          "miniature.body.humanoid-masculine": {
+            "anchor": "eyebrows",
+            "scale": 1,
+            "offsetX": -0.026,
+            "offsetY": -0.008,
+            "perspective": "three-quarter-right",
+            "assetPath": "assets/miniatures/components/eyebrows/angular-stern-right-masculine.png"
+          },
+          "miniature.body.humanoid-feminine": {
+            "anchor": "eyebrows",
+            "scale": 1,
+            "offsetX": -0.025,
+            "offsetY": -0.042,
+            "perspective": "three-quarter-right",
+            "assetPath": "assets/miniatures/components/eyebrows/angular-stern-right-feminine.png"
+          },
+          "miniature.body.humanoid-androgynous": {
+            "anchor": "eyebrows",
+            "scale": 1,
+            "offsetX": -0.031,
+            "offsetY": -0.022,
+            "perspective": "three-quarter-right",
+            "assetPath": "assets/miniatures/components/eyebrows/angular-stern-right-androgynous.png"
+          }
+        },
+        "side": "right"
       }
     ],
     "nose": [
       {
         "id": "miniature.nose.straight",
-        "name": "Nariz reto",
+        "name": "Nariz em três quartos",
         "category": "nose",
         "asset": {
-          "path": "assets/miniatures/components/nose/straight.png",
+          "path": "assets/miniatures/components/nose/three-quarter.png",
           "format": "png",
           "transparency": "alpha"
         },
@@ -1127,8 +1684,8 @@
         },
         "anchors": {
           "nose": {
-            "x": 0.5,
-            "y": 0.122
+            "x": 0.507,
+            "y": 0.199
           }
         },
         "compatibility": {
@@ -1141,16 +1698,49 @@
             "humanoid-large"
           ],
           "requiresComponentIds": []
+        },
+        "colorSlots": {
+          "skin": "#f0a66e"
+        },
+        "colorSlotModes": {
+          "skin": "shaded-skin"
+        },
+        "scale": 0.24,
+        "headFits": {
+          "miniature.body.humanoid-masculine": {
+            "anchor": "nose",
+            "scale": 1,
+            "offsetX": -0.032,
+            "offsetY": 0.071,
+            "perspective": "three-quarter-right",
+            "assetPath": "assets/miniatures/components/nose/straight-masculine.png"
+          },
+          "miniature.body.humanoid-feminine": {
+            "anchor": "nose",
+            "scale": 1,
+            "offsetX": -0.032,
+            "offsetY": 0.036,
+            "perspective": "three-quarter-right",
+            "assetPath": "assets/miniatures/components/nose/straight-feminine.png"
+          },
+          "miniature.body.humanoid-androgynous": {
+            "anchor": "nose",
+            "scale": 1,
+            "offsetX": -0.037,
+            "offsetY": 0.057,
+            "perspective": "three-quarter-right",
+            "assetPath": "assets/miniatures/components/nose/straight-androgynous.png"
+          }
         }
       }
     ],
     "mouth": [
       {
         "id": "miniature.mouth.neutral",
-        "name": "Boca neutra",
+        "name": "Boca neutra em três quartos",
         "category": "mouth",
         "asset": {
-          "path": "assets/miniatures/components/mouth/neutral.png",
+          "path": "assets/miniatures/components/mouth/three-quarter-neutral.png",
           "format": "png",
           "transparency": "alpha"
         },
@@ -1167,8 +1757,8 @@
         },
         "anchors": {
           "mouth": {
-            "x": 0.5,
-            "y": 0.148
+            "x": 0.498,
+            "y": 0.18
           }
         },
         "compatibility": {
@@ -1181,6 +1771,39 @@
             "humanoid-large"
           ],
           "requiresComponentIds": []
+        },
+        "colorSlots": {
+          "skin": "#d09a7a"
+        },
+        "colorSlotModes": {
+          "skin": "shaded-skin"
+        },
+        "scale": 0.25,
+        "headFits": {
+          "miniature.body.humanoid-masculine": {
+            "anchor": "mouth",
+            "scale": 1,
+            "offsetX": -0.037,
+            "offsetY": 0.032,
+            "perspective": "three-quarter-right",
+            "assetPath": "assets/miniatures/components/mouth/neutral-masculine.png"
+          },
+          "miniature.body.humanoid-feminine": {
+            "anchor": "mouth",
+            "scale": 1,
+            "offsetX": -0.037,
+            "offsetY": -0.007,
+            "perspective": "three-quarter-right",
+            "assetPath": "assets/miniatures/components/mouth/neutral-feminine.png"
+          },
+          "miniature.body.humanoid-androgynous": {
+            "anchor": "mouth",
+            "scale": 1,
+            "offsetX": -0.043,
+            "offsetY": 0.017,
+            "perspective": "three-quarter-right",
+            "assetPath": "assets/miniatures/components/mouth/neutral-androgynous.png"
+          }
         }
       }
     ],
@@ -1272,6 +1895,10 @@
           "head-top": {
             "x": 0.5,
             "y": 0.025
+          },
+          "hair-front": {
+            "x": 0.5,
+            "y": 0.025
           }
         },
         "compatibility": {
@@ -1284,6 +1911,32 @@
             "humanoid-large"
           ],
           "requiresComponentIds": []
+        },
+        "headFits": {
+          "miniature.body.humanoid-masculine": {
+            "anchor": "hair-front",
+            "scale": 1,
+            "offsetX": 0,
+            "offsetY": 0,
+            "perspective": "three-quarter-right",
+            "assetPath": "assets/miniatures/components/hair/short-layered-masculine.png"
+          },
+          "miniature.body.humanoid-feminine": {
+            "anchor": "hair-front",
+            "scale": 1,
+            "offsetX": 0,
+            "offsetY": -0.025,
+            "perspective": "three-quarter-right",
+            "assetPath": "assets/miniatures/components/hair/short-layered-feminine.png"
+          },
+          "miniature.body.humanoid-androgynous": {
+            "anchor": "hair-front",
+            "scale": 1,
+            "offsetX": -0.012,
+            "offsetY": -0.006,
+            "perspective": "three-quarter-right",
+            "assetPath": "assets/miniatures/components/hair/short-layered-androgynous.png"
+          }
         }
       }
     ],

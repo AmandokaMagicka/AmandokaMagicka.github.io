@@ -7,6 +7,9 @@ interface StorageEnvelope<T> {
   payload: T;
 }
 
+export type StorageInspection<T> = { status: 'missing' } | { status: 'invalid' } | { status: 'incompatible' } | { status: 'unavailable' }
+  | { status: 'valid'; payload: T };
+
 @Injectable({ providedIn: 'root' })
 export class LocalStorageService {
   get<T>(key: string): T | null {
@@ -25,6 +28,21 @@ export class LocalStorageService {
       this.removeInvalidValue(key);
       return null;
     }
+  }
+
+  /** Reads a versioned value without deleting malformed or future-version data. */
+  inspect<T>(key: string): StorageInspection<T> {
+    let rawValue: string | null;
+    try {
+      rawValue = localStorage.getItem(key);
+    } catch { return { status: 'unavailable' }; }
+    if (rawValue === null) return { status: 'missing' };
+    try {
+      const parsed: unknown = JSON.parse(rawValue);
+      if (!parsed || typeof parsed !== 'object' || !('schemaVersion' in parsed) || !('payload' in parsed)) return { status: 'invalid' };
+      if (parsed.schemaVersion !== STORAGE_SCHEMA_VERSION) return { status: 'incompatible' };
+      return { status: 'valid', payload: parsed.payload as T };
+    } catch { return { status: 'invalid' }; }
   }
 
   set<T>(key: string, payload: T): void {

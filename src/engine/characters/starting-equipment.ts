@@ -108,7 +108,8 @@ export function selectCharacterStartingEquipment(
 /** Removes stale initial grants when class/background changes; it does not recreate equipment from a changed source. */
 export function reconcileCharacterStartingEquipment(character: CharacterRecord, index: CharacterCatalogIndex): CharacterRecord {
   const state = character.startingEquipment;
-  if (!state?.awarded) return { ...character, currency: character.currency ?? zeroCurrency(), currencyGrants: character.currencyGrants ?? [] };
+  if (state === undefined) return { ...character, currency: character.currency ?? zeroCurrency(), currencyGrants: character.currencyGrants ?? [] };
+  if (!state.awarded) return { ...character, currency: sumWallet(character.currencyGrants ?? [], character.currencyTransactions ?? []), currencyGrants: character.currencyGrants ?? [] };
   const activeClass = character.classProgression[0]?.classId;
   const activeBackground = character.background?.id;
   const activeSources = new Set([...(activeClass ? [CLASS_SOURCE(activeClass)] : []), ...(activeBackground ? [BACKGROUND_SOURCE(activeBackground)] : [])]);
@@ -117,7 +118,7 @@ export function reconcileCharacterStartingEquipment(character: CharacterRecord, 
       || state.backgroundSourceId !== (activeBackground ? BACKGROUND_SOURCE(activeBackground) : undefined))) {
     const inventory = character.inventory.filter((item) => !item.source?.id.startsWith('starting-equipment:'));
     const currencyGrants = (character.currencyGrants ?? []).filter((grant) => !grant.source.id.startsWith('starting-equipment:'));
-    return { ...character, inventory, currencyGrants, currency: sumCurrency(currencyGrants),
+    return { ...character, inventory, currencyGrants, currency: sumWallet(currencyGrants, character.currencyTransactions ?? []),
       equipment: removeUnequippedSlots(character.equipment, inventory), startingEquipment: { awarded: false } };
   }
   for (const ref of [...character.inventory.map((item) => item.item), ...Object.values(character.equipment).filter(isRef)]) {
@@ -125,7 +126,7 @@ export function reconcileCharacterStartingEquipment(character: CharacterRecord, 
   }
   const inventory = character.inventory.filter((item) => !item.source?.id.startsWith('starting-equipment:') || activeSources.has(item.source.id));
   const currencyGrants = (character.currencyGrants ?? []).filter((grant) => !grant.source.id.startsWith('starting-equipment:') || activeSources.has(grant.source.id));
-  return { ...character, inventory, currencyGrants, currency: sumCurrency(currencyGrants),
+  return { ...character, inventory, currencyGrants, currency: sumWallet(currencyGrants, character.currencyTransactions ?? []),
     equipment: removeUnequippedSlots(character.equipment, inventory),
     // Keep the original claim marker; a later class/background change cannot award a second package.
     startingEquipment: { ...state } };
@@ -137,10 +138,7 @@ export function validateCharacterStartingEquipment(character: CharacterRecord, i
   if (typeof state !== 'object' || state === null || typeof state.awarded !== 'boolean') throw new StartingEquipmentError('Estado do equipamento inicial inválido.', 'invalid-choice');
   for (const item of character.inventory) validateInventoryItem(item, index);
   for (const grant of character.currencyGrants ?? []) validateCurrencyGrant(grant);
-  if (character.currency && !equalCurrency(character.currency, sumCurrency(character.currencyGrants ?? []))
-    || !character.currency && (character.currencyGrants?.length ?? 0) > 0) {
-    throw new StartingEquipmentError('Carteira não corresponde às concessões de moedas registradas.', 'invalid-choice');
-  }
+  validateWallet(character);
   if (!state.awarded) {
     if (state.classSourceId || state.backgroundSourceId || state.classPackageId || state.backgroundPackageId
       || character.inventory.some((item) => item.source?.id.startsWith('starting-equipment:'))
@@ -230,7 +228,7 @@ export function getCharacterInventorySummary(character: CharacterRecord, index: 
         : record?.category === 'tools' ? hasToolProficiency(character.proficiencies, record.name) : null };
   });
   const carriedWeight = items.reduce((sum, item) => sum + item.totalWeight, 0);
-  const currency = character.currency ?? zeroCurrency();
+  const currency = sumWallet(character.currencyGrants ?? [], character.currencyTransactions ?? []);
   const coinWeight = Math.floor(Object.values(currency).reduce((sum, count) => sum + count, 0) / 50 * 1000) / 1000;
   const totalWeight = carriedWeight + coinWeight;
   const strength = character.abilities ? effectiveAbilityScore(character.abilities.strength) : null;
@@ -368,7 +366,8 @@ function resolveDynamicChoice(choice: NonNullable<EquipmentPackageItem['choice']
   const allowed = choice === 'musical-instrument' ? records.filter(musical)
     : choice === 'artisan-tool-or-musical-instrument' ? records.filter((record) => musical(record) || ARTISAN_TOOL_CATALOG_IDS.has(record.id))
       : records.filter((record) => character?.proficiencyChoices?.some((item) => item.sourceId === `class:${character.classProgression[0]?.classId}:tools`
-        && item.selections.some((selection) => selection.kind === 'tool' && selection.target === record.name)));
+        && item.selections.some((selection) => selection.kind === 'tool'
+          && (selection.target === record.id || selection.target === record.name))));
   return allowed.map(recordRef);
 }
 
@@ -448,6 +447,58 @@ function zeroCurrency(): CharacterCurrency { return { cp: 0, sp: 0, ep: 0, gp: 0
 function sumCurrency(grants: readonly { currency: CharacterCurrency }[]): CharacterCurrency {
   return grants.reduce((sum, grant) => ({ cp: sum.cp + grant.currency.cp, sp: sum.sp + grant.currency.sp,
     ep: sum.ep + grant.currency.ep, gp: sum.gp + grant.currency.gp, pp: sum.pp + grant.currency.pp }), zeroCurrency());
+}
+const COIN_VALUE = { cp: 1, sp: 10, ep: 50, gp: 100, pp: 1000 } as const;
+function sumWallet(grants: readonly { currency: CharacterCurrency }[], transactions: readonly { copperDelta: number }[]): CharacterCurrency {
+  const granted = grants.reduce((sum, grant) => ({ cp: sum.cp + grant.currency.cp, sp: sum.sp + grant.currency.sp,
+    ep: sum.ep + grant.currency.ep, gp: sum.gp + grant.currency.gp, pp: sum.pp + grant.currency.pp }), zeroCurrency());
+  if (Object.values(granted).some((amount) => !Number.isSafeInteger(amount) || amount < 0)) throw new StartingEquipmentError('Concessões produzem saldo monetário inválido.', 'invalid-choice');
+  return transactions.reduce((wallet, transaction) => adjustWallet(wallet, transaction.copperDelta), granted);
+}
+function validateWallet(character: CharacterRecord): void {
+  const grants = character.currencyGrants ?? [];
+  const transactions = character.currencyTransactions ?? [];
+  const ids = new Set<string>();
+  let wallet = grants.reduce((sum, grant) => ({ cp: sum.cp + grant.currency.cp, sp: sum.sp + grant.currency.sp,
+    ep: sum.ep + grant.currency.ep, gp: sum.gp + grant.currency.gp, pp: sum.pp + grant.currency.pp }), zeroCurrency());
+  for (const entry of transactions) {
+    if (!entry || !validText(entry.id) || !Number.isSafeInteger(entry.copperDelta) || ids.has(entry.id)) {
+      throw new StartingEquipmentError('Transação monetária inválida ou duplicada.', 'invalid-choice');
+    }
+    ids.add(entry.id); wallet = adjustWallet(wallet, entry.copperDelta);
+  }
+  const expected = sumWallet(grants, transactions);
+  if (character.currency && !equalCurrency(character.currency, expected)
+    || !character.currency && (grants.length > 0 || transactions.length > 0)) {
+    throw new StartingEquipmentError('Carteira não corresponde às concessões e transações registradas.', 'invalid-choice');
+  }
+}
+function adjustWallet(wallet: CharacterCurrency, delta: number): CharacterCurrency {
+  if (!Number.isSafeInteger(delta)) throw new StartingEquipmentError('Transação monetária inválida.', 'invalid-choice');
+  const next = { ...wallet };
+  if (delta >= 0) {
+    next.cp += delta;
+    if (Object.values(next).some((amount) => !Number.isSafeInteger(amount) || amount < 0)) throw new StartingEquipmentError('Saldo monetário fora dos limites.', 'invalid-choice');
+    return next;
+  }
+  let due = -delta;
+  const fromCopper = Math.min(next.cp, due); next.cp -= fromCopper; due -= fromCopper;
+  for (const coin of ['pp', 'gp', 'ep', 'sp'] as const) {
+    if (due === 0) break;
+    const count = Math.min(next[coin], Math.ceil(due / COIN_VALUE[coin]));
+    next[coin] -= count;
+    const value = count * COIN_VALUE[coin];
+    const paid = Math.min(due, value);
+    due -= paid;
+    let change = value - paid;
+    const lowerCoins = coin === 'pp' ? ['gp', 'ep', 'sp', 'cp'] as const : coin === 'gp' ? ['ep', 'sp', 'cp'] as const
+      : coin === 'ep' ? ['sp', 'cp'] as const : ['cp'] as const;
+    for (const lower of lowerCoins) { const added = Math.floor(change / COIN_VALUE[lower]); next[lower] += added; change %= COIN_VALUE[lower]; }
+  }
+  if (due > 0 || Object.values(next).some((amount) => !Number.isSafeInteger(amount) || amount < 0)) {
+    throw new StartingEquipmentError('Saldo insuficiente para esta operação.', 'invalid-choice');
+  }
+  return next;
 }
 function equalCurrency(a: CharacterCurrency, b: CharacterCurrency): boolean { return (['cp','sp','ep','gp','pp'] as const).every((key) => a[key] === b[key]); }
 function validateCurrencyGrant(grant: { source: { id: string; name: string }; currency: CharacterCurrency }): void {

@@ -30,8 +30,13 @@ export class MiniatureAppearanceEditorComponent implements OnChanges {
   @Output() readonly next = new EventEmitter<CharacterMiniatureAppearance>();
 
   readonly categories: readonly AppearanceCategory[] = [
-    { id: 'body', label: 'Corpo', description: 'Base e tipo corporal' },
+    { id: 'body', label: 'Corpo', description: 'Base corporal e porte' },
+    { id: 'skin-tone', label: 'Pele', description: 'Tom e recoloração da pele' },
     { id: 'face', label: 'Cabeças', description: 'Modelos de cabeça completa' },
+    { id: 'eyes', label: 'Olhos', description: 'Formato e cor dos olhos' },
+    { id: 'eyebrows', label: 'Sobrancelhas', description: 'Formato por lado do rosto' },
+    { id: 'nose', label: 'Nariz', description: 'Formato do nariz' },
+    { id: 'mouth', label: 'Boca', description: 'Formato da boca' },
     { id: 'makeup', label: 'Maquiagem', description: 'Boca e bochechas' },
     { id: 'hair', label: 'Cabelo', description: 'Estilos e cores' },
     { id: 'beard', label: 'Barba', description: 'Estilos de barba' },

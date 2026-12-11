@@ -69,7 +69,7 @@ describe('MiniatureAppearanceEditorComponent', () => {
     expect(element.querySelector('app-miniature-composition')).not.toBeNull();
     const labels = [...element.querySelectorAll('.category-tab')].map((button) => button.textContent?.trim());
     expect(labels).toContain('Cabeças');
-    for (const label of ['Rosto', 'Olhos', 'Sobrancelhas', 'Nariz', 'Boca']) expect(labels).not.toContain(label);
+    for (const label of ['Pele', 'Olhos', 'Sobrancelhas', 'Nariz', 'Boca', 'Cabelo']) expect(labels).toContain(label);
     expect(element.querySelector('.preview-pending')).toBeNull();
     [...element.querySelectorAll<HTMLButtonElement>('.category-tab')].find((button) => button.textContent?.includes('Roupas'))?.click();
     fixture.detectChanges();
@@ -81,12 +81,15 @@ describe('MiniatureAppearanceEditorComponent', () => {
     expect(element.querySelectorAll('.component-option img')).toHaveLength(0);
   });
 
-  it('shows skin controls only in Corpo and hides perspective buttons', () => {
+  it('exposes skin and facial layers as categories and hides unsupported perspective buttons', () => {
     const fixture = createEditor();
     const element = fixture.nativeElement as HTMLElement;
     const tabs = [...element.querySelectorAll<HTMLButtonElement>('.category-tab')].map((button) => button.textContent?.trim());
-    expect(tabs).not.toContain('Pele');
+    for (const label of ['Pele', 'Olhos', 'Sobrancelhas', 'Nariz', 'Boca']) expect(tabs).toContain(label);
     expect(tabs).toContain('Maquiagem');
+    [...element.querySelectorAll<HTMLButtonElement>('.category-tab')].find((button) => button.textContent?.includes('Pele'))?.click();
+    fixture.detectChanges();
+    expect(element.querySelector('.category-content h3')?.textContent).toContain('Tom e recoloração da pele');
     expect(element.querySelectorAll('.skin-palette')).toHaveLength(1);
     expect(element.querySelectorAll('.color-section .color-options')).toHaveLength(0);
     expect(element.querySelector('.custom-color-control input[type="color"]')).not.toBeNull();

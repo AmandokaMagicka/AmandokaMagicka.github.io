@@ -1,5 +1,18 @@
 # Memória de desenvolvimento
 
+## Retomada F05-J — homologação visual (2026-12-11)
+
+F05-J continua **pendente de aprovação/rejeição expressa da Criadora**. A prontidão ponderada permanece **97,25%** (2,75 pp); não houve mudança de pesos. Nenhuma base ou arte foi alterada, publicada ou aprovada, e F22-A não foi iniciada.
+
+- Revisão do catálogo: 22 componentes, 9 com arte disponível e 13 pendentes; os 27 caminhos de `availableImagePaths` existem. Há 34 PNGs locais na pasta, incluindo 7 arquivos legados sem referência atual. As três bases faceless masculina, feminina e andrógina foram comparadas. As nove espécies usam as mesmas bases genéricas; portes pequeno/padrão/grande não são artes de espécie.
+- Corrigido defeito técnico de integração: o editor ocultava as categorias já implementadas de pele, olhos, sobrancelhas, nariz e boca. Elas agora aparecem no mesmo editor reutilizado pelo criador e biblioteca; testes de componente foram atualizados para exigir esses controles. Maquiagem continua marcada como pendente.
+- Playwright/Chromium criou personagem por controles reais, abriu o editor e testou 1024 e 390 px. Ambas as larguras ficaram sem overflow, Axe marcou zero violações no editor, a troca entre as três bases compôs, e a paleta/cor de pele, sobrancelhas, nariz, boca e cabelo foram inspecionados. Aparência JSON foi exportada/importada pela UI. PNG sem moldura e com moldura foram baixados nos dois viewports e passaram a verificação de assinatura PNG.
+- A arte padrão de olhos continua disponível somente como uma opção; a alternativa default está pendente. Um cabelo disponível e os demais componentes têm variedade limitada. Estudos anatômicos não catalogados permanecem sem aprovação e sem integração. Persistência de aparência após salvar/reabrir foi coberta por evidência já registrada em F04-J e pelos testes de serviço; o roteiro visual novo não a repetiu.
+- Evidências locais: pranchas de corpo e retrato `artifacts/f05j-f05j-{body,face}-comparison-{1024,390}.png`; editor `artifacts/f05j-f05j-editor-{1024,390}.png`; round-trip JSON `artifacts/f05j-f05j-import-roundtrip-{1024,390}.png`; PNGs `artifacts/f05j-f05j-miniature-{no-frame,framed}-{1024,390}.png`; demais telas usam prefixos `f05j-f05j-layer-` e `f05j-f05j-skin-tone-`. O diagnóstico atualizado e a matriz estão em [docs/ROADMAP.md](docs/ROADMAP.md), [docs/CHARACTERS.md](docs/CHARACTERS.md) e [docs/MINIATURE_ART_DIAGNOSIS.md](docs/MINIATURE_ART_DIAGNOSIS.md).
+- Artes a produzir/substituir, sujeitas à direção da Criadora: cabeças e camadas faciais registradas por base, variantes adicionais de olhos e cabelo, traços para as nove espécies, barba, maquiagem, roupas, armaduras, armas, escudo e acessórios. A Criadora decide se aceita as bases/proporções/encaixes atuais ou solicita alterações; não foram inferidas aprovações a partir de capturas.
+
+Validação técnica final desta retomada: suíte completa **725 testes em 77 arquivos aprovada**; `npm.cmd run build` e `npm.cmd run build:pages` passaram sequencialmente (bundle inicial 647,52 kB, sem aviso CSS), assim como `node --check tools/f00-responsive-e2e.cjs` e `git diff --check`. O Playwright F05J concluiu nos dois viewports. O editor, aparências e capturas não alteraram os 2,75 pp ainda condicionados ao aceite artístico.
+
 ## Atualização F00-R1-CI-VERIFY — CI remota sem publicação (2026-12-11)
 
 A prontidão ponderada sobe de **95,25% para 97,25%**; restam **2,75 pontos**, sem alteração de pesos. F00-R1-CI-VERIFY foi concluída. Próxima tarefa: **F05-J**, homologação artística separada pela Criadora. F22-A não foi iniciada e nada foi publicado.

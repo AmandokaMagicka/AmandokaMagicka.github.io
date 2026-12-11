@@ -4,6 +4,8 @@ const { strict: assert } = require('node:assert');
 const path = require('node:path');
 const fs = require('node:fs');
 const baseUrl = process.env.F00_E2E_BASE_URL || 'http://127.0.0.1:4321';
+const artifactPrefix = process.env.F00_E2E_ARTIFACT_PREFIX || '';
+const artifactPath = name => path.join('artifacts', `${artifactPrefix ? `${artifactPrefix}-` : ''}${name}`);
 const widths = (process.env.F00_E2E_WIDTHS || '320,390,768,1024,1440').split(',').map(Number);
 assert.ok(widths.length > 0 && widths.every(width => [320, 390, 768, 1024, 1440].includes(width)), 'Larguras parametrizadas inválidas.');
 fs.mkdirSync(path.join(process.cwd(), 'artifacts'), { recursive: true });
@@ -36,6 +38,15 @@ async function runViewportMatrix() {
       if (result.error) throw result.error;
       assert.equal(result.status, 0, `Fluxo real de aventura/combate falhou em ${width}px.`);
       console.log(`RESPONSIVE_FLOW_PASS width=${width}`);
+    }
+    for (const width of [1024, 390]) {
+      console.log(`F05J_FLOW_START width=${width}`);
+      const result = spawnSync(process.execPath, [__filename, 'f05j', String(width)], {
+        cwd: process.cwd(), stdio: 'inherit', env: process.env, windowsHide: true, maxBuffer: 8 * 1024 * 1024,
+      });
+      if (result.error) throw result.error;
+      assert.equal(result.status, 0, `Fluxo de editor F05-J falhou em ${width}px.`);
+      console.log(`F05J_FLOW_PASS width=${width}`);
     }
   } finally {
     server.kill();
@@ -271,6 +282,67 @@ async function runAccountFlow() {
   }
 }
 
+async function reviewAppearanceThroughUi(page, width) {
+  const base = page.locator('#body-base');
+  const initialBody = await base.inputValue();
+  const captures = [];
+  const faceCaptures = [];
+  const expectedBases = ['miniature.body.humanoid-masculine', 'miniature.body.humanoid-feminine', 'miniature.body.humanoid-androgynous'];
+  const availableBases = await base.locator('option').evaluateAll(options => options.map(option => option.value));
+  for (const id of expectedBases) assert.ok(availableBases.includes(id), `A base corporal ${id} deve estar disponível na interface.`);
+  for (const id of expectedBases) {
+    await base.selectOption(id);
+    await page.waitForTimeout(180);
+    const preview = page.locator('.preview-column');
+    const image = await preview.screenshot();
+    captures.push({ id, image: image.toString('base64') });
+    await page.getByRole('button', { name: 'Retrato', exact: true }).click();
+    faceCaptures.push({ id, image: (await preview.screenshot()).toString('base64') });
+    await page.getByRole('button', { name: 'Corpo inteiro', exact: true }).click();
+    console.log(`F05J_BODY_BASE width=${width} id=${id} layers=${await page.locator('app-miniature-composition').count()}`);
+  }
+  const board = await page.context().newPage();
+  await board.setContent(`<html><head><style>body{margin:0;padding:24px;background:#171220;color:#f4e9d5;font:16px Segoe UI,sans-serif}main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}figure{margin:0;border:1px solid #705c81;border-radius:12px;padding:12px;background:#241c30}figcaption{text-align:center;margin-bottom:10px;font-weight:700}img{display:block;width:100%;height:auto;border-radius:8px}</style></head><body><h1>Prancha comparativa — bases corporais registradas</h1><main>${captures.map(({id,image})=>`<figure><figcaption>${id.replace('miniature.body.humanoid-','')}</figcaption><img src="data:image/png;base64,${image}"></figure>`).join('')}</main></body></html>`);
+  await board.screenshot({ path: artifactPath(`f05j-body-comparison-${width}.png`), fullPage: true });
+  await board.setContent(`<html><head><style>body{margin:0;padding:24px;background:#171220;color:#f4e9d5;font:16px Segoe UI,sans-serif}main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}figure{margin:0;border:1px solid #705c81;border-radius:12px;padding:12px;background:#241c30}figcaption{text-align:center;margin-bottom:10px;font-weight:700}img{display:block;width:100%;height:auto;border-radius:8px}</style></head><body><h1>Prancha de revisão — retratos por base corporal</h1><main>${faceCaptures.map(({id,image})=>`<figure><figcaption>${id.replace('miniature.body.humanoid-','')}</figcaption><img src="data:image/png;base64,${image}"></figure>`).join('')}</main></body></html>`);
+  await board.screenshot({ path: artifactPath(`f05j-face-comparison-${width}.png`), fullPage: true });
+  await board.close();
+
+  await base.selectOption(initialBody);
+  const skin = page.getByRole('button', { name: 'Pele', exact: true });
+  await skin.click();
+  const skinInput = page.locator('.custom-color-control input[type="color"]');
+  assert.equal(await skinInput.count(), 1, 'A cor personalizada da pele deve ser editável.');
+  const initialColor = await skinInput.inputValue();
+  await skinInput.fill(initialColor === '#d77854' ? '#72513f' : '#d77854');
+  assert.notEqual(await skinInput.inputValue(), initialColor);
+  await page.screenshot({ path: artifactPath(`f05j-skin-tone-${width}.png`), fullPage: true });
+  await skinInput.fill(initialColor);
+
+  for (const [label, selector] of [['Olhos','.category-tab'], ['Sobrancelhas','.category-tab'], ['Nariz','.category-tab'], ['Boca','.category-tab'], ['Cabelo','.category-tab']]) {
+    await page.locator(selector).filter({ hasText: label }).click();
+    const enabled = page.locator('.component-option:not([disabled])');
+    const count = await enabled.count();
+    if (count) await enabled.first().click();
+    console.log(`F05J_LAYER width=${width} category=${label} selectable=${count}`);
+    await page.screenshot({ path: artifactPath(`f05j-layer-${label.toLocaleLowerCase('pt-BR')}-${width}.png`), fullPage: true });
+  }
+  await page.getByRole('button', { name: 'Corpo', exact: true }).click();
+
+  console.log(`F05J_APPEARANCE_EXPORT_START width=${width}`);
+  const [appearanceDownload] = await Promise.all([
+    page.waitForEvent('download', { timeout: 12000 }),
+    page.getByRole('button', { name: 'Exportar', exact: true }).click({ timeout: 7000, force: true }),
+  ]);
+  const appearanceJson = await fs.promises.readFile(await appearanceDownload.path());
+  const payload = JSON.parse(appearanceJson.toString('utf8'));
+  assert.equal(payload.formatVersion, 1);
+  await page.locator('.import-button input[type="file"]').setInputFiles({ name: 'appearance-roundtrip.json', mimeType: 'application/json', buffer: appearanceJson });
+  await page.waitForTimeout(250);
+  assert.equal(await page.locator('.editor-error').count(), 0, 'Importar o JSON exportado não deve gerar erro.');
+  await page.screenshot({ path: artifactPath(`f05j-import-roundtrip-${width}.png`), fullPage: true });
+}
+
 if (process.argv[2] === '--matrix') {
   runViewportMatrix().catch(error => { console.error(error); process.exitCode = 1; });
 } else if (process.argv[2] === '--combat-matrix') {
@@ -287,7 +359,7 @@ const classes = {
   cleric: ['classes.cleric', 'Clérigo'], druid: ['classes.druid', 'Druida'],
   fighter: ['classes.fighter', 'Guerreiro'], monk: ['classes.monk', 'Monge'],
   paladin: ['classes.paladin', 'Paladino'], ranger: ['classes.ranger', 'Patrulheiro'],
-  rogue: ['classes.rogue', 'Ladino'], journey: ['classes.fighter', 'Guerreiro'], sorcerer: ['classes.sorcerer', 'Feiticeiro'],
+  rogue: ['classes.rogue', 'Ladino'], f05j: ['classes.rogue', 'Ladino'], journey: ['classes.fighter', 'Guerreiro'], sorcerer: ['classes.sorcerer', 'Feiticeiro'],
   'combat-wizard': ['classes.wizard', 'Mago'], 'combat-cleric': ['classes.cleric', 'Clérigo'],
   'combat-ranger': ['classes.ranger', 'Patrulheiro'], 'combat-fighter': ['classes.fighter', 'Guerreiro'],
   warlock: ['classes.warlock', 'Bruxo'], wizard: ['classes.wizard', 'Mago']
@@ -393,7 +465,7 @@ assert.ok(widths.includes(targetWidth), `Largura não parametrizada: ${targetWid
     await verifyViewport('creator');
     await auditAccessibility('creator');
     if (key === 'rogue') {
-      await page.screenshot({ path: `artifacts/f00-e2e-creator-${targetWidth}.png`, fullPage: true });
+      await page.screenshot({ path: artifactPath(`f00-e2e-creator-${targetWidth}.png`), fullPage: true });
     }
     await page.locator('input[name="name"]').fill(name);
     await page.locator('input[name="age"]').fill('28');
@@ -499,13 +571,13 @@ assert.ok(widths.includes(targetWidth), `Largura não parametrizada: ${targetWid
     }
     const incomplete = await page.locator('body').innerText();
     console.log('spell review pending?', /Escolhas obrigatórias pendentes/.test(incomplete), incomplete.slice(-500));
-    await page.screenshot({ path: `artifacts/f00-e2e-spells-${targetWidth}.png`, fullPage: true });
+    await page.screenshot({ path: artifactPath(`f00-e2e-spells-${targetWidth}.png`), fullPage: true });
     await advance();
     if (key === 'rogue') {
       await page.waitForSelector('.appearance-editor', { timeout: 15000 });
       await verifyViewport('appearance-editor');
       await auditAccessibility('appearance-editor');
-      await page.screenshot({ path: `artifacts/f00-e2e-editor-${targetWidth}.png`, fullPage: true });
+      await page.screenshot({ path: artifactPath(`f00-e2e-editor-${targetWidth}.png`), fullPage: true });
       let foundCategory = false;
       for (let i = 0; i < 80; i++) { await page.keyboard.press('Tab'); if (await page.locator('.category-tab:focus-visible').count()) { foundCategory = true; break; } }
       if (!foundCategory) throw new Error('Teclado n?o alcan?ou as categorias do editor.');
@@ -525,7 +597,7 @@ assert.ok(widths.includes(targetWidth), `Largura não parametrizada: ${targetWid
       throw new Error(`Conclusão bloqueada: ${(await page.locator('.warning-summary').innerText().catch(() => 'sem resumo')).slice(0, 1000)}`);
     }
     await auditAccessibility('character-review');
-    await page.screenshot({ path: `artifacts/f00-e2e-review-${targetWidth}.png`, fullPage: true });
+    await page.screenshot({ path: artifactPath(`f00-e2e-review-${targetWidth}.png`), fullPage: true });
     await click(complete);
     await page.waitForFunction(() => location.pathname === '/personagens', { timeout: 8000 }).catch(async () => { throw new Error('A cria??o n?o retornou ? biblioteca. URL=' + page.url() + ' BODY=' + (await page.locator('body').innerText()).slice(-900)); });
     console.log('CREATION_LIBRARY', (await page.locator('body').innerText()).slice(-1000));
@@ -645,6 +717,29 @@ assert.ok(widths.includes(targetWidth), `Largura não parametrizada: ${targetWid
       await auditAccessibility('dialogue-clue');
       await verifyViewport('dialogue-clue');
       await page.screenshot({ path: `artifacts/f00-e2e-dialogue-${targetWidth}.png`, fullPage: true });
+    }
+    if (key === 'f05j') {
+      const savedCard = page.locator('.character-card').first();
+      await savedCard.waitFor({ state: 'visible', timeout: 12000 });
+      await click(page.getByRole('button', { name: 'Personalizar miniatura', exact: true }));
+      await page.waitForSelector('.appearance-editor', { timeout: 8000 });
+      await verifyViewport('f05j-editor');
+      await auditAccessibility('f05j-editor');
+      await reviewAppearanceThroughUi(page, targetWidth);
+      await page.screenshot({ path: artifactPath(`f05j-editor-${targetWidth}.png`), fullPage: true });
+      await click(page.getByRole('button', { name: 'Voltar', exact: true }));
+      await page.locator('.appearance-editor').waitFor({ state: 'detached', timeout: 8000 });
+      for (const [buttonName, output] of [['PNG sem moldura', 'f05j-miniature-no-frame'], ['PNG com moldura', 'f05j-miniature-framed']]) {
+        const [miniatureDownload] = await Promise.all([
+          page.waitForEvent('download', { timeout: 15000 }),
+          savedCard.getByRole('button', { name: buttonName, exact: true }).click({ timeout: 7000, force: true }),
+        ]);
+        const miniatureBytes = await fs.promises.readFile(await miniatureDownload.path());
+        assert.deepEqual([...miniatureBytes.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], `${buttonName} deve produzir PNG íntegro.`);
+        await miniatureDownload.saveAs(artifactPath(`${output}-${targetWidth}.png`));
+      }
+      console.log(`F05J_UI_REVIEW_PASS width=${targetWidth} importExportAppearance=true miniaturePngs=2`);
+      return;
     }
     if (key === 'journey') {
       const pressEnter = async locator => { await locator.focus(); await page.keyboard.press('Enter'); };

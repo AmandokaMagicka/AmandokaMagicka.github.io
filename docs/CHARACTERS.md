@@ -236,7 +236,7 @@ A biblioteca compõe as camadas visuais persistidas e exporta diretamente PNG co
 
 `npm.cmd test -- --watch=false`: 533 testes em 57 arquivos aprovados. `npx.cmd tsc -p tsconfig.app.json --noEmit`, `npx.cmd tsc -p tsconfig.spec.json --noEmit`, `npm.cmd run build:pages` e `git diff --check` aprovados. Edge confirmou gravação de rascunho incompleto na biblioteca, reabertura do mesmo registro com o nome restaurado, 339 magias com filtros neutros e classificação de elegibilidade. Capturas reais: `artifacts/character-create-desktop.png`, `artifacts/character-create-mobile.png`, `artifacts/character-skills-desktop.png`, `artifacts/character-skills-mobile.png`, `artifacts/character-spells-desktop.png` e `artifacts/character-spells-mobile.png`. O Edge exportou `artifacts/miniatura-sem-moldura.png` e `artifacts/miniatura-com-moldura.png`; ambos sao PNG RGBA 1024x1024 com pixels externos transparentes, e apenas o segundo inclui moldura. As telas mobile em 390 px não apresentaram overflow e o navegador não registrou erros de página.
 
-Na validação publicada da F05-I, o catálogo ainda declarava `availableImagePaths: []` e mantinha as 13 artes pendentes, portanto a exportação não produzia uma miniatura composta. A F05-J disponibiliza as duas bases corporais listadas abaixo; os demais componentes continuam pendentes.
+Na validação publicada da F05-I, o catálogo ainda declarava `availableImagePaths: []` e mantinha as 13 artes pendentes, portanto a exportação não produzia uma miniatura composta. As bases corporais atuais e as primeiras camadas registradas são descritas abaixo; itens restantes permanecem pendentes.
 
 ## F05-J — bases corporais e modularização inicial
 
@@ -244,7 +244,7 @@ O criador e a biblioteca reutilizam o mesmo editor visual, persistindo as escolh
 
 Há camadas iniciais independentes para olhos, sobrancelhas, nariz, boca e um estilo de cabelo curto. O editor separa as categorias e oferece cinco cores de íris, cor personalizada preservando os tons de sombra, 35 opções de pele e cor personalizada de pele. A base feminina foi refeita a partir da referência enviada, preservando a silhueta atlética, as coxas marcadas e os punhos fechados, já sem rosto. As âncoras posicionam as novas artes sobre as duas bases; as opções de sobrancelhas, nariz, boca e cabelo ainda têm uma variação cada e são o ponto de partida da biblioteca modular.
 
-O catálogo contém 20 componentes, 7 artes PNG disponíveis e 13 componentes ainda pendentes. Continuam pendentes outras variações de rosto e cabelo, barba, orelhas e espécies, roupas, armaduras, armas, tatuagens e acessórios, além de pontos de ancoragem e variações de pegada para equipamento. A cobertura artística aprovada segue restrita à pose ¾; as outras sete direções exigem bases e camadas compatíveis. A escolha entre as bases masculina e feminina não tem consequência mecânica, e o tipo corporal existente continua ligado ao tamanho.
+O catálogo atual contém 22 componentes, 9 com arte disponível e 13 pendentes. Há três bases corporais PNG sem rosto, compartilhadas genericamente pelas nove espécies; portes padrão, pequeno e grande são tipos de enquadramento, não variações ilustradas. Continuam pendentes outras variações de rosto e cabelo, barba, orelhas e traços de espécie, roupas, armaduras, armas, tatuagens e acessórios, além de pontos de ancoragem e variações de pegada para equipamento. A cobertura visual disponível é uma pose ¾; outras direções exigem bases e camadas compatíveis. A seleção da base não tem consequência mecânica.
 
 As entradas pendentes ainda cadastradas são body/humanoid-standard.png, skin-tone/base.png, face/neutral.png, eyes/default.png, hair/short.png, beard/short.png, species-trait/dragonborn-horns.png, clothing/traveler.png, clothing/robe.png, armor/leather.png, weapon/short-sword.png, shield/round.png e accessory/pendant.png. As camadas faciais e de cabelo disponíveis usam arquivos separados e não substituem essas entradas pendentes.
 
@@ -277,6 +277,14 @@ As bases são apresentadas como Base corporal 1, 2 e 3, mantendo seus IDs persis
 ### Par de sobrancelhas e edição independente (2026-12-07)
 
 O ícone da categoria Sobrancelhas agora representa um único par. A arte em par foi separada em camadas transparentes para o lado esquerdo e direito; o editor alterna o lado ativo e permite escolher ou remover cada sobrancelha sem alterar a outra. A restauração e a aleatorização tratam os dois lados separadamente. Os assets de olhos, bases faciais e camadas de nariz e boca inspecionados não contêm sobrancelhas embutidas; a arte de olhos já está limpa e as bases faciais são sem rosto.
+
+### Revisão visual F05-J (2026-12-11)
+
+O editor de aparência agora expõe categorias de pele, olhos, sobrancelhas, nariz e boca, além das categorias já existentes. A seleção da paleta e cor personalizada de pele, o encaixe das bases, o par de sobrancelhas, nariz, boca, cabelo e o round-trip de aparência JSON foram exercitados pelos controles reais no Chromium a 1024 e 390 CSS px. Axe não encontrou violações no editor, e `document.documentElement.scrollWidth` e `document.body.scrollWidth` corresponderam à viewport nas duas larguras. O roteiro também exportou os modos PNG com e sem moldura e verificou a assinatura de arquivo PNG.
+
+Pranchas comparativas de corpo e retrato, e capturas reais locais: `artifacts/f05j-f05j-body-comparison-1024.png`, `artifacts/f05j-f05j-body-comparison-390.png`, `artifacts/f05j-f05j-face-comparison-1024.png`, `artifacts/f05j-f05j-face-comparison-390.png`, `artifacts/f05j-f05j-editor-1024.png`, `artifacts/f05j-f05j-editor-390.png`, `artifacts/f05j-f05j-import-roundtrip-1024.png` e `artifacts/f05j-f05j-import-roundtrip-390.png`; capturas por camada usam o prefixo `artifacts/f05j-f05j-layer-`. PNGs baixados: `artifacts/f05j-f05j-miniature-no-frame-1024.png`, `f05j-f05j-miniature-framed-1024.png` e equivalentes em 390.
+
+O catálogo declara 27 caminhos disponíveis, todos presentes; há mais 7 PNGs legados locais sem referência no catálogo, não expostos no editor. A interface mostra uma opção de olhos disponível e uma pendente, mas não dispõe de variantes alternativas aprovadas. As nove espécies usam as mesmas bases humanoides, sem anatomia específica de espécie. A compatibilidade técnica e a troca de imagem não certificam os traços nem suas proporções; a base andrógina e as combinações faciais continuam sob revisão da Criadora. Nenhuma base ou arte foi alterada nesta revisão. F05-J continua **pendente de homologação expressa**; capturas não equivalem a aprovação.
 
 ## F06-A — ficha de jogo
 

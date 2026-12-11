@@ -1,6 +1,6 @@
 # Roadmap definitivo do MVP
 
-**Auditoria:** 2026-12-11 (fechamento F00-R1-ACC-01; sem publicação)
+**Auditoria:** 2026-12-11 (F22-A — publicação e homologação do MVP)
 **Fonte única do planejamento ativo:** este documento.
 **Objetivo:** entregar uma aventura solo completa, funcional e persistente dentro do escopo D&D 2024/SRD 5.2.1 adotado no projeto.
 
@@ -34,7 +34,7 @@ O projeto tem uma aplicação Angular client-side com rotas para início, sobre,
 | F02 — Dados e rolagens | **Parcial** | Motor e página de rolagens funcionam; subetapas visuais/contextuais têm aprovação/revisão pendente. A física 3D não é requisito do MVP. |
 | F03 — Motor de regras D&D | **Concluída** | F03-A–H concluídas no escopo documentado de regras puras e integração de catálogos; o próprio RULES_INTEGRATION.md lista efeitos que ainda não têm consumidor. |
 | F04 — Criação de personagens | **Concluída** | F04-A–J criam, validam, editam, persistem e exportam personagens; não incluem ficha ou ciclo de jogo. |
-| F05 — Miniaturas | **Parcial** | F05-A–I entregam modelo, composição, editor e token preparatório; F05-J permanece pendente de homologação visual pela Criadora, sem bloquear o desenvolvimento mecânico. |
+| F05 — Miniaturas | **Parcial; F05-J pós-MVP** | O editor, o compositor e o token preparatório estão disponíveis no recorte documentado. Por decisão expressa da Criadora, a homologação artística F05-J foi transferida para pós-MVP. A transferência não aprova nenhuma arte existente. |
 | F06 — Ficha de personagem | **Concluída** | F06-A integra ficha e ações persistidas; F07-A acrescenta inventário/economia. Combate e ciclo de aventura permanecem nas fases seguintes. |
 | F07 — Inventário/equipamento | **Concluída** | F07-A concluiu o inventário e a economia integrados à ficha no recorte MVP. Catálogo completo de efeitos, lojas avançadas e crafting permanecem pós-MVP. |
 | F08 — Tabuleiro 2D | **Concluída** | F08-A entrega duas cenas estáticas em grade, ocupação validada e tokens F05-H; F09-A e F10-A conectam movimento e interação mecânica. |
@@ -50,15 +50,15 @@ O projeto tem uma aplicação Angular client-side com rotas para início, sobre,
 | F18 — Salvamento de campanha | **Concluída no recorte F18-A** | F18-A persiste e retoma por conta/personagem a campanha, mapas por cena, diálogos, investigação, combate, recursos e ledger; retomada de concentração foi demonstrada em desktop e mobile. Condições temporárias têm round-trip e expiração cobertos pelo runtime automatizado. |
 | F19/F20 — Editores de mapas/campanhas | **Pós-MVP** | O MVP usa conteúdo estático e versionado. |
 | F21 — Importação/exportação | **Pós-MVP** | Personagens já têm transferência F04-J; campanhas e pacotes adicionais não são gates do MVP. |
-| F22 — Comunidade e publicação | **Parcial** | O workflow Pages agora roda a suíte e compila o artefato; execução remota, smoke test publicado e autorização de publicação ainda faltam. A comunidade online é pós-MVP. |
+| F22 — Comunidade e publicação | **Concluída no recorte F22-A** | MVP `v0.1.0-mvp` integrado em `main`, validado remotamente, publicado no GitHub Pages e homologado no domínio publicado. Comunidade e funcionalidades online são pós-MVP. |
 
 | Módulo auditado | Estado | Evidência atual e efeito para a pessoa usuária |
 |---|---|---|
 | Fundação, arquitetura e infraestrutura | **Concluída** | Angular standalone, TypeScript estrito, rotas e persistência client-side. F00-R1-ACC-01 comprovou sessão local restaurável, guarda de rotas e recuperação sem sobrescrever registros inválidos; não existe identidade remota ou nuvem. |
-| Interface, navegação e responsividade | **Parcial** | `src/app/app.routes.ts` expõe páginas de apresentação, perfil, dados, personagens, ficha e tabuleiro. F00-R1 validou criador/editor/biblioteca/tabuleiro em 320/768/1024 px e playthrough em 390/1440 px; F09-B também percorreu a exploração integrada em 390/1024/1440 px. A jornada completa ainda não foi demonstrada em cada largura requerida por F00-R1; F05-J segue sem homologação visual. |
+| Interface, navegação e responsividade | **Parcial** | `src/app/app.routes.ts` expõe páginas de apresentação, perfil, dados, personagens, ficha e tabuleiro. F00-R1 validou criador/editor/biblioteca/tabuleiro em 320/768/1024 px e playthrough em 390/1440 px; F09-B também percorreu a exploração integrada em 390/1024/1440 px. A jornada completa ainda não foi demonstrada em cada largura requerida por F00-R1; F05-J foi transferida ao pós-MVP e continua sem homologação artística. |
 | Autenticação, perfil e configurações | **Concluída no recorte local** | Cadastro/login com verificador PBKDF2 local, sessão restaurável e dados delimitados por conta. Leitura de dados inválidos/incompatíveis preserva o conteúdo e bloqueia sobrescrita; indisponibilidade de armazenamento e falha no logout são recuperáveis. Não há servidor, prova de identidade, restauração remota ou sincronização. |
 | Criação, edição e gerenciamento de personagens | **Concluída** | CharacterCreatorPage, CharacterLibraryPage, CharacterService e o agregado CharacterRecord permitem rascunho, edição, conclusão, persistência por conta local e importação/exportação de personagem. F04-J cobre o fluxo de criação; isso não dá acesso a uma aventura jogável. |
-| Personalização visual, espécies, artes e miniaturas | **Parcial** | O editor integrado reutiliza dados de personagem; public/data/character/miniature-components.json tem 22 componentes, 9 com arte disponível e 13 pendentes. Há três bases corporais e camadas faciais iniciais. F05-J permanece pendente de homologação visual por decisão expressa da Criadora; essa pendência e a falta de artes definitivas não bloqueiam o desenvolvimento mecânico. |
+| Personalização visual, espécies, artes e miniaturas | **Parcial; homologação artística pós-MVP** | O editor integrado reutiliza dados de personagem; o catálogo tem 22 componentes (9 disponíveis e 13 pendentes), três bases corporais e camadas iniciais. A transferência de F05-J retira a aprovação artística do gate de entrega e não aprova estudos, bases, encaixes ou composições existentes. A variedade e os efeitos mecânicos não disponíveis permanecem explicitamente limitados. |
 | Motor de regras D&D | **Parcial** | F02/F03 implementam rolagens, atributos, perícias, testes, PV/CA, condições e descansos em src/engine; F11-A integra um recorte de ataques, movimento, defesa, condições e morte ao runtime. Efeitos de catálogo não selecionados continuam indisponíveis. |
 | Magias, habilidades, condições e efeitos | **Parcial** | Seleção/validação, recursos e recuperação usam motores existentes. F12-A executa cinco magias, Second Wind e Action Surge; Cunning Action executa Dash/Disengage. Outras características têm estado e motivo explícitos na ficha. |
 | Inventário, equipamentos e economia | **Concluída no recorte F07-A** | A ficha oferece inventário, compras, achados e alterações de moedas idempotentes. Lojas avançadas, venda, crafting e efeitos não suportados permanecem fora do MVP. |
@@ -74,7 +74,7 @@ O projeto tem uma aplicação Angular client-side com rotas para início, sobre,
 | Acessibilidade | **Parcial** | F00-R1 verificou Tab/Enter, foco visível, nomes acessíveis nos controles exercitados e movimento reduzido; não há auditoria WCAG integral nem suíte automatizada de acessibilidade do jogo. |
 | Desempenho | **Não validada** | Build padrão: bundle inicial bruto de 645,94 kB. O aviso de CSS de `miniature-appearance-editor.css` foi eliminado sem elevar o orçamento. Ainda faltam medições de FPS, carregamento em rede móvel, memória e imagens durante aventura. |
 | Testes e integração | **Parcial** | `npm.cmd test -- --watch=false` aprovou 683 testes em 76 arquivos na validação F09-B; builds padrão e Pages compilaram. Chromium percorreu criação completa das 12 classes, edição/salvamento/reabertura, recuperação de falha transitória e fluxos essenciais nos viewports testados. A cobertura total de acessibilidade não foi certificada. |
-| Infraestrutura de publicação | **Parcial** | `.github/workflows/pages.yml` agora executa a suíte antes do build Pages e mantém o fallback 404. Builds locais e simulação da rota direta/fallback passaram; a nova versão do workflow ainda não foi executada no GitHub Actions e nada foi publicado. |
+| Infraestrutura de publicação | **Concluída no recorte F22-A** | O workflow executa a suíte e o build Pages antes do deploy; o fallback 404 e as rotas diretas foram verificados. O commit da versão, o resultado remoto e o smoke test constam no registro F22-A abaixo. |
 
 ### Evidência e baseline da auditoria inicial
 
@@ -90,7 +90,7 @@ A validação atual F16-A, posterior à baseline acima, passou 656 testes em 74 
 
 ## Estimativa de conclusão do MVP
 
-**Estimativa atual: 97,25% pelo cálculo ponderado; restam 2,75 pontos percentuais.** F00-R1-ACC-01 concluiu os 2,00 pontos de fundação/entrada local; F00-R1-CI-VERIFY concluiu os 2,00 pontos de validação remota sem publicação; F17-B concluiu o recorte ponderado de características e recursos de classe até o nível 2. Resta F05-J (2,75 pp; homologação artística separada). Pesos e escopo foram preservados; a branch exclusiva de validação foi enviada, sem merge ou publicação.
+**MVP entregue: 100% do escopo revisado.** O cálculo ponderado e seus pesos não foram alterados: a fotografia histórica de 97,25% deixou 2,75 pontos da F05-J artística; por decisão expressa da Criadora, esses pontos foram retirados do gate do MVP e transferidos para o backlog pós-MVP. Essa mudança de escopo não credita prontidão à F05-J nem constitui aprovação de artes. F00-R1 e F22-A foram concluídas para o recorte de entrega do MVP.
 
 ### F00-R1-CI-VERIFY — execução remota sem publicação (2026-12-11)
 
@@ -204,29 +204,44 @@ Nesta atualização, 5 pontos antes alocados ao pacote genérico de regras foram
 
 F08-A acrescentou 3 pontos de prontidão ao pacote de tabuleiro, movimento e exploração com cenas e ocupação. F09-A acrescentou mais 3 pontos com alcance, rotas, custos e movimento confirmado. F10-A adicionou 2 pontos com descoberta, investigação e interação idempotente. F15-A acrescentou 1,5 ponto ao pacote de combate/magia/condições/criaturas ao integrar eventos, condições e consumidores mecânicos. F11-A acrescentou 3 pontos com o ciclo de encontro jogável; F12-A acrescentou 1,5 ponto pela execução de cinco magias e uma característica. F13-A adicionou 1,75 ponto por três perfis auditados e turnos inimigos testados no motor compartilhado; F11/F12/F13-B validou integração e round-trip e credita os 6,50 pontos restantes desse pacote. O catálogo amplo permanece sem cobertura. F14-A acrescentou 5 pontos por duas conversas integradas; F14-B acrescentou os 5 pontos restantes com um mistério completo, pistas e deduções no runtime. F17-A acrescentou 5 pontos por recompensas e nível; F17-B fecha os 4,25 pontos de regras utilizáveis com recursos e efeitos de classe selecionados até o nível 2. F16-A completou o pacote de aventura (+4,5 pontos); F18-A completa os 5/5 após autosave, isolamento local, concentração retomada em navegador e round-trip/expiração de condições temporárias cobertos no runtime.
 
-A lacuna atual de **2,75 pontos** é exclusivamente a homologação visual mínima de F05-J. F00-R1-ACC-01 e F00-R1-CI-VERIFY estão concluídas. A decomposição executável, com IDs, dependências, tipo de trabalho, aceite e classificação P0/P1/P2, está em "Pacotes residuais até 100%" ao final deste documento. Os 3 perfis de criatura e 5 magias executáveis continuam sendo apenas o recorte documentado; cobertura integral dos catálogos, IA geral, novas aventuras, cloud e recursos sociais não são gates deste MVP e permanecem P2. F05-J é homologação artística separada, conforme a decisão da Criadora. A UI não expõe relógio para avançar duração temporária; expiração continua coberta por testes do motor.
+A fotografia anterior registrava 97,25% e 2,75 pontos para F05-J. Essa lacuna foi formalmente retirada do escopo de publicação do MVP e permanece aberta no backlog pós-MVP; nenhum ponto foi redistribuído ou convertido em aprovação. O recorte entregue mantém os limites explícitos de três perfis de criatura, cinco magias executáveis, uma aventura curta, armazenamento somente local e personalização artística limitada. A UI não expõe relógio para avançar duração temporária; expiração continua coberta por testes do motor.
 
-## Roadmap incremental e backlog obrigatório do MVP
+## Registro histórico F05-J e backlog do MVP
 
 Ordem de execução recomendada. Cada entrada contém objetivo, estado, prioridade, dependências, escopo, aceite, testes e definição de conclusão. Os IDs F06–F18 preservam as fases do roadmap atual; as letras identificam entregas auditáveis dentro de cada fase. Dependências aparecem na matriz abaixo.
 
-### 1. F05-J — Fechar a personalização visual mínima
+### Registro transferido ao pós-MVP — F05-J — homologação artística
 
-- **Objetivo:** consolidar o fluxo visual de personagem já em andamento para uso confiável no MVP.
-- **Estado atual:** Pendente de homologação visual pela Criadora, por decisão expressa.
-- **Prioridade:** P0.
+- **Objetivo original:** consolidar o fluxo visual de personagem para uso confiável.
+- **Estado atual:** **Pós-MVP**, por decisão expressa da Criadora em 2026-12-11; nenhuma aprovação artística foi concedida.
+- **Prioridade após a alteração de escopo:** P2, a retomar somente conforme direção futura da Criadora.
 - **Dependências:** F04-J concluída; alterações locais atuais de F05-J.
 - **Escopo:** validar três bases atuais, encaixes por base, olhos/sobrancelhas/nariz/boca/cabelo disponíveis, paletas, gravação, reabertura e exportação. Corrigir somente defeitos reproduzidos no fluxo atual. Expansão de arte não é requisito desta tarefa.
 - **Aceite:** cada base e as camadas compatíveis compõem sem asset quebrado; a seleção salva sobrevive à edição/reabertura e exportação/importação de personagem; nenhuma opção pendente aparece como disponível; desktop e mobile não cortam controles ou prévia; a Criadora aprova as capturas da composição atual.
 - **Testes:** suítes existentes de catálogo, encaixe, cor, composição, processador e editor; captura e inspeção reais em desktop e mobile; fluxo de salvar/reabrir/exportar/importar no navegador.
 - **Conclusão:** critérios aprovados pela Criadora, testes/build/diff-check verdes e evidências anexadas à documentação temática. Artes finais não são requisito para avançar com mecânicas.
 
+#### Revisão técnica e evidências F05-J (2026-12-11)
+
+| Critério | Resultado comprovado | Limite/decisão pendente |
+|---|---|---|
+| Estado das artes | Catálogo: 22 componentes, 9 disponíveis e 13 pendentes; todos os 27 caminhos em `availableImagePaths` existem. A pasta contém 34 PNGs, incluindo 7 arquivos legados sem referência catalogada. | Arquivo físico ou estudo sem referência e sem aprovação não é opção utilizável. Não foram adicionadas artes ao catálogo nesta revisão. |
+| Bases e espécies | Três bases faceless (masculina, feminina e andrógina) compuseram no editor e na prancha comparativa. As 9 espécies do catálogo apontam para o conjunto humano genérico (`speciesIds: ["*"]`); portes padrão/pequeno/grande são opções de enquadramento, não artes de espécie. | Proporções e silhuetas são apresentadas para decisão da Criadora; nenhuma base aprovada foi alterada. Não há arte específica de anões, gnomos, halflings, dragonborn, tieflings ou outras espécies. |
+| Camadas, encaixe e cores | Em desktop e mobile, a prévia renderizou as três bases, os encaixes faciais registrados, sobrancelhas por lado, nariz, boca e um estilo de cabelo. O controle de pele altera/reverte a cor; arquivos JSON de aparência foram exportados e reimportados pela interface. | A categoria de olhos mostra uma arte disponível e outra pendente, sem biblioteca de variantes aprovada; o cabelo também tem um único estilo utilizável. A adequação anatômica das combinações e da base andrógina ainda exige avaliação artística. |
+| Miniaturas | Exportações pela biblioteca geraram PNG sem moldura e com moldura em ambos os viewports; os arquivos baixados passaram pela assinatura PNG. | Importa-se configuração JSON de aparência/personagem; não existe importação de PNG para converter a imagem em camadas editáveis. |
+| Desktop/mobile e acessibilidade automática | Playwright percorreu a criação por controles reais e abriu o editor em 1024 e 390 CSS px. `scrollWidth` igualou a largura da viewport e Axe registrou zero violações no estado do editor. Capturas comparativas e de camadas estão em `artifacts/f05j-*`. | O teste automatizado não substitui leitura manual da Criadora nem tecnologia assistiva. A prova de persistência após reabrir a aparência foi reaproveitada dos testes do editor/F04-J, não repetida neste roteiro. |
+| Homologação | **Pendente.** A Criadora não aprovou nem rejeitou a composição exibida; por decisão expressa, a homologação foi transferida para pós-MVP. | Este registro histórico não fecha F05-J nem altera a estimativa daquele escopo: 97,25% (2,75 pp). Os pontos estão fora do gate do MVP após a decisão formal de adiamento. |
+
+Artes a produzir/substituir quando autorizadas: cabeça completa neutra e conjunto facial registrado por base; variantes de olhos/sobrancelhas/nariz/boca e penteados com arte compatível; versões adicionais de cabelo; marcas anatômicas e elementos de espécie para as 9 espécies; barba, maquiagem, roupas, armaduras, armas, escudo e acessórios. O item de chifres Dragonborn existente está pendente. Bases pequenas/grandes separadas, 90 cabeças e 900 expressões pertencem à expansão do catálogo, não ao aceite visual mínimo do MVP. Estudos SVG/PNG em `referencias/anatomia/` permanecem propostas sem integração/aprovação.
+
+Validação local: `npm.cmd test -- --watch=false` aprovou **725 testes em 77 arquivos**; `npm.cmd run build` e `npm.cmd run build:pages` passaram em sequência (bundle inicial 647,52 kB; sem aviso CSS). Playwright `f05j` concluiu em 1024 e 390 px; editor sem overflow e Axe com zero violações. `node --check tools/f00-responsive-e2e.cjs` e `git diff --check` passaram. As capturas são locais/ignoradas pelo Git para revisão da Criadora e não estão publicadas.
+
 ### 2. F06-A — Criar ficha de jogo e estado de ações
 
 - **Objetivo:** transformar o personagem salvo em uma ficha utilizável durante uma aventura.
 - **Estado atual:** Concluída em 2026-12-08.
 - **Prioridade:** P0.
-- **Dependências:** F04-J e motores F03. Token/retrato F05-H/F05-J são opcionais e não bloqueiam a ficha; F05-J continua pendente de homologação visual.
+- **Dependências:** F04-J e motores F03. Token/retrato F05-H/F05-J são opcionais e não bloqueiam a ficha; F05-J está fora dos gates do MVP e continua sem homologação visual.
 - **Escopo:** apresentar valores derivados e estado atual de PV, recursos, condições, perícias, equipamento e magias; oferecer ações para testes de atributo/perícia/salvaguarda, dano, cura, PV temporários e gasto de espaço de magia usando os motores existentes; manter derivação fora do template.
 - **Aceite:** abrir ficha de personagem concluído; valores derivados coincidem com F03; ações de ficha atualizam o agregado sem duplicar estado; atualizar/reabrir mantém os valores persistidos.
 - **Testes:** unitários de projeção, componente, CharacterService, integração com motores e navegador para leitura/alteração/reabertura.
@@ -413,9 +428,9 @@ Ordem de execução recomendada. Cada entrada contém objetivo, estado, priorida
 ### 16. F00-R1 — Homologar o jogo em desktop e mobile
 
 - **Objetivo:** validar ponta a ponta os fluxos essenciais e as barreiras de uso.
-- **Estado atual:** Parcial; os critérios locais e a execução remota da CI sem publicação foram validados. Auditoria WCAG integral e homologação artística F05-J permanecem separadas/pendentes; smoke test no domínio publicado pertence à F22-A.
+- **Estado atual:** Concluída no recorte automatizado/documentado; WCAG manual integral segue como limitação conhecida, e F05-J artística está no pós-MVP. O smoke test publicado foi executado pela F22-A.
 - **Prioridade:** P0.
-- **Dependências:** F05-J e F06-A–F18-A.
+- **Dependências:** fluxos integrados de F06-A–F18-A; F05-J artística não é gate.
 - **Escopo:** testes de navegador de cadastro/entrada local, criação/edição, aventura, pistas, combate, progressão, save/resume e final; operação por teclado, foco, nomes acessíveis, movimento reduzido e estados de carregamento.
 - **Aceite:** todos os critérios da checklist abaixo passam em desktop e larguras 320, 390, 768, 1024 e 1440 CSS px; sem overflow que impeça ação, foco perdido, ação sem nome acessível ou erro de console/rede nos fluxos essenciais.
 - **Testes:** manter 550 testes atuais, adicionar E2E de jornada completa e isolamento local; inspeção de navegador real desktop/mobile e revisão das capturas pela Criadora.
@@ -448,13 +463,13 @@ Ordem de execução recomendada. Cada entrada contém objetivo, estado, priorida
 ### 17. F22-A — Preparar e publicar a entrega do MVP
 
 - **Objetivo:** garantir que a versão validada do MVP seja a que chega ao GitHub Pages.
-- **Estado atual:** Parcial.
+- **Estado atual:** **Concluída** em 2026-12-11 após CI, publicação e smoke test.
 - **Prioridade:** P0.
 - **Dependências:** F00-R1.
-- **Escopo:** manter build Pages e fallback 404; adicionar a suíte automatizada ao pipeline antes do deploy; registrar o commit/artefato aprovado e fazer smoke test das rotas após publicação, conforme autorização de publicação.
+- **Escopo entregue:** suíte automatizada e build Pages no workflow; fallback 404; commit de release identificável; publicação autorizada no GitHub Pages; registro de evidências e smoke test pós-publicação.
 - **Aceite:** CI bloqueia deploy se testes ou build falharem; workflow publica somente artefato validado; rota de jogo funciona em navegação direta/reload no domínio Pages; smoke test confirma assets e ausência de erro crítico.
 - **Testes:** execução do workflow em branch autorizada, verificação de artifact/404, teste HTTP e navegador da versão publicada.
-- **Conclusão:** CI, publicação e smoke test da versão aprovada concluídos, sem publicar alterações pendentes de aprovação.
+- **Conclusão:** CI, publicação e smoke test da versão `v0.1.0-mvp` concluídos. F05-J artística não foi aprovada e ficou fora dos gates do MVP por decisão expressa da Criadora.
 
 ## Matriz de dependências
 
@@ -475,16 +490,16 @@ Ordem de execução recomendada. Cada entrada contém objetivo, estado, priorida
 | F17-A | F06-A, F07-A, F12-A |
 | F16-A | F10-A, F13-A, F14-B, F15-A, F17-A |
 | F18-A | estado integrado de F06-A–F17-A, especialmente F16-A |
-| F00-R1 | F05-J e fluxos integrados de F06-A–F18-A |
+| F00-R1 | Fluxos integrados de F06-A–F18-A |
 | F22-A | F00-R1 |
 
 ### Caminho crítico
 
 F06-A → F07-A → F08-A → F09-A → F10-A → F15-A → F11-A → F12-A → F13-A; em paralelo, F10-A → F14-A → F14-B e F06-A/F07-A/F12-A → F17-A; os ramos convergiram em F16-A → F18-A. F00-R1 está em execução parcial; depois de fechar seus gates, segue F22-A.
 
-F05-J continua como gate paralelo de homologação visual pela Criadora; sua aprovação e a produção de artes definitivas não bloqueiam o caminho mecânico iniciado por F06-A.
+F05-J foi formalmente transferida ao pós-MVP e não é gate de publicação. Sua homologação continua pendente e a transferência não aceita as bases, proporções, encaixes ou outras artes existentes.
 
-Há três ramos que convergiram em F16-A: F13-A pelo combate; F10-A → F14-A → F14-B para NPCs/investigação; e F06-A/F07-A/F12-A → F17-A para recompensas/evolução. **F16-A e F18-A foram concluídas localmente; F00-R1 — homologar o jogo em desktop e mobile — está parcialmente concluída e é o gate atual antes de F22-A.** A expansão artística F05 além das combinações atuais e os editores F19/F20 não estão no caminho crítico.
+Há três ramos que convergiram em F16-A: F13-A pelo combate; F10-A → F14-A → F14-B para NPCs/investigação; e F06-A/F07-A/F12-A → F17-A para recompensas/evolução. F16-A, F18-A, F00-R1 e F22-A foram concluídas no recorte do MVP. A expansão artística F05, os editores F19/F20 e a plataforma social não estão no caminho crítico e constam no backlog pós-MVP.
 
 ## Riscos e bloqueios
 
@@ -503,7 +518,7 @@ F18-A persiste o runtime e a campanha em snapshots versionados; não há migraç
 
 ## Checklist de homologação
 
-Os itens abaixo são gates da entrega integrada. F16-A validou a jornada narrativa e F18-A validou a retomada; ainda falta a homologação abrangente de F00-R1.
+Os itens abaixo são gates da entrega integrada. F16-A validou a jornada narrativa e F18-A validou a retomada; as verificações automatizadas documentadas foram concluídas; a auditoria WCAG manual integral continua fora da homologação executada.
 
 - [x] Criar, personalizar, editar e salvar personagem; reabrir os mesmos dados (12/12 classes completas; edição do Ladino confirmada após reload).
 - [x] Entrar na aventura com um personagem válido e estado inicial determinístico (fixture de personagem preparada por API de teste no playthrough F16-A).
@@ -517,8 +532,8 @@ Os itens abaixo são gates da entrega integrada. F16-A validou a jornada narrati
 - [x] Confirmar isolamento de personagens e campanhas entre duas contas locais no mesmo navegador.
 - [ ] Percorrer todos os fluxos essenciais em viewports 320, 390, 768, 1024 e 1440 CSS px. (Playwright percorreu criação/edição/reabertura/exploração/diálogo em 320/768/1024 nesta retomada; falta combate, recompensa, retomada e final nessas larguras, além de repetir os trechos ausentes em 390/1440.)
 - [ ] Percorrer todas as ações por teclado e conferir foco, nomes de controles, mensagens de erro e movimento reduzido. (Tab/Enter, foco, nomes, Axe e reduced-motion passaram nos estados documentados; falta cobrir combate/conjuração/save-resume e auditoria manual.)
-- [ ] Obter suíte automatizada e build Pages verdes no CI; recarregar rotas diretas e verificar assets publicados. (CI sem deploy adicionado em `.github/workflows/ci.yml`; testes/build/fallback Pages simulados passaram localmente. Execução remota fica pendente; smoke test de domínio publicado pertence a F22-A.)
-- [ ] Revisão visual final da Criadora registrada antes da publicação.
+- [x] Obter suíte automatizada e build Pages verdes no CI; recarregar rotas diretas e verificar assets publicados. (Execução remota da branch de homologação e publicação Pages documentadas no registro F22-A.)
+- [~] Revisão visual final da Criadora: F05-J foi transferida para pós-MVP por decisão expressa. As artes continuam sem aprovação e não bloquearam a publicação.
 
 ## Backlog pós-MVP
 
@@ -526,7 +541,7 @@ Os itens abaixo são gates da entrega integrada. F16-A validou a jornada narrati
 |---|---|
 | F01-R3/R5 e perfil | Concluir acabamentos visuais, coleções, conquistas de campanha, histórico, apresentação e preferências avançadas; não inventar progresso antes da integração com jogo. |
 | F02-R3/R4 | Refinar a mesa 3D, animações, áudio e classificação visual além do rolador funcional necessário. |
-| F05-J e F05 posterior | Novos estilos/cabelos/barbas/roupas, equipamento ilustrado, espécies, maquiagens, assimetria, múltiplas perspectivas e expansão artística. Os estudos de cabeças completas e respectivas variantes documentados em HEAD_CATALOG_STUDY.md não são conteúdo implementado. |
+| F05-J e F05 posterior | **Homologação artística F05-J formalmente transferida para pós-MVP e continua sem aprovação da Criadora.** Retomar a avaliação das composições atuais ou produzir/substituir cabeças e camadas faciais registradas por base; variantes adicionais de olhos/cabelos, marcas para espécies, barba, maquiagem, roupas, armaduras, armas, escudo e acessórios. Bases pequenas/grandes, múltiplas perspectivas, estudos de cabeças completas e variantes não são conteúdo implementado ou aprovado. |
 | F07/F12/F13 | Lojas, crafting, efeitos de todo o catálogo de itens/magias e IA tática avançada; o MVP implementa somente o recorte usado pela aventura. |
 | F14/F16 | Relações complexas, campanhas longas, histórias múltiplas, conteúdo ramificado extenso e mais aventuras. |
 | F19 | Editor visual de mapas. |

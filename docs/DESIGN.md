@@ -149,7 +149,7 @@ A visão geral foi reorganizada em sequência de perfil social: capa e cabeçalh
 
 A ficha mantém a identidade escura ametista e dourada do projeto. No desktop, o resumo do personagem, os indicadores de nível/CA/percepção e a miniatura opcional ocupam o cabeçalho; vitalidade e ações ficam em painel próprio; atributos e perícias recebem grades; condições, recursos, equipamento e magias ficam em colunas. Em telas estreitas, os painéis e colunas são empilhados e as grades reduzem suas colunas sem rolagem horizontal.
 
-A miniatura usa o compositor disponível quando houver catálogo compatível. Sem arte final, a área informa “Arte final da miniatura pendente”; essa ausência não esconde ou desativa controles de jogo. F05-J segue pendente de homologação visual pela Criadora.
+A miniatura usa o compositor disponível quando houver catálogo compatível. Sem arte final, a área informa “Arte final da miniatura pendente”; essa ausência não esconde ou desativa controles de jogo. A homologação artística F05-J foi transferida para pós-MVP por decisão expressa e continua sem aprovação.
 
 Validação Edge em 1440×960 e 390×844 confirmou a hierarquia, os controles e a leitura vertical sem overflow horizontal. Capturas: `artifacts/f06-sheet-desktop.png` e `artifacts/f06-sheet-mobile.png`.
 

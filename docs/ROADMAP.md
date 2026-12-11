@@ -460,6 +460,12 @@ Validação local: `npm.cmd test -- --watch=false` aprovou **725 testes em 77 ar
 - Validação final: 673 testes em 76 arquivos aprovados; builds `npm.cmd run build` e `npm.cmd run build:pages` aprovados; `git diff --check` aprovado (avisos de normalização LF/CRLF). Um par de builds concorrentes falhou com `EBUSY` ao copiar assets para `dist`; ambos foram repetidos em sequência e passaram. As builds mantêm aviso do orçamento de `miniature-appearance-editor.css` (25,80 kB contra 20 kB); pertence ao editor visual e permanece pendente sem alteração para manter F05-J separada.
 - **Ainda não homologado:** edição/reabertura de personagem por UI, conclusão de personagem nas 12 classes (as 12 opções foram selecionadas, mas não concluídas), jornadas em todos os viewports além do início nas cinco larguras e das jornadas em 390/1440 px, navegação por teclado para todos os fluxos, reduced-motion, isolamento entre contas validado novamente, console/rede integral, CI/rotas/assets Pages e revisão da Criadora. O F05-J continua separado como homologação artística; sua pendência não invalida a mecânica já exercitada.
 
+### Evidência de pré-publicação
+
+- CI remoto [run 48872011328](https://github.com/AmandokaMagicka/AmandokaMagicka.github.io/actions/runs/48872011328), evento `push`, `success`, commit `72452fac1fe6fee117e4669111032db03fa0cb2f`; passaram instalação, Chromium, suíte, builds padrão/Pages e Playwright. O percurso E2E incluiu a F05-J em 1024 e 390 CSS px.
+- Validação local: 725 testes/77 arquivos; builds padrão e Pages sequenciais; `node --check` e `git diff --check` aprovados. Bundle inicial 647,52 kB; sem aviso CSS.
+- A publicação e o smoke test de produção são complementados no registro final desta entrega.
+
 ### 17. F22-A — Preparar e publicar a entrega do MVP
 
 - **Objetivo:** garantir que a versão validada do MVP seja a que chega ao GitHub Pages.
@@ -557,7 +563,7 @@ F06-A, F07-A, F08-A, F09-A, F10-A e F15-A foram concluídas localmente em 2026-1
 
 ### Registro histórico — fechamento local F00-R1 (79,00%, antes de F09-B)
 
-O checklist e a matriz residual abaixo registram sessões F00-R1 anteriores à F09-B. Para o estado ativo, use a estimativa de 97,25%, os critérios F00-R1-ACC-01 e F00-R1-CI-VERIFY e as seções F04-R1-EDIT-01, F17-B e F11/F12/F13-B; as seções F09-B/F00-R1 abaixo são registros históricos.
+O checklist e a matriz residual abaixo registram sessões F00-R1 anteriores à F09-B. Esta fotografia histórica foi superada pela conclusão F22-A no início do documento. Naquele momento, o cálculo era 97,25%; F05-J foi posteriormente retirada do gate e transferida ao pós-MVP, sem aprovação artística.
 
 ### Critérios desta retomada e evidência
 
@@ -585,13 +591,13 @@ O checklist e a matriz residual abaixo registram sessões F00-R1 anteriores à F
 | Escopo local e sem backend | **Cumprido** | Nenhum serviço remoto ou autenticação de servidor foi adicionado. Saves continuam locais ao perfil do navegador; limpar dados do site ainda pode removê-los e não há sincronização/recuperação remota. |
 
 | Testes, builds e diff | **Cumprido** | npm.cmd test -- --watch=false: 725 testes em 77 arquivos; --account-matrix passou em 1024 e 390 px; node --check passou. npm.cmd run build e npm.cmd run build:pages passaram sequencialmente, bundle inicial 647,52 kB, sem avisos. git diff --check saiu com código 0; Git apenas alertou que CRLF será normalizado em arquivos LF. |
-### Decomposição objetiva dos pontos restantes
+### Decomposição histórica dos pontos restantes antes de F22-A
 
-Os pesos da matriz não mudaram. A fotografia agora é **97,25/100**, portanto faltam **2,75 pontos**. Os itens abaixo fecham os déficits atuais; cada aceite limita a entrega ao comportamento especificado. "Depois do MVP" identifica cobertura que os documentos técnicos excluem explicitamente da primeira aventura, mesmo quando permanece no catálogo.
+Os pesos não mudaram. Esta fotografia anterior à publicação registrava **97,25/100** e um déficit de **2,75 pontos** para F05-J. O registro é histórico e foi supersedido: esses pontos foram transferidos para pós-MVP por decisão expressa da Criadora, sem redistribuição ou aprovação artística.
 
 | ID e pacote; crédito restante | Tipo, prioridade e dependências | Trabalho/funcionalidade que falta e aceite objetivo |
 |---|---|---|
-| **F05-J — Homologar personalização visual mínima (2,75 pp)** | Homologação artística separada; P0 para fechar o pacote visual; depende de F04-J e editor integrado | Revisar combinações existentes de 3 bases, camadas faciais/cabelo disponíveis, paleta, persistência, reabertura e exportação. Aceite: aprovação/rejeição explícita da Criadora para as combinações atuais; defeitos mecânicos reproduzidos recebem regressão. Criação de novas artes/cabelos/roupas fica P2. Este aceite não será substituído por Axe ou screenshots automáticas. |
+| **F05-J — homologação artística (2,75 pp históricos)** | Transferida para pós-MVP; sem aprovação; não é gate de publicação | Quando retomada por direção futura da Criadora, revisar as composições atuais e decidir se aceita ou solicita alteração. Este registro não converte capturas/CI em aprovação. |
 
 ### Ordem até 100% e fronteiras de escopo
 

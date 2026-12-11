@@ -1,8 +1,20 @@
+## F22-A — publicação e entrega do MVP `v0.1.0-mvp` (2026-12-11)
+
+Por decisão expressa da Criadora, a homologação artística F05-J foi transferida para o backlog pós-MVP. O peso histórico de 2,75 pp e a fotografia de 97,25% foram preservados, sem redistribuição; os pontos saíram do gate de publicação. Nenhuma base, composição, estudo ou arte existente foi aprovada. As limitações artísticas e mecânicas permanecem nos documentos temáticos.
+
+A revisão partiu de `main`/`origin/main` em `d9d5e9906805df5fb04aab51d72a3860ffeafebf`, branch de homologação `codex/f00-r1-ci-verify-20261211` e commits já existentes `3a2583b`/`23de649`. Foram preservadas alterações locais não pertencentes à entrega. O snapshot de release no branch é `72452fac1fe6fee117e4669111032db03fa0cb2f`; imagens de captura, referências anatômicas e scripts locais ficaram fora do commit. Incluída a correção funcional de categorias já implementadas no editor, com teste e percurso E2E; isso não altera ou aprova as artes.
+
+- Suíte local: **725 testes em 77 arquivos aprovados**.
+- `npm.cmd run build` e `npm.cmd run build:pages`: aprovados sequencialmente; bundle inicial 647,52 kB, sem avisos CSS.
+- `node --check tools/f00-responsive-e2e.cjs` e `git diff --check`: aprovados.
+- CI remoto [run 48872011328](https://github.com/AmandokaMagicka/AmandokaMagicka.github.io/actions/runs/48872011328): `push`, commit `72452fac1fe6fee117e4669111032db03fa0cb2f`, `success` (5m49s). Passaram npm ci, Chromium, testes, builds padrão/Pages, jornada E2E em cinco larguras e revisão F05-J em 1024/390 px.
+
+Publicação e smoke test em produção: registrados após conclusão abaixo.
 # Memória de desenvolvimento
 
-## Retomada F05-J — homologação visual (2026-12-11)
+## Registro F05-J anterior à decisão de escopo — revisão visual (2026-12-11)
 
-F05-J continua **pendente de aprovação/rejeição expressa da Criadora**. A prontidão ponderada permanece **97,25%** (2,75 pp); não houve mudança de pesos. Nenhuma base ou arte foi alterada, publicada ou aprovada, e F22-A não foi iniciada.
+Naquele momento, a homologação F05-J seguia **pendente de aprovação/rejeição expressa** e a fotografia ponderada era **97,25%** (2,75 pp restantes). Posteriormente, por decisão expressa da Criadora, essa homologação artística foi transferida para pós-MVP. A transferência não aprova artes e está registrada na atualização F22-A acima.
 
 - Revisão do catálogo: 22 componentes, 9 com arte disponível e 13 pendentes; os 27 caminhos de `availableImagePaths` existem. Há 34 PNGs locais na pasta, incluindo 7 arquivos legados sem referência atual. As três bases faceless masculina, feminina e andrógina foram comparadas. As nove espécies usam as mesmas bases genéricas; portes pequeno/padrão/grande não são artes de espécie.
 - Corrigido defeito técnico de integração: o editor ocultava as categorias já implementadas de pele, olhos, sobrancelhas, nariz e boca. Elas agora aparecem no mesmo editor reutilizado pelo criador e biblioteca; testes de componente foram atualizados para exigir esses controles. Maquiagem continua marcada como pendente.
@@ -11,7 +23,7 @@ F05-J continua **pendente de aprovação/rejeição expressa da Criadora**. A pr
 - Evidências locais: pranchas de corpo e retrato `artifacts/f05j-f05j-{body,face}-comparison-{1024,390}.png`; editor `artifacts/f05j-f05j-editor-{1024,390}.png`; round-trip JSON `artifacts/f05j-f05j-import-roundtrip-{1024,390}.png`; PNGs `artifacts/f05j-f05j-miniature-{no-frame,framed}-{1024,390}.png`; demais telas usam prefixos `f05j-f05j-layer-` e `f05j-f05j-skin-tone-`. O diagnóstico atualizado e a matriz estão em [docs/ROADMAP.md](docs/ROADMAP.md), [docs/CHARACTERS.md](docs/CHARACTERS.md) e [docs/MINIATURE_ART_DIAGNOSIS.md](docs/MINIATURE_ART_DIAGNOSIS.md).
 - Artes a produzir/substituir, sujeitas à direção da Criadora: cabeças e camadas faciais registradas por base, variantes adicionais de olhos e cabelo, traços para as nove espécies, barba, maquiagem, roupas, armaduras, armas, escudo e acessórios. A Criadora decide se aceita as bases/proporções/encaixes atuais ou solicita alterações; não foram inferidas aprovações a partir de capturas.
 
-Validação técnica final desta retomada: suíte completa **725 testes em 77 arquivos aprovada**; `npm.cmd run build` e `npm.cmd run build:pages` passaram sequencialmente (bundle inicial 647,52 kB, sem aviso CSS), assim como `node --check tools/f00-responsive-e2e.cjs` e `git diff --check`. O Playwright F05J concluiu nos dois viewports. O editor, aparências e capturas não alteraram os 2,75 pp ainda condicionados ao aceite artístico.
+Validação técnica desta retomada: suíte completa **725 testes em 77 arquivos aprovada**; `npm.cmd run build` e `npm.cmd run build:pages` passaram sequencialmente (bundle inicial 647,52 kB, sem aviso CSS), assim como `node --check tools/f00-responsive-e2e.cjs` e `git diff --check`. O Playwright F05-J concluiu nos dois viewports. Esse registro é anterior à transferência de escopo e não representa aceite artístico.
 
 ## Atualização F00-R1-CI-VERIFY — CI remota sem publicação (2026-12-11)
 

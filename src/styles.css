@@ -55,7 +55,7 @@ body { background: radial-gradient(ellipse at 78% 3%,rgba(53,35,68,.24),transpar
 .primary-nav a.active::after { content:''; position:absolute; height:2px; bottom:0; left:.35rem; right:.35rem; background:var(--gold-light); border-radius:2px; }
 .topbar { background:rgba(13,11,19,.72); border-bottom-color:rgba(176,141,87,.2); }
 .guest-actions button,.notification-button,.user-menu summary { border-color:rgba(176,141,87,.35); background:linear-gradient(135deg,#201c25,#17151b); }
-.guest-actions .create-profile-button { color:var(--gold-light); border-color:rgba(212,180,119,.68); background:linear-gradient(135deg,rgba(53,35,68,.64),rgba(28,27,35,.9)); }
+.guest-actions .create-profile-button { color:#17131a; border-color:#d4b477; background:linear-gradient(135deg,#d4b477,#a7834d); font-weight:600; }
 .page-content { padding-top:1.65rem; }
 .app-footer { border-top-color:rgba(176,141,87,.17); background:rgba(13,11,19,.42); }
 .profile-page { color:var(--old-ivory); }

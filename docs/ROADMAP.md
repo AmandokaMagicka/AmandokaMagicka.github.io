@@ -90,7 +90,19 @@ A validação atual F16-A, posterior à baseline acima, passou 656 testes em 74 
 
 ## Estimativa de conclusão do MVP
 
-**Estimativa atual: 95,25% pelo cálculo ponderado; restam 4,75 pontos percentuais.** F00-R1-ACC-01 concluiu os 2,00 pontos de fundação/entrada local ao comprovar cadastro, login/logout, restauração, guarda de rotas, recuperação e preservação de dados; o isolamento de personagem, inventário e campanha reaproveita evidências F06/F07/F18. F17-B concluiu o recorte ponderado de características e recursos de classe até o nível 2. Restam F00-R1-CI-VERIFY (2,00 pp) e F05-J (2,75 pp; homologação artística separada). Pesos e escopo foram preservados; nada foi publicado.
+**Estimativa atual: 97,25% pelo cálculo ponderado; restam 2,75 pontos percentuais.** F00-R1-ACC-01 concluiu os 2,00 pontos de fundação/entrada local; F00-R1-CI-VERIFY concluiu os 2,00 pontos de validação remota sem publicação; F17-B concluiu o recorte ponderado de características e recursos de classe até o nível 2. Resta F05-J (2,75 pp; homologação artística separada). Pesos e escopo foram preservados; a branch exclusiva de validação foi enviada, sem merge ou publicação.
+
+### F00-R1-CI-VERIFY — execução remota sem publicação (2026-12-11)
+
+| Critério | Resultado | Evidência e limite |
+|---|---|---|
+| Branch exclusiva e commit identificável | **Cumprido** | Branch `codex/f00-r1-ci-verify-20261211`; commit `3a2583befabf8dc1cb21dae1328c17bdc7a5abdc`. As alterações locais necessárias ao código/testes foram levadas nessa branch; referências artísticas, scripts auxiliares e o artefato visual alterado ficaram fora do commit. |
+| Workflow CI separado de publicação | **Cumprido** | `.github/workflows/ci.yml` roda somente validação, com permissão `contents: read`; o gatilho push está limitado à branch de homologação. `.github/workflows/pages.yml` é separado e seu push é restrito a `main`; o workflow Pages não foi dispatchado. |
+| Instalação, testes, builds e navegador remotos | **Cumprido** | [GitHub Actions run 48857352624](https://github.com/AmandokaMagicka/AmandokaMagicka.github.io/actions/runs/48857352624), evento `push`, conclusão `success`, duração 4m57s. Passaram `npm ci`, instalação de Chromium, `npm test -- --watch=false`, `npm run build`, `npm run build:pages` e `npm run test:e2e:f00` no runner Ubuntu. O status remoto confirma as etapas verdes; a contagem detalhada dos testes não foi inferida apenas pelo status. |
+| Ausência de deploy e publicação | **Cumprido** | A execução CI não contém etapa/job de deploy e o workflow Pages teve **0 execuções** para a branch (`pagesRunsOnBranch=0`). Não houve PR, merge, push em `main`, publicação ou smoke test do domínio publicado. |
+| Evidências e artefatos | **Cumprido com limite registrado** | Link da execução e estados individuais das etapas estão disponíveis no GitHub Actions. A API reportou 0 artefatos anexados; os builds serviram como validação e não foram armazenados como download. O smoke test do domínio publicado continua reservado à F22-A. |
+
+O gatilho por push foi limitado a esta branch porque o workflow de validação ainda não existia na branch padrão; isso permitiu obter execução remota sem tocar `main`, onde o push acionaria o workflow Pages.
 
 ### F04-R1-EDIT-01 — edição, salvamento e reabertura (critérios comprovados)
 
@@ -185,14 +197,14 @@ Metodologia: dividir 100 pontos de esforço/risco do MVP entre pacotes, estimar 
 | Conteúdo de aventura, recompensas e evolução | 10 | 100% | 10,00 |
 | Salvamento/retomada de campanha | 5 | 100% | 5,00 |
 | Responsividade, acessibilidade e E2E do jogo | 5 | 100% | 5,00 |
-| Pipeline de entrega | 5 | 60% | 3,00 |
-| **Total estimado** | **100** |  | **95,25** |
+| Pipeline de entrega | 5 | 100% | 5,00 |
+| **Total estimado** | **100** |  | **97,25** |
 
 Nesta atualização, 5 pontos antes alocados ao pacote genérico de regras foram separados para a entrega F06-A concluída; o peso total permanece em 100.
 
 F08-A acrescentou 3 pontos de prontidão ao pacote de tabuleiro, movimento e exploração com cenas e ocupação. F09-A acrescentou mais 3 pontos com alcance, rotas, custos e movimento confirmado. F10-A adicionou 2 pontos com descoberta, investigação e interação idempotente. F15-A acrescentou 1,5 ponto ao pacote de combate/magia/condições/criaturas ao integrar eventos, condições e consumidores mecânicos. F11-A acrescentou 3 pontos com o ciclo de encontro jogável; F12-A acrescentou 1,5 ponto pela execução de cinco magias e uma característica. F13-A adicionou 1,75 ponto por três perfis auditados e turnos inimigos testados no motor compartilhado; F11/F12/F13-B validou integração e round-trip e credita os 6,50 pontos restantes desse pacote. O catálogo amplo permanece sem cobertura. F14-A acrescentou 5 pontos por duas conversas integradas; F14-B acrescentou os 5 pontos restantes com um mistério completo, pistas e deduções no runtime. F17-A acrescentou 5 pontos por recompensas e nível; F17-B fecha os 4,25 pontos de regras utilizáveis com recursos e efeitos de classe selecionados até o nível 2. F16-A completou o pacote de aventura (+4,5 pontos); F18-A completa os 5/5 após autosave, isolamento local, concentração retomada em navegador e round-trip/expiração de condições temporárias cobertos no runtime.
 
-A lacuna atual de **4,75 pontos** é: homologação visual mínima (2,75) e execução remota do pipeline (2,00). F00-R1-ACC-01 está concluída. A decomposição executável, com IDs, dependências, tipo de trabalho, aceite e classificação P0/P1/P2, está em "Pacotes residuais até 100%" ao final deste documento. Os 3 perfis de criatura e 5 magias executáveis continuam sendo apenas o recorte documentado; cobertura integral dos catálogos, IA geral, novas aventuras, cloud e recursos sociais não são gates deste MVP e permanecem P2. F05-J é homologação artística separada, conforme a decisão da Criadora. A UI não expõe relógio para avançar duração temporária; expiração continua coberta por testes do motor.
+A lacuna atual de **2,75 pontos** é exclusivamente a homologação visual mínima de F05-J. F00-R1-ACC-01 e F00-R1-CI-VERIFY estão concluídas. A decomposição executável, com IDs, dependências, tipo de trabalho, aceite e classificação P0/P1/P2, está em "Pacotes residuais até 100%" ao final deste documento. Os 3 perfis de criatura e 5 magias executáveis continuam sendo apenas o recorte documentado; cobertura integral dos catálogos, IA geral, novas aventuras, cloud e recursos sociais não são gates deste MVP e permanecem P2. F05-J é homologação artística separada, conforme a decisão da Criadora. A UI não expõe relógio para avançar duração temporária; expiração continua coberta por testes do motor.
 
 ## Roadmap incremental e backlog obrigatório do MVP
 
@@ -401,7 +413,7 @@ Ordem de execução recomendada. Cada entrada contém objetivo, estado, priorida
 ### 16. F00-R1 — Homologar o jogo em desktop e mobile
 
 - **Objetivo:** validar ponta a ponta os fluxos essenciais e as barreiras de uso.
-- **Estado atual:** Parcial; os critérios locais desta retomada foram validados. A execução remota do workflow, auditoria WCAG integral e aprovação artística F05-J permanecem separadas/pendentes.
+- **Estado atual:** Parcial; os critérios locais e a execução remota da CI sem publicação foram validados. Auditoria WCAG integral e homologação artística F05-J permanecem separadas/pendentes; smoke test no domínio publicado pertence à F22-A.
 - **Prioridade:** P0.
 - **Dependências:** F05-J e F06-A–F18-A.
 - **Escopo:** testes de navegador de cadastro/entrada local, criação/edição, aventura, pistas, combate, progressão, save/resume e final; operação por teclado, foco, nomes acessíveis, movimento reduzido e estados de carregamento.
@@ -423,10 +435,10 @@ Ordem de execução recomendada. Cada entrada contém objetivo, estado, priorida
 - Codificação: teste de regressão anterior cobre os 87 rótulos corrigidos de `pt-BR`; esta revisão removeu sequências UTF-8 mal decodificadas de pontuação nos catálogos de classes, talentos, espécies, subclasses, equipamentos, monstros e magias. O teste em `catalog-localization.spec.ts` percorre todas as categorias do manifest e rejeita caracteres de controle indevidos. “Âmbar” em `miniature-components.json` foi conferido como palavra legítima, não mojibake.
 - O retry de carregamento do catálogo revelou promessa rejeitada retida em cache. `CharacterService` agora descarta a promessa falha para permitir nova tentativa; regressão em `character.service.spec.ts` e confirmação por falha/recovery via navegador.
 - O aviso de orçamento CSS do editor de aparência foi eliminado sem elevar o limite: regras duplicadas/sobrescritas e seletores sem elemento correspondente removidos de `miniature-appearance-editor.css`; arquivo reduzido de 26.172 para 20.113 bytes, abaixo do orçamento de 20 kB reportado. Capturas do editor nos três viewports estão acima. A revisão de F05-J continua separada.
-- Workflow Pages atualizado para executar `npm test -- --watch=false` antes de `npm run build:pages`. Build e suíte passaram localmente. Uma simulação local serviu `404.html` como fallback da rota direta, carregou shell, bundle e manifest (200) e deixou a guarda redirecionar a sessão visitante. Não houve dispatch/execução remota de CI, smoke test do domínio publicado ou publicação.
+- Workflow Pages atualizado para executar `npm test -- --watch=false` antes de `npm run build:pages`. Build e suíte passaram localmente. Uma simulação local serviu `404.html` como fallback da rota direta, carregou shell, bundle e manifest (200) e deixou a guarda redirecionar a sessão visitante. Naquele registro ainda não havia execução remota; F00-R1-CI-VERIFY posterior comprova a CI verde sem deploy. Smoke test do domínio publicado e publicação permanecem fora desta homologação.
 - Validação final: `npm.cmd test -- --watch=false` — 678 testes em 76 arquivos; builds `npm.cmd run build` e `npm.cmd run build:pages` passaram sem aviso de orçamento CSS; `git diff --check` passou com somente avisos de normalização LF/CRLF. Nenhum erro de console/overflow nos fluxos de navegador exercitados.
-- **Critérios desta retomada:** criação completa 12/12 classes — cumprido; editar/salvar/reabrir — cumprido; larguras 320/768/1024 nos fluxos criador/editor/biblioteca/tabuleiro e 390/1440 no playthrough — cumprido no recorte documentado; teclado/foco/nomes/reduced-motion — cumprido para controles exercitados, auditoria WCAG integral não alegada; isolamento — evidência F18-A anterior reutilizada; persistência e falha transitória de rede — cumpridos; build/rotas Pages local — cumpridos por build e fallback simulado; CI remoto — não comprovado; aviso CSS — corrigido sem alterar orçamento; localização/regra — corrigidos com regressões; suíte/builds/diff-check — cumpridos.
-- **Ainda não homologado:** execução do workflow no GitHub Actions e smoke test da versão publicada (reservados para F22-A, não executados); auditoria abrangente de acessibilidade e todos os fluxos em cada uma das cinco larguras; homologação artística F05-J. A ausência de artes não bloqueou mecânicas. F22-A não foi iniciada.
+- **Critérios desta retomada:** criação completa 12/12 classes — cumprido; editar/salvar/reabrir — cumprido; larguras 320/768/1024 nos fluxos criador/editor/biblioteca/tabuleiro e 390/1440 no playthrough — cumprido no recorte documentado; teclado/foco/nomes/reduced-motion — cumprido para controles exercitados, auditoria WCAG integral não alegada; isolamento — evidência F18-A anterior reutilizada; persistência e falha transitória de rede — cumpridos; build/rotas Pages local — cumpridos por build e fallback simulado; CI remoto — concluído posteriormente no run 48857352624 sem deploy; aviso CSS — corrigido sem alterar orçamento; localização/regra — corrigidos com regressões; suíte/builds/diff-check — cumpridos.
+- **Ainda não homologado:** smoke test da versão publicada (reservado para F22-A, não executado); auditoria abrangente de acessibilidade e todos os fluxos em cada uma das cinco larguras; homologação artística F05-J. A ausência de artes não bloqueou mecânicas. F22-A não foi iniciada.
 - Chromium mediu o início da aplicação nas larguras 320, 390, 768, 1024 e 1440 CSS px: document/body mantiveram a largura do viewport, `main` estava visível e nenhum erro de página ocorreu. A tecla Tab moveu o foco para o link de início nomeado. Em 390 px, o nome foi digitado pelo campo real do criador, manteve-se após avançar e a largura do documento continuou 390 px. Isso não substitui percorrer todas as ações/jornadas em cada largura nem a inspeção integral de acessibilidade.
 - A checagem de codificação encontrou 87 rótulos do locale `pt-BR` com `?` literal substituindo acentos; foram corrigidos. Um teste de regressão impede placeholders `?` nas traduções e verifica “Surto de Ação” e “Ancestralidade Dracônica”; a interface atualizada exibiu corretamente os doze nomes de classe.
 - Dois playthroughs Chromium pelos controles reais chegaram a estado terminal: desktop concluiu a investigação, recebeu 150 XP/500 CP/equipamento, conjurou Hunter’s Mark (concentração em Skeleton, minuto 60), venceu o encontro (75 XP) e a aventura terminou em sucesso; no mobile 390×844, a mesma jornada investigativa terminou em derrota após as salvaguardas contra a morte, sem recompensa de clímax. Evidências: `artifacts/f00-combat-terminal-ui.png` (sucesso desktop), `artifacts/f00-mobile-combat-terminal-ui.png` (derrota mobile), mais `f00-crypt-dialogue-clues.png` e `f00-deduction-ui.png`.
@@ -530,7 +542,7 @@ F06-A, F07-A, F08-A, F09-A, F10-A e F15-A foram concluídas localmente em 2026-1
 
 ### Registro histórico — fechamento local F00-R1 (79,00%, antes de F09-B)
 
-O checklist e a matriz residual abaixo registram sessões F00-R1 anteriores à F09-B. Para o estado ativo, use a estimativa de 95,25%, os critérios F00-R1-ACC-01 e as seções F04-R1-EDIT-01, F17-B e F11/F12/F13-B; as seções F09-B/F00-R1 abaixo são registros históricos.
+O checklist e a matriz residual abaixo registram sessões F00-R1 anteriores à F09-B. Para o estado ativo, use a estimativa de 97,25%, os critérios F00-R1-ACC-01 e F00-R1-CI-VERIFY e as seções F04-R1-EDIT-01, F17-B e F11/F12/F13-B; as seções F09-B/F00-R1 abaixo são registros históricos.
 
 ### Critérios desta retomada e evidência
 
@@ -560,21 +572,19 @@ O checklist e a matriz residual abaixo registram sessões F00-R1 anteriores à F
 | Testes, builds e diff | **Cumprido** | npm.cmd test -- --watch=false: 725 testes em 77 arquivos; --account-matrix passou em 1024 e 390 px; node --check passou. npm.cmd run build e npm.cmd run build:pages passaram sequencialmente, bundle inicial 647,52 kB, sem avisos. git diff --check saiu com código 0; Git apenas alertou que CRLF será normalizado em arquivos LF. |
 ### Decomposição objetiva dos pontos restantes
 
-Os pesos da matriz não mudaram. A fotografia agora é **95,25/100**, portanto faltam **4,75 pontos**. Os itens abaixo fecham os déficits atuais; cada aceite limita a entrega ao comportamento especificado. "Depois do MVP" identifica cobertura que os documentos técnicos excluem explicitamente da primeira aventura, mesmo quando permanece no catálogo.
+Os pesos da matriz não mudaram. A fotografia agora é **97,25/100**, portanto faltam **2,75 pontos**. Os itens abaixo fecham os déficits atuais; cada aceite limita a entrega ao comportamento especificado. "Depois do MVP" identifica cobertura que os documentos técnicos excluem explicitamente da primeira aventura, mesmo quando permanece no catálogo.
 
 | ID e pacote; crédito restante | Tipo, prioridade e dependências | Trabalho/funcionalidade que falta e aceite objetivo |
 |---|---|---|
 | **F05-J — Homologar personalização visual mínima (2,75 pp)** | Homologação artística separada; P0 para fechar o pacote visual; depende de F04-J e editor integrado | Revisar combinações existentes de 3 bases, camadas faciais/cabelo disponíveis, paleta, persistência, reabertura e exportação. Aceite: aprovação/rejeição explícita da Criadora para as combinações atuais; defeitos mecânicos reproduzidos recebem regressão. Criação de novas artes/cabelos/roupas fica P2. Este aceite não será substituído por Axe ou screenshots automáticas. |
-| **F00-R1-CI-VERIFY — Pipeline sem publicação (2,00 pp)** | Validação remota; P0; depende de F00-R1-E2E-02 e `.github/workflows/ci.yml` | Executar em PR/dispatch o workflow CI isolado, verificar `npm ci`, testes, builds padrão/Pages e Chromium; provar por log que nenhum job de deploy/publicação existe nessa execução. Aceite: execução remota verde e artefatos de evidência/summary acessíveis. Não exige domínio publicado; smoke test do Pages publicado fica para F22-A, que exige autorização. |
 
 ### Ordem até 100% e fronteiras de escopo
 
-1. **F00-R1-CI-VERIFY:** obter resultado remoto verde do workflow, testes, builds e Chromium sem deploy/publicação.
-2. **F05-J:** homologação visual independente pela Criadora. Arte nova não bloqueia a parte mecânica, mas o pacote visual ponderado não chega a 100% sem esta decisão.
-3. **F22-A:** somente após F00-R1 e com autorização; workflow Pages, publicação e smoke test do domínio. Não iniciada nesta sessão.
+1. **F05-J:** próxima tarefa, homologação visual independente pela Criadora. Arte nova não bloqueia mecânicas, mas o pacote visual ponderado não chega a 100% sem esta decisão.
+2. **F22-A:** somente após F00-R1 e com autorização; workflow Pages, publicação e smoke test do domínio. Não iniciada nesta sessão.
 
 Cobertura efetiva declarada: **5/339 magias** executáveis, **3/235 perfis de criatura** executáveis e, entre as características de classe de nível 1–2 catalogadas, **5 executáveis ou parcialmente executáveis**: Second Wind, Action Surge, Cunning Action (Dash/Disengage; Hide indisponível), Expertise de Ladino e Hunter’s Mark/Favored Enemy. Quatro recursos adicionais de classe são reconciliados/persistidos sem efeito ativo completo: Channel Divinity, Wild Shape, Monk’s Focus e Sorcery Points. As demais características auditadas têm indisponibilidade e motivo explícitos na ficha. Assim, 334 magias e 232 criaturas, além de traits não mapeados (incluindo efeitos de área, Multiattack e Undead Fortitude), continuam explicitamente indisponíveis; ver `SPELLCASTING.md` e `COMBAT.md`. Implementar os catálogos completos não é requisito de O Eco Sem Nome. IA tática geral, características de classe após nível 2, novas aventuras, editor F19/F20, sincronização online, arte adicional e comunidade são P2 e permanecem no backlog pós-MVP.
 
 ### Próxima execução e bloqueios verificáveis
 
-A próxima tarefa concreta é **F00-R1-CI-VERIFY — pipeline remoto sem publicação**, dependente do aceite local de F00-R1-ACC-01 e de F00-R1-E2E-02. F05-J segue separada e depende da decisão artística da Criadora. F22-A e o smoke test no domínio publicado continuam fora desta sessão.
+A próxima tarefa concreta é **F05-J — homologar a personalização visual mínima**, mediante revisão e decisão artística da Criadora. F00-R1-CI-VERIFY foi concluída pelo run [48857352624](https://github.com/AmandokaMagicka/AmandokaMagicka.github.io/actions/runs/48857352624); F22-A e o smoke test no domínio publicado permanecem fora desta sessão e dependem de autorização própria.

@@ -1,8 +1,17 @@
 # Memória de desenvolvimento
 
+## Atualização F00-R1-CI-VERIFY — CI remota sem publicação (2026-12-11)
+
+A prontidão ponderada sobe de **95,25% para 97,25%**; restam **2,75 pontos**, sem alteração de pesos. F00-R1-CI-VERIFY foi concluída. Próxima tarefa: **F05-J**, homologação artística separada pela Criadora. F22-A não foi iniciada e nada foi publicado.
+
+- Branch exclusiva `codex/f00-r1-ci-verify-20261211`, commit validado `3a2583befabf8dc1cb21dae1328c17bdc7a5abdc`. A branch foi enviada sem PR ou merge. O commit inclui código/testes/documentação necessários ao snapshot executado; artefato visual modificado, estudos/referências artísticas e script auxiliar não foram enviados.
+- [GitHub Actions run 48857352624](https://github.com/AmandokaMagicka/AmandokaMagicka.github.io/actions/runs/48857352624): evento `push`, `Validate without publishing`, `success`, 4m57s. Passaram instalação `npm ci`, instalação do Chromium, testes automatizados, build padrão, build Pages e Playwright `test:e2e:f00` em runner Ubuntu. O resultado da etapa de testes é verde; a contagem exata não foi inferida do sumário de etapas.
+- `.github/workflows/ci.yml` possui permissão apenas `contents: read` e não define job/etapa de deploy. O gatilho `push` está limitado à branch exclusiva. `.github/workflows/pages.yml` foi mantido fora do commit desta homologação; o workflow Pages não foi dispatchado e a API confirmou **zero execuções** dele na branch. Nenhum push foi feito em `main`.
+- A API registrou zero artefatos anexados; a página do run e seus estados de etapa são a evidência remota acessível. Não foi armazenado bundle/build como artefato. Smoke test do domínio publicado permanece reservado à F22-A. A documentação atualizada está em [docs/ROADMAP.md](docs/ROADMAP.md).
+
 ## Atualização F00-R1-ACC-01 — recuperação e isolamento da conta local (2026-12-11)
 
-A prontidão ponderada sobe de **93,25% para 95,25%**; restam **4,75 pontos**, sem alteração de pesos. F00-R1-ACC-01 está concluída. Próxima tarefa concreta: **F00-R1-CI-VERIFY**, execução remota do workflow sem deploy; **F05-J** segue exclusivamente como homologação artística. Nada foi publicado.
+A prontidão ponderada subiu de **93,25% para 95,25%**; restavam **4,75 pontos**, sem alteração de pesos. F00-R1-ACC-01 está concluída. Naquele registro, a próxima tarefa era F00-R1-CI-VERIFY; ela foi concluída posteriormente conforme a atualização acima. **F05-J** segue exclusivamente como homologação artística. Nada foi publicado.
 
 - O novo `tools/f00-responsive-e2e.cjs --account-matrix` percorreu cadastro, login, logout, restauração após reload, saída recuperável após falha de armazenamento, troca entre duas contas e acesso direto desautorizado a quatro rotas em 1024×900 e 390×900. A UI preservou ambos os registros locais; após restaurar os bytes de conta, o login pela interface voltou a funcionar.
 - Em ambos os viewports, JSON de conta malformado e envelope futuro foram preservados byte a byte, a interface explicou a recuperação e não aceitou sobrescrita. Leitura bloqueada do armazenamento também produziu mensagem recuperável sem erro de página. Playwright não encontrou exceções JavaScript.

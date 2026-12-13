@@ -145,6 +145,11 @@ export class MiniatureAppearanceEditorComponent implements OnChanges {
     const component = slot === 'skin' ? this.bodyComponent : this.selectedComponent;
     return layer?.colors?.[slot] ?? component?.colorSlots?.[slot] ?? '#ffffff';
   }
+  get customColorSlots(): string[] {
+    if (this.activeCategory === 'body' || this.activeCategory === 'skin-tone') return [];
+    return Object.keys(this.selectedComponent?.colorSlots ?? {});
+  }
+  colorSlotLabel(slot: string): string { return ({ skin: 'pele', iris: 'íris', hair: 'cabelo', brow: 'sobrancelha', beard: 'barba', fabric: 'tecido', trim: 'detalhes', leather: 'couro', metal: 'metal', grip: 'empunhadura', surface: 'superfície', gem: 'gema' } as Record<string, string>)[slot] ?? slot; }
   get canUndo(): boolean { return this.historyIndex > 0; }
   get canRedo(): boolean { return this.historyIndex < this.history.length - 1; }
   get activeBodyTypeName(): string {
@@ -166,7 +171,25 @@ export class MiniatureAppearanceEditorComponent implements OnChanges {
     });
   }
 
-  selectCategory(category: EditorCategory): void { this.activeCategory = category; this.searchQuery = ''; this.availabilityFilter = 'all'; }
+  selectCategory(category: EditorCategory): void {
+    this.activeCategory = category;
+    this.searchQuery = '';
+    this.availabilityFilter = 'all';
+    this.portrait = this.isFacialCategory(category);
+    this.zoom = 1;
+  }
+  isFacialCategory(category: EditorCategory): boolean {
+    return ['face', 'eyes', 'eyebrows', 'nose', 'mouth', 'makeup', 'hair', 'beard'].includes(category);
+  }
+  thumbnailTransformOrigin(category: EditorCategory): string {
+    const focusY: Partial<Record<EditorCategory, number>> = {
+      face: 0.105, eyes: 0.14, eyebrows: 0.085, nose: 0.13, mouth: 0.18,
+      makeup: 0.16, hair: 0.055, beard: 0.17,
+    };
+    const scale = 5;
+    const origin = ((0.5 - scale * (focusY[category] ?? 0.12)) / (1 - scale)) * 100;
+    return `50% ${origin.toFixed(2)}%`;
+  }
   selectEyebrowSide(side: 'left' | 'right'): void { this.activeEyebrowSide = side; }
   changeZoom(delta: number): void { this.zoom = Math.min(2, Math.max(0.7, Math.round((this.zoom + delta) * 10) / 10)); }
   randomize(): void {
@@ -224,9 +247,10 @@ export class MiniatureAppearanceEditorComponent implements OnChanges {
   selectCustomSkinColor(color: string): void {
     this.selectCustomColor('skin', color);
   }
-  selectCustomColor(slot: 'skin' | 'iris', color: string): void {
-    const layer = slot === 'skin' ? this.bodyLayer : this.selectedLayer;
-    const component = slot === 'skin' ? this.bodyComponent : this.selectedComponent;
+  selectCustomColor(slot: string, color: string): void {
+    const bodyColor = (this.activeCategory === 'skin-tone' || this.activeCategory === 'body') && slot === 'skin';
+    const layer = bodyColor ? this.bodyLayer : this.selectedLayer;
+    const component = bodyColor ? this.bodyComponent : this.selectedComponent;
     if (!layer || !component?.colorSlots?.[slot] || !/^#[\da-fA-F]{6}$/.test(color)) return;
     const layers = this.appearance.layers.map((item) => item.id === layer.id ? { ...item, colors: { ...item.colors, [slot]: color } } : item);
     this.recordChange({ ...this.appearance, layers });

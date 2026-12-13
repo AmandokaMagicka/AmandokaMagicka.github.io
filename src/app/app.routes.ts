@@ -1,17 +1,16 @@
+import { isDevMode } from '@angular/core';
 import { Routes } from '@angular/router';
-import { AboutPage } from './features/home/about-page';
 import { HomePage } from './features/home/home-page';
-import { ProfilePage } from './features/profile/profile-page';
-import { DicePage } from './features/dice/dice-page';
-import { LegacyPage } from './features/home/legacy-page';
 import { characterCreatorSessionGuard } from './features/characters/character-creator.guard';
 
 export const routes: Routes = [
   { path: '', component: HomePage, title: 'Início | Amandoka Magicka' },
-  { path: 'sobre', component: AboutPage, title: 'Sobre | Amandoka Magicka' },
-  { path: 'legado', component: LegacyPage, title: 'Seu legado | Amandoka Magicka' },
-  { path: 'perfil', component: ProfilePage, title: 'Perfil local | Amandoka Magicka' },
-  { path: 'dados', component: DicePage, title: 'Dados & rolagens | Amandoka Magicka' },
+  { path: 'sobre', loadComponent: () => import('./features/home/about-page').then((page) => page.AboutPage), title: 'Sobre | Amandoka Magicka' },
+  { path: 'legado', loadComponent: () => import('./features/home/legacy-page').then((page) => page.LegacyPage), title: 'Seu legado | Amandoka Magicka' },
+  { path: 'perfil', loadComponent: () => import('./features/profile/profile-page').then((page) => page.ProfilePage), title: 'Perfil local | Amandoka Magicka' },
+  { path: 'dados', loadComponent: () => import('./features/dice/dice-page').then((page) => page.DicePage), title: 'Dados & rolagens | Amandoka Magicka' },
+  { path: 'dev/estudio-assets', loadComponent: () => import('./features/characters/miniature-asset-studio-page').then((page) => page.MiniatureAssetStudioPage),
+    canActivate: [() => isDevMode()], title: 'Estúdio de Assets | Amandoka Magicka' },
   { path: 'personagens', pathMatch: 'full', loadComponent: () => import('./features/characters/character-library-page').then((page) => page.CharacterLibraryPage),
     canActivate: [characterCreatorSessionGuard], title: 'Meus personagens | Amandoka Magicka' },
   { path: 'personagens/:id/ficha', loadComponent: () => import('./features/characters/character-sheet-page').then((page) => page.CharacterSheetPage),

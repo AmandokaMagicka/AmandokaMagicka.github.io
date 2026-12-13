@@ -46,6 +46,19 @@ const character = { id: 'character-1', name: 'Mira', status: 'complete', species
   equipment: {}, miniatureAppearance: originalAppearance } as CharacterRecord;
 
 describe('MiniatureAppearanceEditorComponent', () => {
+  it('automatically opens facial categories in portrait and centers their card thumbnails', () => {
+    const fixture = createEditor();
+    const editor = fixture.componentInstance;
+    for (const category of ['face', 'eyes', 'eyebrows', 'nose', 'mouth', 'makeup', 'hair', 'beard'] as const) {
+      editor.selectCategory(category);
+      expect(editor.portrait).toBe(true);
+    }
+    expect(editor.thumbnailTransformOrigin('eyes')).toBe('50% 5.00%');
+    expect(editor.thumbnailTransformOrigin('hair')).not.toBe(editor.thumbnailTransformOrigin('mouth'));
+    editor.selectCategory('body');
+    expect(editor.portrait).toBe(false);
+  });
+
   let colorize: ReturnType<typeof vi.fn>;
   beforeEach(() => {
     colorize = vi.fn().mockResolvedValue('data:image/png;base64,test');

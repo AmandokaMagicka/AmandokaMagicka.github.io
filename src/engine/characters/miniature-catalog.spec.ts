@@ -58,8 +58,35 @@ describe('character miniature component catalog', () => {
     expect(getMiniatureComponents(catalog)).toHaveLength(22);
     expect(getMiniatureComponents(catalog, 'body').filter((component) => component.artworkStatus === 'available').map((component) => component.id))
       .toEqual(['miniature.body.humanoid-masculine', 'miniature.body.humanoid-feminine', 'miniature.body.humanoid-androgynous']);
-    expect(catalog.availableImagePaths).toHaveLength(27);
+    expect(catalog.availableImagePaths).toHaveLength(42);
     expect(catalog.categories.eyes.find((item) => item.id === 'miniature.eyes.angular-serious')?.colorSlotModes).toEqual({ iris: 'shaded-iris' });
+    const calibratedBodies = catalog.categories.body.filter((body) => body.artworkStatus === 'available');
+    const iris = catalog.categories.eyes.find((item) => item.id === 'miniature.eyes.angular-serious');
+    const hair = catalog.categories.hair.find((item) => item.id === 'miniature.hair.short-layered');
+    for (const body of calibratedBodies) {
+      expect(body.studioMasksByBody?.[body.id]?.colorMasks['skin']).toBeDefined();
+      expect(iris?.studioMasksByBody?.[body.id]?.colorMasks['iris']).toBeDefined();
+      expect(hair?.studioMasksByBody?.[body.id]?.colorMasks['hair']).toBeDefined();
+      for (const side of ['left', 'right']) {
+        const brow = catalog.categories.eyebrows.find((item) => item.id === (side === 'left' ? 'miniature.eyebrows.angular-stern.left' : 'miniature.eyebrows.angular-stern.right'));
+        expect(brow?.studioMasksByBody?.[body.id]?.colorMasks['brow']).toBeDefined();
+      }
+    }
+  });
+
+  it('keeps the checked-in anatomical map individual to every available body and fits each facial asset per base', () => {
+    const catalog = validateMiniatureCatalog(rawMiniatureCatalog as unknown, { speciesIds });
+    const bodyBases = catalog.categories.body.filter((body) => body.artworkStatus === 'available');
+    const requiredVisibleAnchors = catalog.standardAnchors.filter((name) => name !== 'ear-right');
+    for (const body of bodyBases) {
+      expect(Object.keys(body.anchors)).toEqual(expect.arrayContaining(requiredVisibleAnchors));
+    }
+    for (const category of ['eyes', 'eyebrows', 'nose', 'mouth', 'hair'] as const) {
+      for (const component of catalog.categories[category].filter((item) => item.artworkStatus === 'available')) {
+        for (const body of bodyBases) expect(component.headFits?.[body.id]).toBeDefined();
+      }
+    }
+    expect(bodyBases.every((body) => body.anchors['ear-right'] === undefined)).toBe(true);
   });
 
   it('keeps both body bases and the facial layers selectable in the real catalog', () => {

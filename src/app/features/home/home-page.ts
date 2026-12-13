@@ -3,14 +3,23 @@ import { RouterLink } from '@angular/router';
 import { TarotCardComponent } from '../../shared/components/tarot-card/tarot-card';
 import { LocalAccountService } from '../../core/profile/local-account.service';
 import { LocalProfileService } from '../../core/profile/local-profile.service';
+import { PersonalHomeDashboard } from './personal-home-dashboard';
+import { LazyImageDirective } from '../../shared/directives/lazy-image.directive';
 
 @Component({
   selector: 'app-home-page',
   standalone: true,
-  imports: [RouterLink, TarotCardComponent],
+  imports: [RouterLink, TarotCardComponent, PersonalHomeDashboard, LazyImageDirective],
   template: `
+    @if (accounts.signedIn) {
+      @defer (when accounts.signedIn) {
+        <app-personal-home-dashboard />
+      } @placeholder {
+        <div class="personal-home-placeholder" role="status">Preparando seu painel pessoal…</div>
+      }
+    } @else {
     <section class="home-hero" aria-labelledby="home-title">
-      <img class="hero-background" src="assets/scenes/astral-citadel-hero.png" alt="" aria-hidden="true" />
+      <img class="hero-background" [appLazyImage]="'assets/scenes/astral-citadel-hero.png'" [webpSrc]="'assets/scenes/astral-citadel-hero.webp'" appImageLoading="eager" appImagePriority="high" alt="" aria-hidden="true" />
       <div class="hero-copy">
         <p class="eyebrow"><span aria-hidden="true">✦</span> UM UNIVERSO DE RPG E MISTÉRIO</p>
         <h1 id="home-title">A sua jornada<br />começa <em>sob as estrelas.</em></h1>
@@ -23,7 +32,7 @@ import { LocalProfileService } from '../../core/profile/local-profile.service';
         <p class="hero-footnote">@if (hasCompletedProfile) { Continue sua jornada no seu próprio ritmo. } @else { Um refúgio para quem vive histórias extraordinárias. }</p>
       </div>
       <div class="hero-brand" aria-label="Amandoka Magicka">
-        <img class="hero-emblem" src="assets/brand/arcane-emblem.png" alt="" />
+        <img class="hero-emblem" [appLazyImage]="'assets/brand/arcane-emblem.png'" [webpSrc]="'assets/brand/arcane-emblem.webp'" appImageLoading="eager" alt="" />
         <span class="hero-brand-name">Amandoka</span>
         <span class="hero-brand-subtitle"><i aria-hidden="true"></i><span>MAGICKA</span><i aria-hidden="true"></i></span>
         <span class="hero-brand-ornament" aria-hidden="true">✧ · ✦ · ✧</span>
@@ -46,16 +55,17 @@ import { LocalProfileService } from '../../core/profile/local-profile.service';
         </button>
         }
         <a class="discovery-card dice-card" routerLink="/dados">
-          <img class="dice-card-art" src="assets/scenes/amethyst-dice-card.png" alt="" loading="lazy" />
+          <img class="dice-card-art" [appLazyImage]="'assets/scenes/amethyst-dice-card.png'" [webpSrc]="'assets/scenes/amethyst-dice-card.webp'" alt="" />
           <div class="card-copy"><p class="eyebrow">FERRAMENTA DE JOGO</p><h3>Dados &amp; rolagens</h3><p>Prepare expressões, role seus dados e consulte o histórico guardado neste dispositivo.</p><span class="card-link">Abrir os dados <span aria-hidden="true">↗</span></span></div>
         </a>
         <a class="discovery-card legacy-card" routerLink="/legado">
-          <img src="assets/mystic/zodiac-scorpio-sample.png" alt="Ilustração original do signo de Escorpião" loading="lazy" />
+          <img [appLazyImage]="'assets/mystic/zodiac-scorpio-sample.png'" [webpSrc]="'assets/mystic/zodiac-scorpio-sample.webp'" alt="Ilustração original do signo de Escorpião" />
           <div class="card-copy"><p class="eyebrow">SUA HISTÓRIA</p><h3>Seu legado</h3><p>Conheça o universo, os personagens e as memórias que poderão acompanhar sua jornada.</p><span class="card-link">Conhecer o universo <span aria-hidden="true">↗</span></span></div>
         </a>
       </div>
       <p class="world-note"><span aria-hidden="true">✧</span> Campanhas e personagens ainda não estão disponíveis. Seus espaços permanecem reservados para futuras aventuras.</p>
     </section>
+    }
   `,
   styleUrl: './home-page.css',
 })
@@ -65,10 +75,10 @@ export class HomePage {
   get hasCompletedProfile(): boolean { this.profiles.revision(); return this.accounts.signedIn && !!this.profiles.profile?.zodiacId; }
   openRegistration(): void { document.dispatchEvent(new CustomEvent('amandoka-register')); }
   readonly fanCards = [
-    { src: 'assets/mystic/arcana-sun-sample.png', alt: 'Gravura mística do Sol radiante sobre um jardim', caption: 'O Sol', number: 'XIX' },
-    { src: 'assets/mystic/arcana-star-sample.png', alt: 'Gravura mística de uma mulher sob a estrela da noite', caption: 'A Estrela', number: 'XVII' },
-    { src: 'assets/mystic/arcana-high-priestess-sample.png', alt: 'Gravura mística da Sacerdotisa entre dois pilares', caption: 'A Sacerdotisa', number: 'II' },
-    { src: 'assets/mystic/arcana-empress-sample.png', alt: 'Gravura mística da Imperatriz em seu jardim', caption: 'A Imperatriz', number: 'III' },
-    { src: 'assets/mystic/arcana-moon-sample.png', alt: 'Gravura mística de uma lua sobre duas torres e um caminho', caption: 'A Lua', number: 'XVIII' },
+    { src: 'assets/mystic/arcana-sun-sample.png', webpSrc: 'assets/mystic/arcana-sun-sample.webp', alt: 'Gravura mística do Sol radiante sobre um jardim', caption: 'O Sol', number: 'XIX' },
+    { src: 'assets/mystic/arcana-star-sample.png', webpSrc: 'assets/mystic/arcana-star-sample.webp', alt: 'Gravura mística de uma mulher sob a estrela da noite', caption: 'A Estrela', number: 'XVII' },
+    { src: 'assets/mystic/arcana-high-priestess-sample.png', webpSrc: 'assets/mystic/arcana-high-priestess-sample.webp', alt: 'Gravura mística da Sacerdotisa entre dois pilares', caption: 'A Sacerdotisa', number: 'II' },
+    { src: 'assets/mystic/arcana-empress-sample.png', webpSrc: 'assets/mystic/arcana-empress-sample.webp', alt: 'Gravura mística da Imperatriz em seu jardim', caption: 'A Imperatriz', number: 'III' },
+    { src: 'assets/mystic/arcana-moon-sample.png', webpSrc: 'assets/mystic/arcana-moon-sample.webp', alt: 'Gravura mística de uma lua sobre duas torres e um caminho', caption: 'A Lua', number: 'XVIII' },
   ];
 }

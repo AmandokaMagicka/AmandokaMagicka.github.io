@@ -54,7 +54,7 @@ describe('App', () => {
     expect(rendered.querySelector('.auth-dialog h1')?.textContent).toContain('Criar uma conta');
   });
 
-  it('sends a connected account without a completed profile to personalization', async () => {
+  it('shows a personal dashboard for an account without a completed profile', async () => {
     seedConnectedAccount('Incomplete');
     const fixture = TestBed.createComponent(App);
     await TestBed.inject(Router).navigateByUrl('/');
@@ -63,12 +63,9 @@ describe('App', () => {
     fixture.detectChanges();
 
     const rendered = fixture.nativeElement as HTMLElement;
-    expect(rendered.querySelector('.hero-actions')?.textContent).toContain('Completar meu perfil');
-    expect(rendered.querySelector('.hero-actions')?.textContent).toContain('Rolar os dados');
-    rendered.querySelector<HTMLAnchorElement>('.hero-actions .primary-link')?.click();
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect(TestBed.inject(Router).url).toContain('/perfil?mode=create');
+    expect(rendered.querySelector('.personal-home h1')?.textContent).toContain('Incomplete');
+    expect(rendered.querySelector('.personal-secondary-action')?.getAttribute('href')).toBe('/dados');
+    expect(rendered.querySelector('.home-hero')).toBeNull();
   });
 
   it('removes profile creation calls for a connected account with a completed profile', async () => {
@@ -82,15 +79,11 @@ describe('App', () => {
     fixture.detectChanges();
 
     const rendered = fixture.nativeElement as HTMLElement;
-    expect(rendered.querySelector('.hero-actions .primary-link')).toBeNull();
-    expect(rendered.querySelector('.hero-actions')?.textContent).toContain('Rolar os dados');
-    expect(rendered.querySelector('.hero-actions')?.textContent).not.toContain('Descobrir meu perfil');
-    expect(rendered.querySelector('.hero-actions')?.textContent).not.toContain('Criar minha conta');
-    expect(rendered.querySelector('.hero-copy .intro')?.textContent).not.toContain('Crie uma identidade');
-    expect(rendered.querySelector('.identity-card')?.getAttribute('aria-label')).toBeNull();
-    expect(rendered.querySelector('.identity-card')?.getAttribute('href')).toContain('/perfil');
-    expect(rendered.querySelector('.identity-card')?.textContent).toContain('Meu perfil');
-    expect(rendered.querySelector('.identity-card')?.textContent).not.toContain('Criar minha conta');
+    expect(rendered.querySelector('.personal-home h1')?.textContent).toContain('Ready');
+    expect(rendered.querySelector('.personal-secondary-action')?.getAttribute('href')).toBe('/dados');
+    expect(rendered.querySelector('.personal-card:last-child')?.getAttribute('href')).toBe('/perfil');
+    expect(rendered.querySelector('.personal-card:last-child')?.textContent).toContain('Meu perfil');
+    expect(rendered.querySelector('.home-hero')).toBeNull();
   });
 
   it('navigates to the about page', async () => {

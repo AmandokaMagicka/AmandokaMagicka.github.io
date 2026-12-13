@@ -1,0 +1,13 @@
+﻿const { chromium } = require('playwright');
+const fs = require('fs');
+(async()=>{
+ const browser=await chromium.launch({headless:true}); const page=await browser.newPage({viewport:{width:1440,height:900}}); const errors=[]; page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:4321/');
+ await page.locator('.guest-actions button').nth(1).click();
+ await page.locator('#account-nickname').fill('TesteEditor'); await page.locator('#account-password').fill('Amandoka!2026'); await page.locator('#account-confirm').fill('Amandoka!2026'); await page.locator('.auth-submit').click();
+ await page.waitForURL('**/perfil?mode=create'); await page.getByRole('button',{name:'Continuar para a identidade'}).click(); await page.locator('.identity-choice').first().click(); await page.getByRole('button',{name:'Áries',exact:true}).click(); await page.getByRole('button',{name:'Aplicar',exact:true}).click(); await page.getByRole('button',{name:'Continuar para concluir'}).click(); await page.getByRole('button',{name:'Finalizar perfil'}).click();
+ await page.locator('#user-menu-trigger').click(); await page.locator('.user-menu-panel a:has-text("Criar personagem")').click(); await page.getByRole('button',{name:'Iniciar novo rascunho'}).click(); await page.locator('.wizard-shell').waitFor();
+ fs.mkdirSync('artifacts/creator-workspace',{recursive:true});
+ for(const [w,h] of [[1920,1080],[1440,900],[1024,768],[768,1024],[390,844]]) {await page.setViewportSize({width:w,height:h}); await page.reload(); await page.locator('.wizard-shell').waitFor(); for(let n=1;n<=9;n++){if(w<=760 && await page.locator('.wizard-shell.nav-collapsed').count()) await page.locator('.wizard-sidebar .sidebar-heading button').click(); await page.locator('.step-tab').nth(n-1).click(); await page.waitForFunction(n=>document.querySelectorAll('.step-tab')[n-1]?.getAttribute('aria-current')==='step',n); if(w<=760) await page.locator('.wizard-sidebar .sidebar-heading button').click(); await page.screenshot({path:`artifacts/creator-workspace/${w}x${h}-${n}.png`}); const m=await page.evaluate(()=>{const p=document.querySelector('.step-panel').getBoundingClientRect(), f=document.querySelector('.wizard-actions').getBoundingClientRect();return {doc:document.documentElement.scrollWidth, width:innerWidth, panel:Math.round(p.width),height:Math.round(p.height),foot:Math.round(f.bottom),viewport:innerHeight}}); console.log(w,h,n,JSON.stringify(m)); if(m.doc>m.width||m.foot>m.viewport+1||m.height<60)throw Error('layout '+JSON.stringify(m)); }}
+ console.log('PAGE_ERRORS',JSON.stringify(errors)); await browser.close(); if(errors.length)process.exitCode=1;
+})().catch(e=>{console.error(e);process.exitCode=1});

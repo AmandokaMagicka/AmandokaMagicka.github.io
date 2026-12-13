@@ -66,6 +66,25 @@ describe('character miniature composition engine', () => {
     const incompatible = composeCharacterMiniature(appearance(), maskedCatalog, 'species.dragonborn', 'humanoid-standard');
     expect(incompatible.layers.find((layer) => layer.component === 'body')?.occlusionMask).toBeUndefined();
   });
+  it('combines per-asset, per-body masks on the body layer and applies component color masks by body', () => {
+    const skullMask = 'assets/miniatures/components/masks/skull.png';
+    const hairMask = 'assets/miniatures/components/masks/hairline.png';
+    const bodyColorMask = 'assets/miniatures/components/masks/body-color.png';
+    const selectedFace = { ...face, studioMasksByBody: { [body.id]: { colorMasks: {}, bodyOcclusionMask: skullMask } } };
+    const selectedHair = { ...hair, studioMasksByBody: { [body.id]: { colorMasks: { hair: hairMask }, bodyOcclusionMask: hairMask } } };
+    const selectedBody = { ...body, studioMasksByBody: { [body.id]: { colorMasks: { skin: bodyColorMask } } } };
+    const configured = appearance([
+      { id: 'layer:body', component: 'body', asset: { id: body.id, ...body.asset }, order: 10 },
+      { id: 'layer:face', component: 'face', asset: { id: face.id, ...face.asset }, order: 20 },
+      { id: 'layer:hair', component: 'hair', asset: { id: hair.id, ...hair.asset }, order: 30 },
+    ]);
+    const result = composeCharacterMiniature(configured, { ...catalog, categories: { ...catalog.categories, body: [selectedBody], face: [selectedFace], hair: [selectedHair] } }, 'species.human', 'humanoid-standard');
+    expect(result.layers[0].colorMasks).toMatchObject({ skin: bodyColorMask });
+    expect(result.layers[0].occlusionMasks).toEqual([skullMask, hairMask]);
+    expect(result.layers[0].occlusionMask).toBeUndefined();
+    expect(result.layers[2].colorMasks).toMatchObject({ hair: hairMask });
+  });
+
   it('uses the fitted anchor and scale for each head component and refuses an unfitted body', () => {
     const fittedHair: MiniatureCatalogComponent = { ...hair, compatibility: { ...hair.compatibility, requiresComponentIds: [] },
       headFits: { [body.id]: { anchor: 'head-top', scale: .75, offsetX: .01, offsetY: -.02, perspective: 'three-quarter-right' } } };
@@ -93,6 +112,18 @@ describe('character miniature composition engine', () => {
     const result = composeCharacterMiniature(configured, { ...catalog, categories: { ...catalog.categories, hair: [fittedHair] } }, 'species.human', 'humanoid-standard');
     expect(result.layers.find((layer) => layer.component === 'hair')?.source).toBe(variantPath);
     expect(configured.layers[1].asset.path).toBe(hair.asset.path);
+  });
+  it('infers a proportional rotation, scale, and translation from two shared anatomical anchors', () => {
+    const fittedBody = { ...body, anchors: { 'head-top': { x: .5, y: .08 }, eyes: { x: .5, y: .16 }, neck: { x: .5, y: .23 } } };
+    const fittedFace = { ...face, anchors: { 'head-top': { x: .3, y: .5 }, eyes: { x: .7, y: .5 } } };
+    const fittedCatalog = { ...catalog, categories: { ...catalog.categories, body: [fittedBody], face: [fittedFace] } };
+    const result = composeCharacterMiniature(appearance(), fittedCatalog, 'species.human', 'humanoid-standard');
+    const layer = result.layers.find((item) => item.component === 'face')!;
+    expect(layer.width).toBeCloseTo(20);
+    expect(layer.height).toBeCloseTo(40);
+    expect(layer.left).toBeCloseTo(40);
+    expect(layer.top).toBeCloseTo(-8);
+    expect(layer.rotation).toBeCloseTo(90);
   });
   it('resolves configured assets, sorts overlays, preserves frame proportions, and aligns shared anchors', () => {
     const result = composeCharacterMiniature(appearance(), catalog, 'species.human', 'humanoid-standard');

@@ -12,7 +12,7 @@ export class MiniatureImageProcessorService {
     colors: Readonly<Record<string, string>>,
     colorSlotModes: Readonly<Record<string, 'exact' | 'shaded-skin' | 'shaded-iris'>> = {},
     colorMasks: Readonly<Record<string, string>> = {},
-    occlusionMask?: string,
+    occlusionMask?: string | readonly string[],
   ): Promise<string> {
     if (!Object.keys(colors).length && !occlusionMask) return Promise.resolve(imagePath);
     const key = JSON.stringify([imagePath, stableColors(sourceSlots), stableColors(colors), colorSlotModes, stableColors(colorMasks), occlusionMask]);
@@ -31,7 +31,7 @@ export class MiniatureImageProcessorService {
     colors: Readonly<Record<string, string>>,
     colorSlotModes: Readonly<Record<string, 'exact' | 'shaded-skin' | 'shaded-iris'>>,
     colorMasks: Readonly<Record<string, string>>,
-    occlusionMask?: string,
+    occlusionMask?: string | readonly string[],
   ): Promise<string> {
     const image = await loadImage(imagePath);
     const canvas = document.createElement('canvas');
@@ -57,19 +57,26 @@ export class MiniatureImageProcessorService {
       const rgba = maskContext.getImageData(0, 0, canvas.width, canvas.height).data;
       const alpha = new Uint8ClampedArray(canvas.width * canvas.height);
       for (let i = 0; i < alpha.length; i++) alpha[i] = rgba[i * 4 + 3];
-      return { alpha, color: colors[slot] };
+      return { alpha, color: colors[slot], sourceColor: sourceSlots[slot] };
     }));
     if (masks.length) pixels = recolorHeadWithMasks(pixels, masks);
-    if (occlusionMask) {
-      const mask = await loadImage(occlusionMask);
-      if (mask.naturalWidth !== canvas.width || mask.naturalHeight !== canvas.height) throw new Error('As dimensões da máscara corporal não correspondem à base.');
-      const maskCanvas = document.createElement('canvas');
-      maskCanvas.width = canvas.width; maskCanvas.height = canvas.height;
-      const maskContext = maskCanvas.getContext('2d', { willReadFrequently: true });
-      if (!maskContext) throw new Error('Não foi possível processar a máscara corporal.');
-      maskContext.drawImage(mask, 0, 0);
-      const alpha = maskContext.getImageData(0, 0, canvas.width, canvas.height).data;
-      for (let index = 3; index < pixels.length; index += 4) pixels[index] = Math.round(pixels[index] * (255 - alpha[index]) / 255);
+    const occlusionPaths = typeof occlusionMask === 'string' ? [occlusionMask] : [...(occlusionMask ?? [])];
+    if (occlusionPaths.length) {
+      const masks = await Promise.all(occlusionPaths.map(async (path) => {
+        const mask = await loadImage(path);
+        if (mask.naturalWidth !== canvas.width || mask.naturalHeight !== canvas.height) throw new Error('As dimensões da máscara corporal não correspondem à base.');
+        const maskCanvas = document.createElement('canvas');
+        maskCanvas.width = canvas.width; maskCanvas.height = canvas.height;
+        const maskContext = maskCanvas.getContext('2d', { willReadFrequently: true });
+        if (!maskContext) throw new Error('Não foi possível processar a máscara corporal.');
+        maskContext.drawImage(mask, 0, 0);
+        return maskContext.getImageData(0, 0, canvas.width, canvas.height).data;
+      }));
+      for (let index = 3; index < pixels.length; index += 4) {
+        let remainingAlpha = pixels[index];
+        for (const mask of masks) remainingAlpha = Math.round(remainingAlpha * (255 - mask[index]) / 255);
+        pixels[index] = remainingAlpha;
+      }
     }
     imageData.data.set(pixels);
     context.putImageData(imageData, 0, 0);

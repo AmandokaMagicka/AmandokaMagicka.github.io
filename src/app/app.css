@@ -102,3 +102,11 @@ app-root { display:block; min-height:100vh; }
 
 @media(max-width:680px){.site-header .guest-actions button{box-sizing:border-box;min-width:4rem;min-height:36px;padding-inline:.8rem;border-radius:999px}.site-header .guest-actions .create-profile-button{min-width:6rem}}
 @media(max-width:360px){.site-header .guest-actions button{min-width:3.5rem;min-height:32px;padding-inline:.5rem}.site-header .guest-actions .create-profile-button{min-width:5.2rem}}
+
+/* Área de trabalho compartilhada do editor de personagens. */
+.app-shell:has(.character-creator-page.editing) { height:100dvh; min-height:0; overflow:hidden; }
+.main-area:has(.character-creator-page.editing) { min-height:0; }
+.page-content:has(.character-creator-page.editing) { width:100%; max-width:none; min-height:0; padding:0; display:flex; }
+.main-area:has(.character-creator-page.editing) .app-footer { display:none; }
+.app-shell:has(.character-creator-page.editing) .site-header { flex:none; }
+.main-area:has(.character-creator-page.editing), .page-content:has(.character-creator-page.editing) { flex:1 1 0; }

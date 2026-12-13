@@ -1,0 +1,440 @@
+{
+  "miniature.body.humanoid-masculine": {
+    "source": "assets/miniatures/components/body/humanoid-masculine-faceless.png",
+    "width": 1024,
+    "height": 1024,
+    "coordinateSystem": {
+      "canvasWidth": 1024,
+      "canvasHeight": 1024,
+      "unit": "px",
+      "anchorUnit": "normalized",
+      "origin": "top-left"
+    },
+    "anchors": {
+      "head-top": {
+        "x": 0.5,
+        "y": 0.025
+      },
+      "eyes": {
+        "x": 0.526,
+        "y": 0.105
+      },
+      "eyebrows": {
+        "x": 0.526,
+        "y": 0.086
+      },
+      "nose": {
+        "x": 0.539,
+        "y": 0.128
+      },
+      "mouth": {
+        "x": 0.535,
+        "y": 0.148
+      },
+      "neck": {
+        "x": 0.51,
+        "y": 0.192
+      },
+      "shoulder-left": {
+        "x": 0.375,
+        "y": 0.22
+      },
+      "shoulder-right": {
+        "x": 0.602,
+        "y": 0.229
+      },
+      "waist": {
+        "x": 0.5,
+        "y": 0.418
+      },
+      "hand-left": {
+        "x": 0.296,
+        "y": 0.545
+      },
+      "hand-right": {
+        "x": 0.704,
+        "y": 0.542
+      },
+      "foot-left": {
+        "x": 0.317,
+        "y": 0.955
+      },
+      "foot-right": {
+        "x": 0.66,
+        "y": 0.941
+      },
+      "head-center": {
+        "x": 0.505,
+        "y": 0.09
+      },
+      "face-center": {
+        "x": 0.53,
+        "y": 0.12
+      },
+      "hair-front": {
+        "x": 0.5,
+        "y": 0.025
+      },
+      "hair-back": {
+        "x": 0.5,
+        "y": 0.025
+      },
+      "ear-left": {
+        "x": 0.465,
+        "y": 0.105
+      },
+      "jaw-neck": {
+        "x": 0.515,
+        "y": 0.16
+      },
+      "scalp": {
+        "x": 0.51,
+        "y": 0.052
+      },
+      "chin": {
+        "x": 0.542,
+        "y": 0.164
+      },
+      "chest": {
+        "x": 0.51,
+        "y": 0.286
+      },
+      "hip-left": {
+        "x": 0.43,
+        "y": 0.462
+      },
+      "hip-right": {
+        "x": 0.596,
+        "y": 0.462
+      },
+      "elbow-left": {
+        "x": 0.315,
+        "y": 0.38
+      },
+      "elbow-right": {
+        "x": 0.66,
+        "y": 0.38
+      },
+      "wrist-left": {
+        "x": 0.296,
+        "y": 0.493
+      },
+      "wrist-right": {
+        "x": 0.701,
+        "y": 0.493
+      },
+      "knee-left": {
+        "x": 0.422,
+        "y": 0.686
+      },
+      "knee-right": {
+        "x": 0.607,
+        "y": 0.68
+      },
+      "ankle-left": {
+        "x": 0.332,
+        "y": 0.89
+      },
+      "ankle-right": {
+        "x": 0.652,
+        "y": 0.88
+      },
+      "head": {
+        "x": 0.51,
+        "y": 0.078
+      }
+    }
+  },
+  "miniature.body.humanoid-feminine": {
+    "source": "assets/miniatures/components/body/humanoid-feminine-faceless.png",
+    "width": 1024,
+    "height": 1024,
+    "coordinateSystem": {
+      "canvasWidth": 1024,
+      "canvasHeight": 1024,
+      "unit": "px",
+      "anchorUnit": "normalized",
+      "origin": "top-left"
+    },
+    "anchors": {
+      "head-top": {
+        "x": 0.5,
+        "y": 0.05
+      },
+      "eyes": {
+        "x": 0.525,
+        "y": 0.14
+      },
+      "eyebrows": {
+        "x": 0.525,
+        "y": 0.12
+      },
+      "nose": {
+        "x": 0.539,
+        "y": 0.163
+      },
+      "mouth": {
+        "x": 0.535,
+        "y": 0.187
+      },
+      "neck": {
+        "x": 0.51,
+        "y": 0.23
+      },
+      "shoulder-left": {
+        "x": 0.414,
+        "y": 0.247
+      },
+      "shoulder-right": {
+        "x": 0.578,
+        "y": 0.254
+      },
+      "waist": {
+        "x": 0.505,
+        "y": 0.478
+      },
+      "hand-left": {
+        "x": 0.333,
+        "y": 0.557
+      },
+      "hand-right": {
+        "x": 0.688,
+        "y": 0.55
+      },
+      "foot-left": {
+        "x": 0.356,
+        "y": 0.949
+      },
+      "foot-right": {
+        "x": 0.66,
+        "y": 0.936
+      },
+      "head-center": {
+        "x": 0.505,
+        "y": 0.125
+      },
+      "face-center": {
+        "x": 0.53,
+        "y": 0.154
+      },
+      "hair-front": {
+        "x": 0.5,
+        "y": 0.05
+      },
+      "hair-back": {
+        "x": 0.5,
+        "y": 0.05
+      },
+      "ear-left": {
+        "x": 0.465,
+        "y": 0.147
+      },
+      "jaw-neck": {
+        "x": 0.515,
+        "y": 0.2
+      },
+      "scalp": {
+        "x": 0.51,
+        "y": 0.082
+      },
+      "chin": {
+        "x": 0.545,
+        "y": 0.211
+      },
+      "chest": {
+        "x": 0.51,
+        "y": 0.31
+      },
+      "hip-left": {
+        "x": 0.424,
+        "y": 0.474
+      },
+      "hip-right": {
+        "x": 0.592,
+        "y": 0.48
+      },
+      "elbow-left": {
+        "x": 0.354,
+        "y": 0.398
+      },
+      "elbow-right": {
+        "x": 0.637,
+        "y": 0.41
+      },
+      "wrist-left": {
+        "x": 0.342,
+        "y": 0.537
+      },
+      "wrist-right": {
+        "x": 0.681,
+        "y": 0.533
+      },
+      "knee-left": {
+        "x": 0.419,
+        "y": 0.716
+      },
+      "knee-right": {
+        "x": 0.602,
+        "y": 0.706
+      },
+      "ankle-left": {
+        "x": 0.37,
+        "y": 0.89
+      },
+      "ankle-right": {
+        "x": 0.612,
+        "y": 0.88
+      },
+      "head": {
+        "x": 0.51,
+        "y": 0.125
+      }
+    }
+  },
+  "miniature.body.humanoid-androgynous": {
+    "source": "assets/miniatures/components/body/humanoid-androgynous-faceless.png",
+    "width": 1024,
+    "height": 1024,
+    "coordinateSystem": {
+      "canvasWidth": 1024,
+      "canvasHeight": 1024,
+      "unit": "px",
+      "anchorUnit": "normalized",
+      "origin": "top-left"
+    },
+    "anchors": {
+      "head-top": {
+        "x": 0.512,
+        "y": 0.031
+      },
+      "eyes": {
+        "x": 0.531,
+        "y": 0.119
+      },
+      "eyebrows": {
+        "x": 0.531,
+        "y": 0.1
+      },
+      "nose": {
+        "x": 0.544,
+        "y": 0.142
+      },
+      "mouth": {
+        "x": 0.541,
+        "y": 0.163
+      },
+      "neck": {
+        "x": 0.511,
+        "y": 0.199
+      },
+      "shoulder-left": {
+        "x": 0.428,
+        "y": 0.229
+      },
+      "shoulder-right": {
+        "x": 0.572,
+        "y": 0.23
+      },
+      "waist": {
+        "x": 0.51,
+        "y": 0.414
+      },
+      "hand-left": {
+        "x": 0.344,
+        "y": 0.523
+      },
+      "hand-right": {
+        "x": 0.655,
+        "y": 0.516
+      },
+      "foot-left": {
+        "x": 0.344,
+        "y": 0.954
+      },
+      "foot-right": {
+        "x": 0.671,
+        "y": 0.95
+      },
+      "head-center": {
+        "x": 0.512,
+        "y": 0.095
+      },
+      "face-center": {
+        "x": 0.536,
+        "y": 0.132
+      },
+      "hair-front": {
+        "x": 0.512,
+        "y": 0.031
+      },
+      "hair-back": {
+        "x": 0.512,
+        "y": 0.031
+      },
+      "ear-left": {
+        "x": 0.478,
+        "y": 0.119
+      },
+      "jaw-neck": {
+        "x": 0.523,
+        "y": 0.177
+      },
+      "scalp": {
+        "x": 0.512,
+        "y": 0.06
+      },
+      "chin": {
+        "x": 0.55,
+        "y": 0.177
+      },
+      "chest": {
+        "x": 0.512,
+        "y": 0.292
+      },
+      "hip-left": {
+        "x": 0.424,
+        "y": 0.448
+      },
+      "hip-right": {
+        "x": 0.594,
+        "y": 0.449
+      },
+      "elbow-left": {
+        "x": 0.366,
+        "y": 0.383
+      },
+      "elbow-right": {
+        "x": 0.636,
+        "y": 0.382
+      },
+      "wrist-left": {
+        "x": 0.35,
+        "y": 0.503
+      },
+      "wrist-right": {
+        "x": 0.648,
+        "y": 0.5
+      },
+      "knee-left": {
+        "x": 0.414,
+        "y": 0.667
+      },
+      "knee-right": {
+        "x": 0.595,
+        "y": 0.66
+      },
+      "ankle-left": {
+        "x": 0.36,
+        "y": 0.89
+      },
+      "ankle-right": {
+        "x": 0.63,
+        "y": 0.89
+      },
+      "head": {
+        "x": 0.512,
+        "y": 0.095
+      }
+    }
+  }
+}

@@ -9,7 +9,7 @@
 
   <header class="site-header">
     <a class="brand" routerLink="/">
-      <img class="brand-mark" src="assets/brand/arcane-emblem.png" alt="" aria-hidden="true" />
+      <img class="brand-mark" [appLazyImage]="'assets/brand/arcane-emblem.png'" [webpSrc]="'assets/brand/arcane-emblem.webp'" appImageLoading="eager" alt="" aria-hidden="true" />
       <span class="brand-copy"><strong>Amandoka</strong><small>MAGICKA</small></span>
     </a>
     <nav class="primary-nav" aria-label="Navegação principal">

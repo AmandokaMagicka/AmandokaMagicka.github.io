@@ -69,6 +69,17 @@ describe('MiniatureCompositionComponent', () => {
     expect(processor.colorize).toHaveBeenCalledWith(hair.asset.path, { hair: '#00ffff' }, { hair: '#c5c3cc' }, {}, undefined, undefined);
   });
 
+  it('adds the portrait stage only when explicitly requested and keeps the character layers intact', () => {
+    const fixture = createFixture();
+    const stage = fixture.nativeElement.querySelector('.miniature-composition') as HTMLElement;
+    expect(stage.classList.contains('miniature-composition--portrait-stage')).toBe(false);
+    fixture.componentRef.setInput('portraitStage', true);
+    fixture.detectChanges();
+    expect(stage.classList.contains('miniature-composition--portrait-stage')).toBe(true);
+    expect(fixture.nativeElement.querySelectorAll('img.miniature-layer')).toHaveLength(2);
+    expect(fixture.componentInstance.composition.layers.map((layer) => layer.componentId)).toEqual([body.id, hair.id]);
+  });
+
   it('rebuilds the layer stack when character appearance changes', async () => {
     const fixture = createFixture();
     const updated: CharacterMiniatureAppearance = { formatVersion: 1, layers: [appearance.layers[0]] };

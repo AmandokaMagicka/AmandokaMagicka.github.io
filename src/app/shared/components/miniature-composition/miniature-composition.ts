@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, inject, Input, isDevMode, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, inject, Input, isDevMode, OnChanges, OnDestroy, Output, SimpleChanges } from '@angular/core';
 import { CharacterMiniatureAppearance } from '../../../../engine/characters/miniature-appearance';
 import { MiniatureCatalog } from '../../../../engine/characters/miniature-catalog';
 import { MiniatureComposition, MiniatureCompositionIssue, MiniatureCompositionLayer, composeCharacterMiniature } from '../../../../engine/characters/miniature-composition';
@@ -10,14 +10,17 @@ const EMPTY_COMPOSITION: MiniatureComposition = { width: 1, height: 1, layers: [
   selector: 'app-miniature-composition',
   standalone: true,
   template: `
-    <div class="miniature-composition" role="img" [attr.aria-label]="label"
+    <div class="miniature-composition" [class.miniature-composition--portrait-stage]="portraitStage" role="img" [attr.aria-label]="label"
       [style.aspect-ratio]="composition.width + ' / ' + composition.height">
       @for (layer of composition.layers; track layer.layerId) {
-        @if (!failedLayerIds.has(layer.layerId) && (!layer.occlusionMask || renderedSources[layer.layerId]) && (!showDebug || !debugLayer || layer.layerId === debugLayer)) {
+        @if (!failedLayerIds.has(layer.layerId) && (!(layer.occlusionMask || layer.occlusionMasks?.length) || renderedSources[layer.layerId]) && (!showDebug || !debugLayer || layer.layerId === debugLayer)) {
           <img class="miniature-layer" [src]="renderedSources[layer.layerId] || layer.source" alt="" draggable="false"
             [class.debug-mask]="showDebug && debugMask"
             [style.left.%]="layer.left * 100" [style.top.%]="layer.top * 100"
             [style.width.%]="layer.width" [style.height.%]="layer.height" [style.z-index]="layer.order"
+            [style.opacity]="layer.opacity" [style.transform]="'rotate(' + layer.rotation + 'deg)'"
+            [class.layer-editable]="editableLayerId === layer.layerId"
+            (pointerdown)="onLayerPointerDown(layer.layerId, $event)"
             (load)="verifyImageDimensions(layer, $event)" (error)="reportImageFailure(layer)" />
         }
       }
@@ -42,12 +45,17 @@ const EMPTY_COMPOSITION: MiniatureComposition = { width: 1, height: 1, layers: [
 export class MiniatureCompositionComponent implements OnChanges, OnDestroy {
   @Input({ required: true }) appearance!: CharacterMiniatureAppearance;
   @Input({ required: true }) catalog!: MiniatureCatalog;
+  /** A private composition supplied by development tools, including experimental SVG layers. */
+  @Input() compositionOverride?: MiniatureComposition;
   @Input({ required: true }) speciesId!: string;
   @Input({ required: true }) bodyTypeId!: string;
   @Input() label = 'Miniatura do personagem';
   @Input() debug = false;
   @Input() debugLayer = '';
   @Input() debugMask = false;
+  @Input() portraitStage = false;
+  @Input() editableLayerId = '';
+  @Output() readonly layerPointerDown = new EventEmitter<{ layerId: string; pointerId: number; clientX: number; clientY: number }>();
 
   readonly imageProcessor = inject(MiniatureImageProcessorService);
   private readonly changeDetector = inject(ChangeDetectorRef);
@@ -67,9 +75,18 @@ export class MiniatureCompositionComponent implements OnChanges, OnDestroy {
     return Object.entries(body.anchors).map(([name, point]) => ({ name, x: body.position.x + point.x, y: body.position.y + point.y }));
   }
 
+  onLayerPointerDown(layerId: string, event: PointerEvent): void {
+    if (this.editableLayerId !== layerId) return;
+    event.preventDefault();
+    event.stopPropagation();
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    this.layerPointerDown.emit({ layerId, pointerId: event.pointerId, clientX: event.clientX, clientY: event.clientY });
+  }
+
   ngOnChanges(_changes: SimpleChanges): void {
     this.processRevision++;
-    this.composition = composeCharacterMiniature(this.appearance, this.catalog, this.speciesId, this.bodyTypeId);
+    this.composition = this.compositionOverride
+      ?? composeCharacterMiniature(this.appearance, this.catalog, this.speciesId, this.bodyTypeId);
     this.renderedSources = {};
     this.failedLayerIds = new Set();
     this.imageIssues = [];
@@ -93,8 +110,9 @@ export class MiniatureCompositionComponent implements OnChanges, OnDestroy {
   }
 
   private processColors(layer: MiniatureCompositionLayer, revision: number): void {
-    if (!Object.keys(layer.colors).length && !layer.occlusionMask) return;
-    const colorized = this.imageProcessor.colorize(layer.source, layer.sourceColors, layer.colors, layer.colorSlotModes, layer.colorMasks, layer.occlusionMask);
+    const occlusionMasks = layer.occlusionMasks ?? layer.occlusionMask;
+    if (!Object.keys(layer.colors).length && !occlusionMasks) return;
+    const colorized = this.imageProcessor.colorize(layer.source, layer.sourceColors, layer.colors, layer.colorSlotModes, layer.colorMasks, occlusionMasks);
     void colorized.then((source) => {
       if (revision !== this.processRevision) return;
       this.renderedSources = { ...this.renderedSources, [layer.layerId]: source };

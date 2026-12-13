@@ -12,9 +12,10 @@ import { VisualPreferencesService } from './core/profile/visual-preferences.serv
 import { validateNickname } from './core/profile/reserved-nickname';
 import { createReservedNicknameMessagePicker } from './core/profile/reserved-nickname-messages';
 import { AchievementMedallionComponent } from './shared/components/achievement-medallion/achievement-medallion';
+import { LazyImageDirective } from './shared/directives/lazy-image.directive';
 
 @Component({
-  imports: [FormsModule, RouterLink, RouterLinkActive, RouterOutlet, AchievementMedallionComponent],
+  imports: [FormsModule, RouterLink, RouterLinkActive, RouterOutlet, AchievementMedallionComponent, LazyImageDirective],
   selector: 'app-root',
   templateUrl: './app.html',
 })

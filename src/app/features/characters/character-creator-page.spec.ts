@@ -93,6 +93,37 @@ describe('CharacterCreatorPage', () => {
     expect(navigation).toHaveBeenCalledWith(['/personagens']);
   });
 
+  it('keeps required identity and unawarded equipment visibly incomplete', async () => {
+    const fixture = TestBed.createComponent(CharacterCreatorPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const page = fixture.componentInstance;
+    await page.startDraft();
+    page.activeDraft = { ...page.activeDraft!, startingEquipment: { awarded: false } };
+    expect(page.stepComplete(1)).toBe(false);
+    expect(page.stepComplete(6)).toBe(false);
+    expect(page.pendingWarnings).toEqual(expect.arrayContaining([
+      expect.stringContaining('Identidade: preencha'),
+      'Equipamento: confirme os itens iniciais.',
+    ]));
+    await page.goToPending('Equipamento: confirme os itens iniciais.');
+    expect(page.activeStep).toBe(6);
+  });
+
+  it('preserves appearance changes when navigating to another stage', async () => {
+    const fixture = TestBed.createComponent(CharacterCreatorPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const page = fixture.componentInstance;
+    await page.startDraft();
+    page.activeStep = 8;
+    const appearance = { version: 1, layers: [] };
+    page.appearanceEditor = { appearance, error: '' } as never;
+    await page.goToStep(1);
+    expect(service.save).toHaveBeenCalledWith(expect.objectContaining({ miniatureAppearance: appearance }));
+    expect(page.activeStep).toBe(1);
+  });
+
   it('keeps the first background ability increase while the second choice is pending', async () => {
     const fixture = TestBed.createComponent(CharacterCreatorPage);
     fixture.detectChanges();

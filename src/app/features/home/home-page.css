@@ -1,4 +1,4 @@
-﻿:host { display:block; }
+:host { display:block; }
 .home-hero { min-height:clamp(430px,39vw,560px); display:grid; grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr); align-items:center; position:relative; isolation:isolate; overflow:hidden; padding:clamp(2rem,5vw,4.5rem); border:1px solid rgba(212,180,119,.34); border-radius:8px; background:#0d0b13; box-shadow:0 2rem 5rem #0007; }
 .hero-background { position:absolute; z-index:-2; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 46%; }
 .home-hero::before { content:''; position:absolute; z-index:-1; inset:0; background:linear-gradient(90deg,rgba(13,11,19,.97) 0%,rgba(13,11,19,.9) 36%,rgba(13,11,19,.32) 70%,rgba(13,11,19,.08) 100%),linear-gradient(0deg,rgba(13,11,19,.62),transparent 48%); }
@@ -51,3 +51,4 @@ h1 em { color:var(--gold-light,#d4b477); font-weight:400; }
 .identity-card:hover{border-color:#d4b477b8;box-shadow:0 0 1.25rem #d4b47720,0 .8rem 2rem #0005}
 .identity-card-action .card-title{color:var(--old-ivory);font:400 1.25rem var(--font-display);margin:0 0 .5rem}
 .identity-card-action .card-description{color:var(--text-muted);font-size:.77rem;line-height:1.6}.identity-card-action{padding:0;text-align:left;font:inherit}
+.personal-home-placeholder{min-height:24rem;display:grid;place-items:center;color:var(--text-muted);font-size:.8rem}

@@ -168,3 +168,17 @@ Capturas Chromium desktop 1440×960 e mobile 390×844: `artifacts/f10-exploratio
 ## Editor de aparência — orçamento e layouts na auditoria F00-R1 (2026-12-11)
 
 `miniature-appearance-editor.css` foi reduzido de 26.172 para 20.113 bytes por remoção de declarações duplicadas/sobrescritas, seletor sem elemento no template e regras responsivas sem consumidor. O orçamento Angular de 20 kB foi mantido; `build` e `build:pages` concluíram sem aviso de CSS para o editor. Capturas Edge/Chromium do editor em 320, 768 e 1024 CSS px (`artifacts/f00-editor-320.png`, `f00-editor-768.png`, `f00-editor-1024.png`) confirmam a largura sem overflow. Esta verificação é mecânica/responsiva e não substitui a aprovação visual F05-J pela Criadora.
+
+## Cenário arcano para miniaturas da ficha — 2026-12-13
+
+`public/assets/miniatures/character-stage.webp` é uma arte original de fundo, gerada com a ferramenta de imagem integrada a partir da referência fornecida pela Criadora e otimizada para WebP (1254×1254; 267.974 bytes). O prompt final definiu uma composição quadrada de vitrais góticos roxos, magenta e rubi, moldura dourada, rosas e borboletas; o selo mágico foi colocado junto à base e as joias foram mantidas nas laterais. A arte não contém personagem.
+
+O compositor recebe o fundo por uma opção visual explícita, ativada somente na revisão da Etapa 9 do criador/edição e na miniatura da seção expandida “Ver ficha” em “Meus personagens”. O personagem permanece nas camadas transparentes existentes. A opção não é ativada no editor de aparência, miniaturas de combate ou exportação PNG.
+
+Validação real com Chromium: rascunho sem camadas e aparência padrão de sete camadas, todas carregadas; Etapa 9 e biblioteca em 1440, 1024, 768 e 390 CSS px, sem overflow horizontal, falhas de rede ou erros de JavaScript. Capturas locais ignoradas pelo Git: `artifacts/miniature-step9-empty-390.png`, `artifacts/miniature-step9-configured-page-1440.png`, `artifacts/miniature-step9-configured-page-390.png` e `artifacts/miniature-library-configured-390.png`.
+
+## Criação de personagens — área de trabalho
+
+O criador usa uma estrutura compartilhada com navegação lateral, conteúdo rolável, resumo recolhível e ações inferiores. Em telas estreitas, navegação e resumo começam recolhidos. As opções de espécie, classe e antecedente têm busca; o catálogo de equipamentos pode ser consultado sem alterar as regras de concessão, e o catálogo de magias pode ser explorado sem uma fonte ativa. Alterações da aparência são preservadas ao trocar de etapa.
+
+A matriz visual de 13/12/2026 foi renovada após a estabilização das nove etapas nas resoluções 1920×1080, 1440×900, 1024×768, 768×1024 e 390×844; as capturas estão em `artifacts/creator-workspace/`. O editor de aparência adapta suas colunas à largura disponível no painel. A seleção de equipamentos, filtros, magia, navegação, salvamento e reabertura foram exercitados em navegador. A comparação com as duas referências mencionadas permanece pendente: as imagens não estavam no anexo recebido. A aprovação visual da Criadora continua necessária antes de publicar.

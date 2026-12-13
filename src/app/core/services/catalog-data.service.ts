@@ -6,15 +6,39 @@ import { PublicDataService } from './public-data.service';
 @Injectable({ providedIn: 'root' })
 export class CatalogDataService {
   private readonly publicData = inject(PublicDataService);
+  /** Static catalog files are immutable for this app version; keep one validated copy and retry failed loads. */
+  private catalogBundlePromise?: Promise<{ manifest: CatalogManifest; catalogs: ReadonlyMap<CatalogCategory, CatalogFile> }>;
+  private readonly localePromises = new Map<CatalogLocale, Promise<CatalogLocaleBundle>>();
 
   async loadBundle(locale: CatalogLocale = DEFAULT_CATALOG_LOCALE): Promise<{ manifest: CatalogManifest; catalogs: ReadonlyMap<CatalogCategory, CatalogFile>; locale: CatalogLocaleBundle }> {
     if (!(CATALOG_LOCALES as readonly string[]).includes(locale)) throw new Error(`Localidade não suportada: ${locale}.`);
-    const [bundle, translations] = await Promise.all([this.loadCatalogBundle(), firstValueFrom(this.publicData.loadCatalogJson<unknown>(`locales/${locale}.json`)).then(validateCatalogLocale)]);
-    if (translations.locale !== locale) throw new Error(`Arquivo de localidade incompatível: ${locale}.`);
+    const [bundle, translations] = await Promise.all([this.loadCatalogBundle(), this.loadLocaleBundle(locale)]);
     return { ...bundle, locale: translations };
   }
 
-  private async loadCatalogBundle(): Promise<{ manifest: CatalogManifest; catalogs: ReadonlyMap<CatalogCategory, CatalogFile> }> {
+  private loadCatalogBundle(): Promise<{ manifest: CatalogManifest; catalogs: ReadonlyMap<CatalogCategory, CatalogFile> }> {
+    if (this.catalogBundlePromise) return this.catalogBundlePromise;
+    const bundle = this.fetchCatalogBundle();
+    this.catalogBundlePromise = bundle;
+    void bundle.catch(() => { if (this.catalogBundlePromise === bundle) this.catalogBundlePromise = undefined; });
+    return bundle;
+  }
+
+  private loadLocaleBundle(locale: CatalogLocale): Promise<CatalogLocaleBundle> {
+    const cached = this.localePromises.get(locale);
+    if (cached) return cached;
+    const translations = firstValueFrom(this.publicData.loadCatalogJson<unknown>(`locales/${locale}.json`))
+      .then(validateCatalogLocale)
+      .then((bundle) => {
+        if (bundle.locale !== locale) throw new Error(`Arquivo de localidade incompatível: ${locale}.`);
+        return bundle;
+      });
+    this.localePromises.set(locale, translations);
+    void translations.catch(() => { if (this.localePromises.get(locale) === translations) this.localePromises.delete(locale); });
+    return translations;
+  }
+
+  private async fetchCatalogBundle(): Promise<{ manifest: CatalogManifest; catalogs: ReadonlyMap<CatalogCategory, CatalogFile> }> {
     const manifest = validateCatalogManifest(await firstValueFrom(this.publicData.loadCatalogJson<unknown>('manifest.json')));
     const files = await Promise.all(CATALOG_CATEGORIES.flatMap((category) => {
       const entry = manifest.catalogs[category];

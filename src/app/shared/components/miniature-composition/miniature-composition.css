@@ -11,14 +11,23 @@
   background: transparent;
 }
 
+.miniature-composition--portrait-stage {
+  background-color: #160e24;
+  background-image: url('/assets/miniatures/character-stage.webp');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
 .miniature-layer {
   position: absolute;
   display: block;
   max-width: none;
-  object-fit: fill;
+  object-fit: contain;
   pointer-events: none;
   user-select: none;
 }
+.miniature-layer.layer-editable { pointer-events:auto; cursor:move; touch-action:none; outline:1px dashed #d59cf1; outline-offset:-2px; }
 
 .debug-mask { filter: brightness(0) saturate(100%) invert(81%) sepia(84%) saturate(1215%) hue-rotate(96deg); opacity:.75; }
 .debug-bounds { position:absolute; z-index:1000; border:1px dashed #00ffff; box-sizing:border-box; pointer-events:none; }

@@ -106,6 +106,9 @@ describe('CharacterLibraryPage', () => {
     expect(update).toHaveBeenCalledWith('character-preview', { miniatureAppearance: expect.objectContaining({ bodyTypeId: 'humanoid-standard',
       layers: expect.arrayContaining([expect.objectContaining({ asset: expect.objectContaining({ id: 'visual.body.base' }) })]) }) });
     expect(fixture.nativeElement.querySelector('app-miniature-appearance-editor')).toBeNull();
+    const details = fixture.nativeElement.querySelector('.character-details') as HTMLDetailsElement;
+    expect(fixture.nativeElement.querySelector('app-miniature-composition')).toBeNull();
+    details.open = true; details.dispatchEvent(new Event('toggle')); fixture.detectChanges();
     const composition = fixture.debugElement.query(By.directive(MiniatureCompositionComponent)).componentInstance as MiniatureCompositionComponent;
     expect(composition.appearance.layers.map((layer) => layer.asset.id)).toContain('visual.body.base');
   });
@@ -119,7 +122,9 @@ describe('CharacterLibraryPage', () => {
     ] });
     const fixture = TestBed.createComponent(CharacterLibraryPage);
     fixture.detectChanges(); await new Promise((resolve) => setTimeout(resolve, 0)); fixture.detectChanges();
-    (fixture.nativeElement.querySelector('.character-details') as HTMLDetailsElement).open = true;
+    const details = fixture.nativeElement.querySelector('.character-details') as HTMLDetailsElement;
+    expect(fixture.nativeElement.querySelector('app-miniature-composition')).toBeNull();
+    details.open = true; details.dispatchEvent(new Event('toggle'));
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('app-miniature-composition')).not.toBeNull();

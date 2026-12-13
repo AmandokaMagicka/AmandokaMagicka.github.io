@@ -5,7 +5,7 @@ import { CatalogCategory, CatalogFile, CatalogLocaleBundle } from '../../../engi
 import { CharacterCatalogReference, CharacterRecord } from '../../../engine/characters/character';
 import { CharacterMiniatureAppearance, createCharacterMiniatureAppearance } from '../../../engine/characters/miniature-appearance';
 import { MiniatureCatalog } from '../../../engine/characters/miniature-catalog';
-import { MiniatureEquippedItem, reconcileMiniatureEquipment } from '../../../engine/characters/miniature-equipment';
+import { MiniatureEquipmentReconciliation, MiniatureEquippedItem, reconcileMiniatureEquipment } from '../../../engine/characters/miniature-equipment';
 import { localizedCatalogName } from '../../../engine/catalog/catalog-localization';
 import { AbilityName, effectiveAbilityScore } from '../../../engine/rules/abilities';
 import { CharacterService } from '../../core/characters/character.service';
@@ -63,20 +63,22 @@ import { ADVENTURE_BOARD_SCENES } from '../../../engine/adventure/board-scenes';
               <button type="button" class="secondary-action" (click)="exportMiniature(character,true)" [disabled]="busy || !miniatureCatalog">PNG com moldura</button>
               <button type="button" class="secondary-action" (click)="exportCharacter(character)" [disabled]="busy">Exportar JSON</button>
             </div>
-            <details class="character-details"><summary>Ver ficha</summary>
+            <details class="character-details" (toggle)="onCharacterDetailsToggle(character.id, $event)"><summary>Ver ficha</summary>
+              @if (openCharacterDetailIds.has(character.id)) {
               <section class="sheet-miniature" aria-label="Miniatura do personagem">
                 <div class="sheet-miniature-heading"><h3>Miniatura</h3><button type="button" class="text-action" (click)="openAppearance(character)" [disabled]="busy">Editar aparência</button></div>
                 @if (miniatureCatalog) {
-                  <div class="sheet-miniature-frame">
-                    <app-miniature-composition [appearance]="miniatureAppearanceFor(character)" [catalog]="miniatureCatalog"
-                      [speciesId]="character.species?.id ?? '__unknown_species__'" [bodyTypeId]="miniatureBodyTypeFor(character)"
-                      [label]="'Miniatura de ' + character.name" />
+                  @let miniature = miniatureEquipmentFor(character);
+                  <div class="sheet-miniature-frame sheet-miniature-frame--portrait">
+                    <app-miniature-composition [appearance]="miniature.appearance" [catalog]="miniatureCatalog"
+                      [speciesId]="character.species?.id ?? '__unknown_species__'" [bodyTypeId]="miniatureBodyTypeFor(miniature.appearance)"
+                      [label]="'Miniatura de ' + character.name" [portraitStage]="true" />
                   </div>
-                  @if (!hasAvailableMiniatureArtwork(character)) {
+                  @if (!hasAvailableMiniatureArtwork(miniature.appearance)) {
                     <p class="sheet-miniature-status" role="status">Arte da miniatura pendente no catálogo. Nenhuma imagem substituta é exibida.</p>
                   }
                   @if (hasEquippedItems(character)) {
-                    <p class="sheet-equipment-status">{{ equipmentVisualSummary(character) }}</p>
+                    <p class="sheet-equipment-status">{{ equipmentVisualSummary(character, miniature) }}</p>
                   }
                 } @else {
                   <p class="sheet-miniature-status" role="status">O catálogo de miniaturas está temporariamente indisponível.</p>
@@ -88,6 +90,7 @@ import { ADVENTURE_BOARD_SCENES } from '../../../engine/adventure/board-scenes';
               @if (character.spellSelections?.length || character.spells.length) { <section><h3>Magias</h3><p>{{ spellNames(character) }}</p></section> }
               @if (character.inventory.length) { <section><h3>Inventário</h3><ul>@for (item of character.inventory; track $index) { <li>{{ referenceName(item.item) }} × {{ item.quantity }}</li> }</ul></section> }
               <small class="updated-at">Atualizado em {{ character.updatedAt | date:'dd/MM/yyyy HH:mm' }}</small>
+              }
             </details>
           </article>
         }
@@ -120,8 +123,18 @@ export class CharacterLibraryPage implements OnInit {
   message = '';
   editingCharacter?: CharacterRecord;
   miniatureCatalog?: MiniatureCatalog;
+  openCharacterDetailIds = new Set<string>();
 
   async ngOnInit(): Promise<void> { await this.refresh(); }
+
+  onCharacterDetailsToggle(characterId: string, event: Event): void {
+    const isOpen = (event.currentTarget as HTMLDetailsElement).open;
+    if (this.openCharacterDetailIds.has(characterId) === isOpen) return;
+    const openIds = new Set(this.openCharacterDetailIds);
+    if (isOpen) openIds.add(characterId);
+    else openIds.delete(characterId);
+    this.openCharacterDetailIds = openIds;
+  }
 
   async refresh(): Promise<void> {
     this.loading = true;
@@ -151,23 +164,24 @@ export class CharacterLibraryPage implements OnInit {
     finally { this.busy = false; this.changeDetector.detectChanges(); }
   }
 
-  miniatureAppearanceFor(character: CharacterRecord): CharacterMiniatureAppearance {
+  miniatureEquipmentFor(character: CharacterRecord): MiniatureEquipmentReconciliation {
     const base = character.miniatureAppearance ?? createCharacterMiniatureAppearance();
-    if (!this.miniatureCatalog) return base;
+    if (!this.miniatureCatalog) return { appearance: base, unrepresented: [] };
     const equippedItems = (['armor', 'shield', 'mainHand', 'offHand'] as const).flatMap((slot): MiniatureEquippedItem[] => {
       const item = character.equipment[slot];
       return item ? [{ ...item, slot } as MiniatureEquippedItem] : [];
     });
-    return reconcileMiniatureEquipment(base, this.miniatureCatalog, equippedItems, character.species?.id).appearance;
+    return reconcileMiniatureEquipment(base, this.miniatureCatalog, equippedItems, character.species?.id);
   }
 
-  miniatureBodyTypeFor(character: CharacterRecord): string {
-    return this.miniatureAppearanceFor(character).bodyTypeId ?? this.miniatureCatalog?.bodyTypes[0]?.id ?? 'humanoid-standard';
+  miniatureAppearanceFor(character: CharacterRecord): CharacterMiniatureAppearance { return this.miniatureEquipmentFor(character).appearance; }
+
+  miniatureBodyTypeFor(appearance: CharacterMiniatureAppearance): string {
+    return appearance.bodyTypeId ?? this.miniatureCatalog?.bodyTypes[0]?.id ?? 'humanoid-standard';
   }
 
-  hasAvailableMiniatureArtwork(character: CharacterRecord): boolean {
+  hasAvailableMiniatureArtwork(appearance: CharacterMiniatureAppearance): boolean {
     if (!this.miniatureCatalog) return false;
-    const appearance = this.miniatureAppearanceFor(character);
     return appearance.layers.some((layer) => layer.component === 'body'
       && this.miniatureCatalog?.categories.body.some((component) => component.id === layer.asset.id
         && component.availability === 'available' && component.artworkStatus === 'available'));
@@ -177,14 +191,9 @@ export class CharacterLibraryPage implements OnInit {
     return (['armor', 'shield', 'mainHand', 'offHand'] as const).some((slot) => !!character.equipment[slot]);
   }
 
-  equipmentVisualSummary(character: CharacterRecord): string {
+  equipmentVisualSummary(character: CharacterRecord, miniature = this.miniatureEquipmentFor(character)): string {
     if (!this.miniatureCatalog) return 'Os equipamentos continuam vinculados à ficha.';
-    const equippedItems = (['armor', 'shield', 'mainHand', 'offHand'] as const).flatMap((slot): MiniatureEquippedItem[] => {
-      const item = character.equipment[slot];
-      return item ? [{ ...item, slot } as MiniatureEquippedItem] : [];
-    });
-    const { unrepresented } = reconcileMiniatureEquipment(character.miniatureAppearance ?? createCharacterMiniatureAppearance(),
-      this.miniatureCatalog, equippedItems, character.species?.id);
+    const { unrepresented } = miniature;
     if (!unrepresented.length) return 'As camadas visuais acompanham os espaços equipados na ficha.';
     const details = unrepresented.map(({ equipment, reason }) => {
       const name = this.referenceName(equipment);
@@ -250,8 +259,9 @@ export class CharacterLibraryPage implements OnInit {
     if (!this.miniatureCatalog || this.busy) return;
     this.busy = true; this.error = ''; this.message = '';
     try {
-      const composition = composeCharacterMiniature(this.miniatureAppearanceFor(character), this.miniatureCatalog,
-        character.species?.id ?? '__unknown_species__', this.miniatureBodyTypeFor(character));
+      const appearance = this.miniatureAppearanceFor(character);
+      const composition = composeCharacterMiniature(appearance, this.miniatureCatalog,
+        character.species?.id ?? '__unknown_species__', this.miniatureBodyTypeFor(appearance));
       if (!composition.layers.length) throw new Error('A miniatura não possui camadas de arte disponíveis para exportação.');
       const canvas = document.createElement('canvas');
       canvas.width = composition.width; canvas.height = composition.height;

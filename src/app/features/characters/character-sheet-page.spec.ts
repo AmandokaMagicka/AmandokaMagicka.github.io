@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { CatalogCategory, CatalogFile, CatalogLocaleBundle, CatalogManifest, CatalogRecord } from '../../../engine/catalog/catalog-types';
-import { CharacterRecord } from '../../../engine/characters/character';
+import { CharacterCatalogIndex, CharacterRecord } from '../../../engine/characters/character';
 import { createAbilityScoreSet } from '../../../engine/rules/abilities';
 import { applyCondition, createConditionState } from '../../../engine/rules/conditions';
 import { createHitPointTrack } from '../../../engine/rules/hit-points-armor';
@@ -9,6 +9,7 @@ import { CharacterService } from '../../core/characters/character.service';
 import { CatalogDataService } from '../../core/services/catalog-data.service';
 import { MiniatureCatalogService } from '../../core/characters/miniature-catalog.service';
 import { CharacterSheetPage } from './character-sheet-page';
+import { CharacterSheetOverviewComponent } from './character-sheet-overview';
 
 const manifest: CatalogManifest = { formatVersion: 1, sourceVersion: 'SRD 5.2.1', catalogs: {} };
 const locale: CatalogLocaleBundle = { formatVersion: 1, locale: 'pt-BR', categoryLabels: {}, translations: {} };
@@ -57,6 +58,32 @@ describe('CharacterSheetPage (F06-A)', () => {
     return update;
   }
 
+  it('keeps every sheet panel visible for a fresh character with no mechanical choices', async () => {
+    const character = makeCharacter();
+    character.status = 'draft';
+    character.species = undefined;
+    character.classProgression = [];
+    character.background = undefined;
+    character.abilities = undefined;
+    character.hitPoints = undefined;
+    character.armorClassSetup = undefined;
+    character.movement = undefined;
+    TestBed.configureTestingModule({ imports: [CharacterSheetOverviewComponent] });
+    const fixture = TestBed.createComponent(CharacterSheetOverviewComponent);
+    fixture.componentRef.setInput('character', character);
+    fixture.componentRef.setInput('index', { manifest, catalogs: new Map() } satisfies CharacterCatalogIndex);
+    fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    const headings = [...page.querySelectorAll('.overview-grid .overview-panel h3')].map((heading) => heading.textContent?.trim());
+
+    expect(page.querySelector('.sheet-profile')).not.toBeNull();
+    expect(page.querySelector('.combat-band')).not.toBeNull();
+    expect(headings).toEqual(['Atributos', 'Perícias', 'Proficiências', 'Idiomas', 'Características', 'Talentos', 'Ataques e Conjuração', 'Magias', 'Inventário']);
+    expect(page.querySelector('.ability-list')?.querySelectorAll('.ability-score')).toHaveLength(6);
+    expect(page.querySelector('.skill-panel')?.querySelectorAll('.compact-list li')).toHaveLength(18);
+    expect(page.querySelector('.sheet-overview')?.textContent).toContain('—');
+  });
+
   it('opens a saved character, shows rules projections, and resolves a skill check', async () => {
     const state = { current: makeCharacter() };
     configure(state);
@@ -68,7 +95,7 @@ describe('CharacterSheetPage (F06-A)', () => {
     expect(page.querySelector('#sheet-title')?.textContent).toContain('Mira');
     expect(page.querySelector('.sheet-overview')?.textContent).toContain('Mira');
     expect(page.textContent).toContain('Guerreiro 1');
-    expect(page.textContent).toContain('Classe de Armadura');
+    expect(page.textContent).toContain('CA');
     expect(page.textContent).toContain('Atletismo');
     expect(page.textContent).toContain('11 / 11 PV');
     page.querySelector<HTMLButtonElement>('.skill-row .quiet-action')?.click();
@@ -119,9 +146,27 @@ describe('CharacterSheetPage (F06-A)', () => {
     fixture.detectChanges(); await fixture.whenStable(); await fixture.componentInstance.load('hero'); fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
 
-    expect(page.querySelector('.overview-identity')?.textContent).toContain('Guerreiro 1 / Mago 1');
-    expect(page.querySelector('.spell-panel')?.textContent).toContain('CD 13');
+    expect(page.querySelector('.profile-details')?.textContent).toContain('Guerreiro 1 / Mago 1');
+    expect(page.querySelector('.attack-panel')?.textContent).toContain('CD 13');
     expect(page.querySelector('.spell-panel')?.textContent).toContain('Luz');
+  });
+
+  it('shows only class features already gained at the character level', async () => {
+    const fighterCatalog = catalogs.get('classes')!;
+    const fighter = fighterCatalog.records.find(record => record.id === 'classes.fighter')!;
+    const original = fighter.mechanics['features'];
+    fighter.mechanics['features'] = [
+      { name: 'Característica adquirida', gained_at: [{ level: 1 }] },
+      { name: 'Característica futura', gained_at: [{ level: 2 }] },
+    ];
+    try {
+      configure({ current: makeCharacter() });
+      const fixture = TestBed.createComponent(CharacterSheetPage);
+      fixture.detectChanges(); await fixture.whenStable(); await fixture.componentInstance.load('hero'); fixture.detectChanges();
+      const page = fixture.nativeElement as HTMLElement;
+      expect(page.querySelector('.feature-panel')?.textContent).toContain('Característica adquirida');
+      expect(page.querySelector('.feature-panel')?.textContent).not.toContain('Característica futura');
+    } finally { fighter.mechanics['features'] = original; }
   });
 
   it('buys a catalog item on the sheet and restores its quantity and wallet after reopening', async () => {

@@ -4,6 +4,11 @@
 @import './app/features/dice/dice-page.css';
 @import './app/features/home/home-hero-brand.css';
 
+.page-content:has(.character-creator-page.sheet-stage),.page-content:has(app-character-sheet-overview) { width:100%; max-width:none; padding-inline:clamp(.55rem,1.5vw,1.35rem); }
+.page-content .character-creator-page.sheet-stage{width:100%;max-width:none!important;margin-inline:0;gap:.55rem}
+.character-creator-page.sheet-stage .step-panel{min-height:0;margin:.45rem;padding:.55rem;border:0;background:transparent}
+.character-creator-page.sheet-stage .step-guidance{max-width:none;margin:.05rem .35rem .55rem;font-size:.88rem}
+
 :root {
   color-scheme: dark;
   --obsidian: #121116;
@@ -105,3 +110,4 @@ body { background: radial-gradient(ellipse at 78% 3%,rgba(53,35,68,.24),transpar
 .legacy-page .achievement-card app-achievement-medallion{align-self:center;margin-bottom:.35rem;--medallion-size:72px}.legacy-page .achievement-card{min-height:184px}.legacy-page .achievement-card strong{margin-top:.1rem}@media(max-width:760px){.legacy-page .achievement-card app-achievement-medallion{--medallion-size:66px}}
 
 @media(max-width:560px){.tarot-fan .fan-card:first-child,.tarot-fan .fan-card:nth-child(5){display:none}.tarot-fan .fan-card:nth-child(2){margin-left:0}.tarot-fan .fan-card{flex-basis:34%;width:34%}}
+.page-content:has(.character-creator-page.editing) > app-character-creator-page { display:flex; flex:1 1 0; min-width:0; min-height:0; }

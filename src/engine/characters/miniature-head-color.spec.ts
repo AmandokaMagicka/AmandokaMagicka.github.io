@@ -21,4 +21,11 @@ describe('recolorHeadWithMasks', () => {
       { alpha: new Uint8ClampedArray([1, 0]), color: '#ffffff' },
     ])).toThrow();
   });
+
+  it('preserves the artwork light ratio relative to each registered source color', () => {
+    const pixels = new Uint8ClampedArray([128, 64, 0, 93, 12, 20, 30, 0]);
+    const recolored = recolorHeadWithMasks(pixels, [{ alpha: new Uint8ClampedArray([255, 255]), color: '#0080ff', sourceColor: '#ff8000' }]);
+    expect([...recolored]).toEqual([0, 64, 128, 93, 12, 20, 30, 0]);
+    expect(pixels[0]).toBe(128);
+  });
 });

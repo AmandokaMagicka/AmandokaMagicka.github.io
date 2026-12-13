@@ -45,6 +45,11 @@ describe('CatalogDataService', () => {
     expect(catalogs.manifest.sourceVersion).toBe('SRD 5.2.1');
     expect(catalogs.locale.locale).toBe('pt-BR');
     expect(catalogs.locale.translations['classes.wizard']).toBe('Mago');
+
+    const reused = await service.loadBundle();
+    expect(reused.manifest).toBe(catalogs.manifest);
+    expect(reused.catalogs).toBe(catalogs.catalogs);
+    expect(reused.locale).toBe(catalogs.locale);
   });
 
   it('loads the requested English locale and rejects unsupported locales', async () => {

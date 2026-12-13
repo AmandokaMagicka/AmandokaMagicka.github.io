@@ -133,7 +133,7 @@
                 <button type="button" class="component-option" [class.selected]="isSelected(component)"
                   [disabled]="!compatibleIds.has(component.id)" [attr.aria-pressed]="isSelected(component)"
                   (click)="selectComponent(component)">
-                  @if (component.artworkStatus === 'available') { <span class="thumbnail-frame" [class.detail-thumbnail]="activeCategory !== 'body'"><img class="component-thumbnail" [src]="component.asset.path" alt="" loading="lazy" /></span> }
+                  @if (component.artworkStatus === 'available') { <span class="thumbnail-frame" [class.detail-thumbnail]="activeCategory !== 'body'"><img class="component-thumbnail" [src]="component.asset.path" [style.transform-origin]="thumbnailTransformOrigin(activeCategory)" alt="" loading="lazy" /></span> }
                   <span class="option-name">{{ component.name }}</span>
                   <span class="option-status" [class.pending]="component.artworkStatus === 'pending' || component.availability === 'pending'"
                     [class.ready]="componentStatus(component) === 'Disponível'">{{ componentStatus(component) }}</span>
@@ -166,8 +166,8 @@
               }</div>
             </section>
           }
-          @if (customColorSlot === 'iris') {
-            <label class="custom-color-control">Cor personalizada da íris <input type="color" [value]="customColorValue" (input)="selectCustomColor('iris', $any($event.target).value)" /></label>
+          @for (slot of customColorSlots; track slot) {
+            <label class="custom-color-control">Cor de {{ colorSlotLabel(slot) }} <input type="color" [value]="selectedLayer?.colors?.[slot] ?? selectedComponent?.colorSlots?.[slot] ?? '#ffffff'" (input)="selectCustomColor(slot, $any($event.target).value)" /></label>
           }
         }
       </section>

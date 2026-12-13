@@ -9,6 +9,10 @@ export interface MiniatureColorVariant { id: string; name: string; colors: Recor
 export type MiniatureEquipmentCatalogCategory = 'equipment' | 'weapons' | 'armor' | 'shields' | 'tools';
 export interface MiniatureEquipmentReference { category: MiniatureEquipmentCatalogCategory; id: string }
 export interface MiniatureHeadFit { anchor: string; scale: number; offsetX: number; offsetY: number; perspective: 'three-quarter-right'; assetPath?: string }
+export interface MiniatureComponentAdjustment {
+  offsetX: number; offsetY: number; scale: number; rotation: number; opacity: number; visible: boolean; compatible: boolean; order: number;
+  anchor?: string;
+}
 
 export interface MiniatureCatalogComponent {
   id: string;
@@ -23,6 +27,9 @@ export interface MiniatureCatalogComponent {
   position: MiniaturePoint;
   scale?: number;
   headFits?: Record<string, MiniatureHeadFit>;
+  /** Development studio overrides, persisted as a separate versioned overlay. */
+  studioAdjustments?: Record<string, MiniatureComponentAdjustment>;
+  studioMasksByBody?: Record<string, { colorMasks: Record<string, string>; bodyOcclusionMask?: string | null }>;
   anchors: Record<string, MiniaturePoint>;
   compatibility: {
     speciesIds: string[];
@@ -33,7 +40,7 @@ export interface MiniatureCatalogComponent {
   colorSlots?: Record<string, string>;
   /** Full-canvas PNG alpha masks registered to this exact artwork. */
   colorMasks?: Record<string, string>;
-  /** Alpha mask hiding the original skull when this complete head is present. */
+  /** Alpha mask hiding matching pixels of the selected body beneath this component. */
   bodyOcclusionMask?: string;
   /** Pixel recoloring mode for each declared slot. */
   colorSlotModes?: Record<string, 'exact' | 'shaded-skin' | 'shaded-iris'>;
@@ -111,6 +118,10 @@ export function validateMiniatureCatalog(value: unknown, references: MiniatureCa
       for (const fit of Object.values(component.headFits ?? {})) if (fit.assetPath) declaredAvailableImages.add(fit.assetPath);
       for (const path of Object.values(component.colorMasks ?? {})) declaredAvailableImages.add(path);
       if (component.bodyOcclusionMask) declaredAvailableImages.add(component.bodyOcclusionMask);
+      for (const masks of Object.values(component.studioMasksByBody ?? {})) {
+        for (const path of Object.values(masks.colorMasks)) declaredAvailableImages.add(path);
+        if (masks.bodyOcclusionMask) declaredAvailableImages.add(masks.bodyOcclusionMask);
+      }
     }
     for (const variant of component.colorVariants ?? []) {
       if (colorVariantIds.has(variant.id)) throw new Error(`Identificador de variação de cor duplicado: ${variant.id}.`);
@@ -133,6 +144,24 @@ export function validateMiniatureCatalog(value: unknown, references: MiniatureCa
     for (const requiredId of component.compatibility.requiresComponentIds) {
       if (!components.has(requiredId)) throw new Error(`Componente requerido inexistente: ${component.id} -> ${requiredId}.`);
       if (requiredId === component.id) throw new Error(`Componente não pode exigir a si mesmo: ${component.id}.`);
+    }
+  }
+  for (const component of components.values()) {
+    for (const [bodyId, adjustment] of Object.entries(component.studioAdjustments ?? {})) {
+      const body = components.get(bodyId);
+      if (!body || body.category !== 'body' || adjustment.anchor !== undefined
+        && (!component.anchors[adjustment.anchor] || !body.anchors[adjustment.anchor])) {
+        throw new Error(`Ajuste de Estúdio inválido: ${component.id} / ${bodyId}.`);
+      }
+    }
+    for (const [bodyId, masks] of Object.entries(component.studioMasksByBody ?? {})) {
+      const body = components.get(bodyId);
+      if (!body || body.category !== 'body'
+        || Object.values(masks.colorMasks).some((path) => !availableImagePaths.has(path))
+        || masks.bodyOcclusionMask !== undefined && masks.bodyOcclusionMask !== null
+          && (component.category === 'body' || !availableImagePaths.has(masks.bodyOcclusionMask))) {
+        throw new Error(`Máscara de Estúdio inválida: ${component.id} / ${bodyId}.`);
+      }
     }
   }
   if (declaredAvailableImages.size !== availableImagePaths.size
@@ -237,7 +266,7 @@ function validateComponent(
     || value['compatibility']['speciesIds'].includes('*') && value['compatibility']['speciesIds'].length !== 1
     || value['compatibility']['bodyTypeIds'].some((id) => !bodyTypes.has(id))
     || value['colorSlots'] !== undefined && !validColorSlots(value['colorSlots'])
-    || value['bodyOcclusionMask'] !== undefined && (category !== 'face' || !validAssetPath(value['bodyOcclusionMask'])
+    || value['bodyOcclusionMask'] !== undefined && (category === 'body' || !validAssetPath(value['bodyOcclusionMask'])
       || value['artworkStatus'] === 'available' && !availableImagePaths.has(value['bodyOcclusionMask'] as string)
       || value['artworkStatus'] === 'pending' && availableImagePaths.has(value['bodyOcclusionMask'] as string))
     || value['colorMasks'] !== undefined && (!isRecord(value['colorMasks']) || !Object.keys(value['colorMasks']).length
@@ -246,6 +275,10 @@ function validateComponent(
         || value['artworkStatus'] === 'available' && !availableImagePaths.has(path as string)
         || value['artworkStatus'] === 'pending' && availableImagePaths.has(path as string))
       || isRecord(value['headFits']) && Object.values(value['headFits']).some((fit) => isRecord(fit) && fit['assetPath'] !== undefined))
+    || value['studioAdjustments'] !== undefined && (!isRecord(value['studioAdjustments']) || Object.entries(value['studioAdjustments']).some(([bodyId, adjustment]) =>
+      !validStableId(bodyId) || !isStudioAdjustment(adjustment, standardAnchors)))
+    || value['studioMasksByBody'] !== undefined && (!isRecord(value['studioMasksByBody']) || Object.entries(value['studioMasksByBody']).some(([bodyId, masks]) =>
+      !validStableId(bodyId) || !isStudioMasks(masks, category, value['colorSlots'], availableImagePaths)))
     || value['colorSlotModes'] !== undefined && (!isRecord(value['colorSlotModes'])
       || Object.entries(value['colorSlotModes']).some(([slot, mode]) => !validStableId(slot)
         || !['exact', 'shaded-skin', 'shaded-iris'].includes(mode as string)
@@ -276,6 +309,25 @@ function validColorVariants(value: unknown): value is MiniatureColorVariant[] {
     ids.add(variant['id']);
   }
   return true;
+}
+
+function isStudioAdjustment(value: unknown, anchors: ReadonlySet<string>): value is MiniatureComponentAdjustment {
+  return isRecord(value) && typeof value['offsetX'] === 'number' && Number.isFinite(value['offsetX']) && Math.abs(value['offsetX']) <= .5
+    && typeof value['offsetY'] === 'number' && Number.isFinite(value['offsetY']) && Math.abs(value['offsetY']) <= .5
+    && typeof value['scale'] === 'number' && Number.isFinite(value['scale']) && value['scale'] >= .05 && value['scale'] <= 10
+    && typeof value['rotation'] === 'number' && Number.isFinite(value['rotation']) && Math.abs(value['rotation']) <= 180
+    && typeof value['opacity'] === 'number' && Number.isFinite(value['opacity']) && value['opacity'] >= 0 && value['opacity'] <= 1
+    && typeof value['visible'] === 'boolean' && typeof value['compatible'] === 'boolean'
+    && Number.isSafeInteger(value['order']) && (value['order'] as number) >= 0
+    && (value['anchor'] === undefined || typeof value['anchor'] === 'string' && anchors.has(value['anchor']));
+}
+
+function isStudioMasks(value: unknown, category: MiniatureComponentType, colorSlots: unknown, availableImages: ReadonlySet<string>): boolean {
+  return isRecord(value) && isRecord(value['colorMasks'])
+    && Object.entries(value['colorMasks']).every(([slot, path]) => isRecord(colorSlots) && Object.hasOwn(colorSlots, slot)
+      && typeof path === 'string' && availableImages.has(path))
+    && (value['bodyOcclusionMask'] === undefined || value['bodyOcclusionMask'] === null
+      || category !== 'body' && typeof value['bodyOcclusionMask'] === 'string' && availableImages.has(value['bodyOcclusionMask']));
 }
 
 function validColorSlots(value: unknown): value is Record<string, string> {

@@ -1,5 +1,5 @@
 :host{display:block;color:var(--ivory,#f2eee9)}
-.game-sheet{width:min(1240px,calc(100% - 2rem));margin:0 auto;padding:1.5rem 0 4rem}
+.game-sheet{width:100%;max-width:none;margin:0 auto;padding:1.5rem 0 4rem}
 .back-link,.text-link{color:#dfc68f;text-decoration:none}.back-link{display:inline-block;margin-bottom:1rem}.back-link:hover,.text-link:hover{text-decoration:underline}
 .sheet-hero,.panel{border:1px solid rgba(208,173,112,.26);background:linear-gradient(150deg,rgba(40,34,46,.96),rgba(24,22,29,.98));box-shadow:0 12px 32px #05040a50}
 .sheet-hero{display:grid;grid-template-columns:minmax(130px,190px) minmax(0,1fr);gap:clamp(1rem,3vw,2rem);align-items:center;padding:clamp(1rem,3vw,2rem);background:radial-gradient(ellipse at 90% 0,rgba(110,74,142,.2),transparent 50%),linear-gradient(145deg,#211c28,#15131a)}

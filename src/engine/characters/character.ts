@@ -322,7 +322,7 @@ export function validateCharacter(value: unknown, index: CharacterCatalogIndex, 
         || selection['freeCasting']['unlimited'] === true && ((selection['freeCasting']['maximum'] as number) !== 0 || (selection['freeCasting']['current'] as number) !== 0)
         || selection['freeCasting']['unlimited'] !== true && (selection['freeCasting']['maximum'] as number) < 1
         || typeof selection['freeCasting']['canUseSpellSlots'] !== 'boolean'))
-    || new Set(character.spellSelections.map((selection) => `${selection.spell.id}|${selection.source.id}`)).size !== character.spellSelections.length)) {
+    || new Set(character.spellSelections.map((selection) => `${selection.spell.id}|${selection.source.id}|${selection.kind}`)).size !== character.spellSelections.length)) {
     throw invalid('Seleções de magia inválidas.');
   }
   for (const reference of [...character.feats, ...character.languages]) {

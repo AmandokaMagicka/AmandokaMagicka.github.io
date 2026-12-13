@@ -17,7 +17,8 @@ function catalog(category: CatalogCategory, records: Array<{ id: string; name: s
     source: { documentId: 'srd-2024', reference: 'fixture' }, relationships: [], execution: 'supported' })) };
 }
 const catalogs = new Map<CatalogCategory, CatalogFile>([
-  ['classes', catalog('classes', [{ id: 'classes.fighter', name: 'Guerreiro' }])],
+  ['classes', catalog('classes', [{ id: 'classes.fighter', name: 'Guerreiro' }, { id: 'classes.wizard', name: 'Mago' }])],
+  ['spells', catalog('spells', [{ id: 'spells.light', name: 'Luz' }])],
   ['equipment', catalog('equipment', [{ id: 'equipment.backpack', name: 'Mochila', mechanics: { cost: '2.00', weight: '5.000' } }])],
   ['species', catalog('species', [{ id: 'species.human', name: 'Humana' }])],
   ['backgrounds', catalog('backgrounds', [{ id: 'backgrounds.acolyte', name: 'Acólita' }])],
@@ -65,6 +66,7 @@ describe('CharacterSheetPage (F06-A)', () => {
     const page = fixture.nativeElement as HTMLElement;
 
     expect(page.querySelector('#sheet-title')?.textContent).toContain('Mira');
+    expect(page.querySelector('.sheet-overview')?.textContent).toContain('Mira');
     expect(page.textContent).toContain('Guerreiro 1');
     expect(page.textContent).toContain('Classe de Armadura');
     expect(page.textContent).toContain('Atletismo');
@@ -103,6 +105,23 @@ describe('CharacterSheetPage (F06-A)', () => {
     await fixture.componentInstance.applyDamage(); fixture.detectChanges();
     expect(update).toHaveBeenCalledWith('hero', { hitPoints: expect.objectContaining({ current: 11 }) });
     expect(page.textContent).toContain('Imunidade reduziu o dano de 4 para 0');
+  });
+
+  it('projects a real wizard spellcasting profile and preserves each class in a multiclass sheet', async () => {
+    const character = makeCharacter();
+    character.classProgression = [{ classId: 'classes.fighter', levels: 1 }, { classId: 'classes.wizard', levels: 1 }];
+    character.abilities = createAbilityScoreSet({ strength: 15, dexterity: 14, constitution: 13, intelligence: 16, wisdom: 10, charisma: 8 });
+    character.spellSelections = [{ spell: { category: 'spells', id: 'spells.light' }, kind: 'cantrip',
+      source: { id: 'class:classes.wizard', name: 'Mago' }, ability: 'intelligence' }];
+    character.spells = [{ category: 'spells', id: 'spells.light' }];
+    configure({ current: character });
+    const fixture = TestBed.createComponent(CharacterSheetPage);
+    fixture.detectChanges(); await fixture.whenStable(); await fixture.componentInstance.load('hero'); fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(page.querySelector('.overview-identity')?.textContent).toContain('Guerreiro 1 / Mago 1');
+    expect(page.querySelector('.spell-panel')?.textContent).toContain('CD 13');
+    expect(page.querySelector('.spell-panel')?.textContent).toContain('Luz');
   });
 
   it('buys a catalog item on the sheet and restores its quantity and wallet after reopening', async () => {

@@ -2,13 +2,43 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CatalogRecord } from '../catalog/catalog-types';
 import { CharacterSpell } from './character';
-import { validateSpellSelectionRules } from './spell-selection';
+import { getSpellChoiceProgress, validateSpellSelectionRules } from './spell-selection';
 
 const catalog = (id: string, level: number, lists = ['wizard']) => ({ id, name: id, category: 'spells', mechanics: { level, lists }, source: { documentId: 'srd', reference: 'SRD 5.2.1' }, relationships: [], execution: 'supported' }) as CatalogRecord;
 const pick = (id: string, kind: CharacterSpell['kind'] = 'spellbook'): CharacterSpell => ({ spell: { id, category: 'spells' }, kind, source: { id: 'class:classes.wizard', name: 'Mago' }, ability: 'intelligence' });
 
 describe('F04-G.2 spell selection rules', () => {
   const wizard = [{ classId: 'classes.wizard', levels: 1 }];
+  it('shares data-driven progress for class, feat, multiclass, and granted spells', () => {
+    const ranger = { id:'classes.ranger',name:'Ranger',category:'classes',mechanics:{features:[
+      {name:'Cantrips',data_for_class_table:[{level:1,column_value:'0'}]},
+      {name:'Prepared Spells',data_for_class_table:[{level:1,column_value:'2'}]},
+    ]},source:{documentId:'srd',reference:'srd'},relationships:[],execution:'supported' } as unknown as CatalogRecord;
+    const featSpells:CharacterSpell[] = [
+      { ...pick('spells.a','cantrip'), source:{id:'choice:feat:magic-initiate:Wizard',name:'Magia de Iniciado'} },
+      { ...pick('spells.b','cantrip'), source:{id:'choice:feat:magic-initiate:Wizard',name:'Magia de Iniciado'} },
+      { ...pick('spells.c','feature'), source:{id:'choice:feat:magic-initiate:Wizard',name:'Magia de Iniciado'} },
+      { ...pick('spells.c','feature'), source:{id:'grant:feat:magic-initiate:Wizard',name:'Magia de Iniciado'}, alwaysPrepared:true },
+    ];
+    const progress = getSpellChoiceProgress(featSpells,[{classId:'classes.ranger',levels:1}], [ranger], [{id:'feat:magic-initiate:Wizard',name:'Magia de Iniciado'}], [catalog('spells.a',0),catalog('spells.b',0),catalog('spells.c',1)]);
+    expect(progress.find(item=>item.kind==='prepared')).toMatchObject({selected:0,required:2});
+    expect(progress.filter(item=>item.sourceId.startsWith('feat:'))).toEqual([
+      expect.objectContaining({kind:'cantrip',selected:2,required:2}),
+      expect.objectContaining({kind:'feature',selected:1,required:1}),
+    ]);
+    const generated=featSpells.filter(item=>item.source.id.startsWith('choice:')).map(item=>({...item,kind:'feature' as const,source:{id:'grant:feat:magic-initiate:Wizard',name:'Magia de Iniciado'},alwaysPrepared:true}));
+    expect(getSpellChoiceProgress(generated,[{classId:'classes.ranger',levels:1}],[ranger],
+      [{id:'feat:magic-initiate:Wizard',name:'Magia de Iniciado'}],[catalog('spells.a',0),catalog('spells.b',0),catalog('spells.c',1)])
+      .filter(item=>item.sourceId.startsWith('feat:')).map(item=>item.selected)).toEqual([2,1]);
+    const wizardRecord = { id:'classes.wizard',name:'Wizard',category:'classes',mechanics:{features:[
+      {name:'Cantrips',data_for_class_table:[{level:1,column_value:'3'}]},
+      {name:'Prepared Spells',data_for_class_table:[{level:1,column_value:'4'}]},
+    ]},source:{documentId:'srd',reference:'srd'},relationships:[],execution:'supported' } as unknown as CatalogRecord;
+    const multiclass = getSpellChoiceProgress([], [{classId:'classes.ranger',levels:1},{classId:'classes.wizard',levels:1}],
+      [ranger,wizardRecord]);
+    expect(multiclass.filter(item=>item.sourceId.startsWith('class:')).map(item=>item.sourceId)).toContain('class:classes.ranger');
+    expect(multiclass.filter(item=>item.sourceId.startsWith('class:')).map(item=>item.sourceId)).toContain('class:classes.wizard');
+  });
   it('accepts catalog spells from class list within the available circle', () => {
     expect(() => validateSpellSelectionRules([pick('spells.magic-missile')], wizard, [catalog('spells.magic-missile', 1)])).not.toThrow();
   });
@@ -78,6 +108,22 @@ describe('F04-G.2 spell selection rules', () => {
     expect(() => validateSpellSelectionRules(prepared, wizard, spells, false, [wizardRecord])).toThrow('excede o limite de 4');
     const wrongList = { ...spells[0], mechanics:{level:1,classes:[{name:'Cleric'}]} };
     expect(() => validateSpellSelectionRules([prepared[0]], wizard, [wrongList], false, [wizardRecord])).toThrow('não pertence');
+  });
+
+  it('tracks Wizard spellbook knowledge and prepared subset as separate choices, including the same spell', () => {
+    const wizardRecord = { id:'classes.wizard',name:'Wizard',category:'classes',mechanics:{features:[
+      {name:'Cantrips',data_for_class_table:[{level:1,column_value:'3'}]},
+      {name:'Prepared Spells',data_for_class_table:[{level:1,column_value:'4'}]},
+    ]},source:{documentId:'srd',reference:'srd'},relationships:[],execution:'supported' } as unknown as CatalogRecord;
+    const known=Array.from({length:6},(_,i)=>catalog(`spells.book-${i}`,1));
+    const book=known.map(spell=>({...pick(spell.id,'spellbook'),source:{id:'class:classes.wizard',name:'Wizard'}}));
+    const prepared=known.slice(0,4).map(spell=>({...pick(spell.id,'prepared'),source:{id:'class:classes.wizard',name:'Wizard'}}));
+    const cantripCatalog=Array.from({length:3},(_,i)=>catalog(`spells.cantrip-${i}`,0));
+    const cantrips=cantripCatalog.map(spell=>({...pick(spell.id,'cantrip'),source:{id:'class:classes.wizard',name:'Wizard'}}));
+    const selections=[...book,...prepared,...cantrips];
+    expect(()=>validateSpellSelectionRules(selections,wizard,[...known,...cantripCatalog],true,[wizardRecord])).not.toThrow();
+    expect(getSpellChoiceProgress(selections,wizard,[wizardRecord]).find(item=>item.kind==='spellbook')).toMatchObject({selected:6,required:6});
+    expect(getSpellChoiceProgress(selections,wizard,[wizardRecord]).find(item=>item.kind==='prepared')).toMatchObject({selected:4,required:4});
   });
 
   it('accepts Bard Magical Secrets from the permitted expanded lists only at Bard 10+', () => {

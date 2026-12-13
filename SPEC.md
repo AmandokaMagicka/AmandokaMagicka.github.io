@@ -2,7 +2,7 @@
 
 **Projeto:** Amandoka Magicka  
 **Versão:** 1.0  
-**Status:** Aguardando implementação  
+**Status:** Especificação de requisitos da iniciativa de perfil; o estado atual está em [docs/ROADMAP.md](docs/ROADMAP.md).
 **Categoria:** UI/UX, Perfil e Personalização  
 **Referência visual:** Designs aprovados pela Criadora.
 

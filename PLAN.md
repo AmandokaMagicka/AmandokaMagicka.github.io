@@ -1,12 +1,14 @@
 # PLAN — Redesign de Perfil e Seletores Místicos
 
+> Plano histórico da iniciativa P00–P08 de perfil. O status das fases e o backlog ativo do MVP estão consolidados em [docs/ROADMAP.md](docs/ROADMAP.md); este documento não é uma fila paralela de trabalho.
+
 ## 1. Identificação
 
 | Campo | Valor |
 |---|---|
 | Projeto | Amandoka Magicka |
 | Documento de origem | SPEC — Redesign de Perfil e Seletores Místicos, v1.0 |
-| Status | P04 visually approved; P05 implemented and validated, awaiting visual approval; P00/P01 complete |
+| Status | Plano de implementação histórico; consultar docs/ROADMAP.md para o estado atual |
 | Tipo | UI/UX, perfil e personalização |
 | Feature / branch | Definir conforme o Roadmap e o estado real do repositório |
 

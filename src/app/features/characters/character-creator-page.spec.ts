@@ -144,7 +144,7 @@ describe('CharacterCreatorPage', () => {
     expect(page.activeDraft?.name).toBe('Elyra Revisada');
   });
 
-  it('renders each of the seven F04-I.2–I.8 forms inside the existing wizard', async () => {
+  it('renders each of the seven F04-I.2–I.8 forms and the final character sheet inside the existing wizard', async () => {
     const fixture = TestBed.createComponent(CharacterCreatorPage);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -154,12 +154,32 @@ describe('CharacterCreatorPage', () => {
     await page.resumeDraft(draft);
     fixture.detectChanges();
     const expected = ['Espécie e classe', 'Antecedente, talentos e idiomas', 'Distribuição de atributos', 'Perícias e proficiências',
-      'Equipamentos iniciais', 'Seleção de magias', 'Aparência', 'Revisão'];
+      'Equipamentos iniciais', 'Seleção de magias', 'Aparência', 'Ficha de Personagem'];
     for (let index = 0; index < expected.length; index++) {
       await page.goToStep(index + 2);
       fixture.detectChanges();
       expect((fixture.nativeElement as HTMLElement).querySelector('.wizard-shell'), `stage ${index + 2}, active draft ${String(page.activeDraft?.id)}`).not.toBeNull();
       expect((fixture.nativeElement as HTMLElement).querySelector('.step-panel h2')?.textContent?.trim()).toBe(expected[index]);
     }
+  });
+
+  it('saves and returns to the character list when finalizing an incomplete draft', async () => {
+    const fixture = TestBed.createComponent(CharacterCreatorPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const page = fixture.componentInstance;
+    await page.loadRouteDraft(null);
+    await page.resumeDraft(draft);
+    await page.goToStep(9);
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('.sheet-overview')).not.toBeNull();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Salvar personagem e finalizar');
+    await page.completeCharacter();
+
+    expect(service.save).toHaveBeenCalledWith(expect.objectContaining({ id: draft.id }));
+    expect(service.complete).not.toHaveBeenCalled();
+    expect(navigation).toHaveBeenCalledWith(['/personagens']);
   });
 });

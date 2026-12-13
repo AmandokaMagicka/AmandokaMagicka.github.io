@@ -145,7 +145,7 @@ export function validateCharacterStartingEquipment(character: CharacterRecord, i
       || (character.currencyGrants ?? []).some((grant) => grant.source.id.startsWith('starting-equipment:'))) {
       throw new StartingEquipmentError('Pacotes de equipamento não podem existir antes da concessão inicial.', 'invalid-choice');
     }
-    if (requireComplete) throw new StartingEquipmentError('Escolha os pacotes de equipamento da classe e do antecedente.', 'incomplete');
+    if (requireComplete) throw new StartingEquipmentError('Escolha uma opção de itens da classe e outra do antecedente.', 'incomplete');
     validateEquippedLoadout(character, index);
     return;
   }

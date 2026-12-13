@@ -6,6 +6,8 @@ export class SpellSelectionError extends Error {
   constructor(message: string, readonly code: 'invalid-choice' | 'incomplete' = 'invalid-choice') { super(message); this.name = 'SpellSelectionError'; }
 }
 
+const EXTRA_CANTRIP_CHOICES = new Set(['blessed-warrior','druidic-warrior','divine-order-thaumaturge','primal-order-magician']);
+
 /** Reads stable spell metadata; unsupported/incomplete catalog records are rejected instead of guessed. */
 export function spellLevel(record: CatalogRecord): number | null {
   const value = record.mechanics['level'] ?? record.mechanics['spell_level'];
@@ -21,6 +23,49 @@ export function maximumSpellCircleForClass(classProgression: ClassProgression): 
   if ((classId === 'classes.fighter' && /eldritch[- ]knight/i.test(subclassId))
     || (classId === 'classes.rogue' && /arcane[- ]trickster/i.test(subclassId))) return levels < 3 ? 0 : levels < 7 ? 1 : levels < 13 ? 2 : levels < 19 ? 3 : 4;
   return 0;
+}
+
+export interface SpellChoiceProgress {
+  sourceId: string;
+  sourceName: string;
+  kind: 'cantrip' | 'prepared' | 'spellbook' | 'feature';
+  label: string;
+  selected: number;
+  required: number | null;
+}
+
+/** Shared progress model for the creator; limits come from class tables and cataloged feature rules. */
+export function getSpellChoiceProgress(
+  selections: readonly CharacterSpell[], classes: readonly ClassProgression[], classCatalog: readonly CatalogRecord[],
+  featSources: readonly { id: string; name: string }[] = [], spellCatalog: readonly CatalogRecord[] = [],
+): SpellChoiceProgress[] {
+  const result: SpellChoiceProgress[] = [];
+  for (const cls of classes) {
+    if (maximumSpellCircleForClass(cls) <= 0) continue;
+    const record = classCatalog.find(item => item.id === cls.classId);
+    const sourceId = `class:${cls.classId}`;
+    const sourceName = record?.name ?? cls.classId;
+    const items = selections.filter(item => item.source.id === sourceId);
+    const cantrips = record ? classTableValue(record, 'Cantrips', cls.levels) : fallbackCantripCount(cls.classId, cls.levels);
+    const prepared = record ? classTableValue(record, 'Prepared Spells', cls.levels) : null;
+    if (cantrips !== null) result.push({ sourceId, sourceName, kind: 'cantrip', label: 'Truques', selected: items.filter(item => item.kind === 'cantrip' && !EXTRA_CANTRIP_CHOICES.has(item.classFeatureChoice ?? '')).length, required: cantrips });
+    if (prepared !== null) result.push({ sourceId, sourceName, kind: 'prepared', label: 'Magias preparadas', selected: items.filter(item => item.kind === 'prepared').length, required: prepared });
+    if (cls.classId === 'classes.wizard') {
+      const book = 6 + 2 * Math.max(0, cls.levels - 1);
+      result.push({ sourceId, sourceName, kind: 'spellbook', label: 'Magias no grimório', selected: items.filter(item => item.kind === 'spellbook').length, required: book });
+    }
+  }
+  for (const feat of featSources) {
+    const sourceId = feat.id;
+    const sourceName = feat.name;
+    const choices = selections.filter(item => item.source.id === `choice:${sourceId}` || item.source.id === sourceId);
+    const items = choices.length ? choices : selections.filter(item => item.source.id === `grant:${sourceId}`);
+    const levels = new Map(spellCatalog.map(record => [record.id, spellLevel(record)]));
+    const selectedLevel = (item: CharacterSpell): number | null => levels.get(item.spell.id) ?? null;
+    result.push({ sourceId, sourceName, kind: 'cantrip', label: 'Truques', selected: items.filter(item => selectedLevel(item) === 0).length, required: 2 });
+    result.push({ sourceId, sourceName, kind: 'feature', label: 'Magias de 1º círculo', selected: items.filter(item => selectedLevel(item) === 1).length, required: 1 });
+  }
+  return result;
 }
 
 export function validateSpellSelectionRules(
@@ -97,7 +142,7 @@ export function validateSpellSelectionRules(
     if (!source.startsWith('class:')) continue;
     const cls = classes.find(c => `class:${c.classId}` === source);
     const level = cls?.levels ?? 0;
-    const cantrips = items.filter(s => s.kind === 'cantrip' && !['blessed-warrior','druidic-warrior','divine-order-thaumaturge','primal-order-magician'].includes(s.classFeatureChoice ?? '')).length;
+    const cantrips = items.filter(s => s.kind === 'cantrip' && !EXTRA_CANTRIP_CHOICES.has(s.classFeatureChoice ?? '')).length;
     const classId = source.slice('class:'.length);
     const classRecord = classCatalog.find(record => record.id === classId);
     const spells = items.filter(s => s.kind === 'prepared').length;
@@ -152,7 +197,7 @@ export function validateSpellSelectionRules(
     if (!spellcastingAvailable) continue;
     const items = groups.get(source) ?? [];
     const cantrips = items.filter(item => item.kind === 'cantrip'
-      && !['blessed-warrior','druidic-warrior','divine-order-thaumaturge','primal-order-magician'].includes(item.classFeatureChoice ?? '')).length;
+      && !EXTRA_CANTRIP_CHOICES.has(item.classFeatureChoice ?? '')).length;
     const prepared = items.filter(item => item.kind === 'prepared').length;
     if (requiresCantrips !== null && cantrips !== requiresCantrips) {
       throw new SpellSelectionError(`Escolhas obrigatórias pendentes: selecione ${requiresCantrips} truques.`, 'incomplete');

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g id="body" inkscape:groupmode="layer" inkscape:label="Corpo fixo" style="display:inline" data-locked="true" sodipodi:insensitive="true"><image href="../../public/assets/miniatures/components/body/humanoid-masculine-faceless.png" width="1024" height="1024" /></g>
+  <g id="eyes" inkscape:groupmode="layer" inkscape:label="Olhos">
+    <path d="M514 98 Q527 100 543 105 Q550 107 557 107 Q550 117 539 118 Q527 117 520 112 Z" fill="#f1e3d2" stroke="#1a100e" stroke-width="1.7" stroke-linejoin="round"/>
+    <path d="M535 103 Q545 104 546 109 Q546 117 541 117 Q536 116 535 109 Z" fill="#563a2e"/><path d="M539 105 Q544 105 544 110 Q544 115 541 115 Q539 114 539 110 Z" fill="#1a1312"/><path d="M541 106 l2 0 l0 2 l-2 0z" fill="#f8f2e4"/>
+    <path d="M566 105 Q573 100 579 96 Q578 109 573 116 Q568 119 566 114 Z" fill="#f1e3d2" stroke="#1a100e" stroke-width="1.5" stroke-linejoin="round"/><path d="M571 102 Q576 101 575 108 Q575 115 572 115 Q569 114 570 108 Z" fill="#4b3025"/><path d="M572 104 Q574 104 574 109 Q574 113 572 113 Z" fill="#191211"/>
+    <path d="M513 96 Q529 100 545 104 Q551 106 558 105 L555 110 Q543 109 530 105 L518 104 Z M565 104 Q573 99 580 94 L578 101 Q571 104 566 109 Z" fill="#17100e"/>
+  </g>
+  <g id="eyebrows" inkscape:groupmode="layer" inkscape:label="Sobrancelhas">
+    <path d="M509 83 Q517 81 524 84 L548 94 Q552 96 554 99 Q548 98 541 96 L522 89 Z M566 97 Q571 89 580 85 L582 87 Q576 93 570 99 Z" fill="#211714"/>
+  </g>
+  <g id="nose" inkscape:groupmode="layer" inkscape:label="Nariz"><path d="M570 116 L566 127 L570 130 L566 132" fill="none" stroke="#70442d" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g id="mouth" inkscape:groupmode="layer" inkscape:label="Boca"><path d="M542 146 Q551 142 562 144 M547 150 Q554 148 560 149" fill="none" stroke="#633a2a" stroke-width="1.25" stroke-linecap="round"/></g>
+  <g id="hair" inkscape:groupmode="layer" inkscape:label="Cabelo curto">
+    <path d="M451 81 Q444 64 451 49 L439 48 Q448 41 456 39 Q459 26 475 22 L469 15 Q485 17 496 18 Q509 7 524 13 L527 6 Q537 10 542 14 Q558 11 569 23 L574 20 Q581 29 583 39 L590 43 Q588 54 584 62 L582 78 L578 89 L575 71 L568 56 Q559 62 553 74 L550 60 Q541 67 531 78 L532 62 Q519 70 507 84 L506 72 Q497 76 491 88 Q481 83 475 86 L467 96 Q465 88 469 78 L461 84 Z" fill="#28212d" stroke="#120f16" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M450 52 Q469 28 499 26 Q484 32 478 44 Q498 29 523 27 Q507 33 496 46 Q519 31 543 28 Q530 38 522 50 Q548 34 565 36 Q552 43 546 53 Q566 42 581 48 Q568 51 562 58 Q548 57 536 68 L537 58 Q518 65 506 76 L506 67 Q491 71 483 83 Q474 78 467 82 Q470 68 479 59 Q462 65 451 72 Z" fill="#49344f"/>
+    <path d="M452 52 Q475 34 498 33 M478 45 Q501 29 522 30 M497 47 Q520 35 542 32 M526 49 Q546 37 566 39 M454 71 Q467 60 481 57" fill="none" stroke="#79607f" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M469 80 Q474 69 483 64 M506 66 Q516 56 529 52 M537 57 Q548 48 560 46 M563 58 Q571 53 581 51" fill="none" stroke="#17121b" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

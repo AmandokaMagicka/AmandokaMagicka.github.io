@@ -21,12 +21,12 @@ import { MiniatureEquippedItem, reconcileMiniatureEquipment } from '../../../eng
 import { CharacterService } from '../../core/characters/character.service';
 import { MiniatureCatalogService } from '../../core/characters/miniature-catalog.service';
 import { CatalogDataService } from '../../core/services/catalog-data.service';
-import { MiniatureCompositionComponent } from '../../shared/components/miniature-composition/miniature-composition';
+import { CharacterSheetOverviewComponent } from './character-sheet-overview';
 
 @Component({
   selector: 'app-character-sheet-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, MiniatureCompositionComponent],
+  imports: [FormsModule, RouterLink, CharacterSheetOverviewComponent],
   template: `
     <main class="game-sheet" aria-labelledby="sheet-title">
       <a class="back-link" routerLink="/personagens">← Meus personagens</a>
@@ -34,29 +34,11 @@ import { MiniatureCompositionComponent } from '../../shared/components/miniature
       @if (error) { <p class="sheet-message error" role="alert">{{ error }}</p> }
       @if (message) { <p class="sheet-message success" role="status">{{ message }}</p> }
       @if (character && projection) {
-        <header class="sheet-hero">
-          @if (miniatureCatalog) {
-            <figure class="sheet-portrait" aria-label="Miniatura do personagem">
-              <app-miniature-composition [appearance]="miniatureAppearanceFor(character)" [catalog]="miniatureCatalog"
-                [speciesId]="character.species?.id ?? '__unknown_species__'" [bodyTypeId]="miniatureBodyTypeFor(character)"
-                [label]="'Miniatura de ' + character.name" />
-              @if (!hasMiniatureArtwork(character)) { <figcaption>Arte final da miniatura pendente.</figcaption> }
-            </figure>
-          }
-          <div class="sheet-heading">
-            <p class="eyebrow">FICHA DE JOGO</p>
-            <h1 id="sheet-title">{{ projection.name }}</h1>
-            <p>{{ projection.species }} · {{ classSummary(projection.classes) }} · {{ projection.background }}</p>
-            <div class="hero-metrics" aria-label="Resumo do personagem">
-              <span><b>Nível</b>{{ projection.level }}</span>
-              <span><b>Bônus de proficiência</b>+{{ projection.proficiencyBonus }}</span>
-              <span><b>Classe de Armadura</b>{{ projection.armorClass.total }}</span>
-              <span><b>Percepção passiva</b>{{ projection.passivePerception }}</span>
-            </div>
-            <a class="text-link" [routerLink]="['/personagens/criar']" [queryParams]="{ draft: character.id }">Editar personagem</a>
-            <a class="text-link board-link" [routerLink]="['/personagens', character.id, 'tabuleiro']">Abrir tabuleiro de aventura</a>
-          </div>
-        </header>
+        <app-character-sheet-overview [character]="character" [index]="index!" [locale]="locale" [miniatureCatalog]="miniatureCatalog" />
+        <nav class="sheet-overview-links" aria-label="Ações do personagem">
+          <a class="text-link" [routerLink]="['/personagens/criar']" [queryParams]="{ draft: character.id }">Editar personagem</a>
+          <a class="text-link board-link" [routerLink]="['/personagens', character.id, 'tabuleiro']">Abrir tabuleiro de aventura</a>
+        </nav>
 
         <section class="panel vitals-panel" aria-labelledby="vitals-title">
           <div class="section-heading"><div><p class="eyebrow">ESTADO ATUAL</p><h2 id="vitals-title">Vitalidade</h2></div>

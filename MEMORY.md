@@ -1,3 +1,16 @@
+## Planejamento pós-MVP modular — 2026-12-12
+
+O MVP `v0.1.0-mvp` foi entregue em 2026-12-11. Esta retomada concluiu somente auditoria e planejamento documental; nenhuma funcionalidade ou migração foi iniciada, nenhum teste/build foi executado e nenhuma publicação ocorreu. Roadmap oficial e tarefas/aceites por versão estão em [docs/ROADMAP.md](docs/ROADMAP.md); contratos de pacote, DSL de efeito e migração em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+- Diagnóstico: motores de regra/personagem/aventura são majoritariamente TypeScript puro e apresentação fica em Angular. Catálogos SRD são atualmente um conjunto local implícito de 15 arquivos/867 registros com manifesto v1, IDs globais e referências cruzadas; ainda não existem pacotes versionados nem resolvedor/dependências/conflitos. Vários consumidores usam IDs diretamente e efeitos do runtime são allowlists no código.
+- Personagens guardam `catalogSnapshot` global, não pins de pacote. Campanha `AdventureCampaignSaveV1` salva runtime e exploração account-scoped, mas valida cenas estáticas/monstros aceitos na versão atual. `LocalStorageService.inspect()` preserva corrupção/futuro; migradores estão distribuídos por domínio e ainda não há migração multi-agregado com journal.
+- Direção: pacote D&D/SRD 5.2.1 local fica ativo por padrão; pacotes JSON declarativos, IDs namespaced com aliases legados, SemVer independente de schema/engine, dependências exatas, resolver determinístico, conflitos explícitos e pinning em novos saves. Compatibilidade será adicionada por fachadas/adaptadores, sem reescrever os motores nem migrar os dados em massa.
+- Efeitos Homebrew usarão DSL fechada interpretada em TypeScript puro, operações aprovadas/reutilizadas dos motores e limites de validação; nenhum JavaScript/eval/código arbitrário do pacote. Pacotes ausentes/incompatíveis bloqueiam execução dependente e preservam save, sem fallback silencioso.
+- Roadmap de v0.2.0 a v1.0.0 detalha IDs V02–V10, dependências, autonomia ou decisões da Criadora, escopo, aceite e conclusão. F05-J mantém seu registro/ID e continua adiada; expansão artística não bloqueia funcionalidade.
+- Primeira tarefa: V02-01, inventário de IDs, consumidores, formatos, fluxos e fixtures de compatibilidade (autônoma, apenas preparação). Pendências que exigem decisão foram listadas na seção de decisões da Criadora do Roadmap; nenhuma delas bloqueia iniciar o inventário.
+
+Estado do workspace no início da tarefa: `PLAN.md`, `SPEC.md`, `artifacts/visual-home-desktop-mesaquest.png`, `referencias/anatomia/` e `tools/register-head.ps1` tinham alterações locais preexistentes; foram preservadas. Não há aprovação visual derivada delas.
+
 ## F22-A — publicação e entrega do MVP `v0.1.0-mvp` (2026-12-11)
 
 Por decisão expressa da Criadora, a homologação artística F05-J foi transferida para o backlog pós-MVP. O peso histórico de 2,75 pp e a fotografia de 97,25% foram preservados, sem redistribuição; os pontos saíram do gate de publicação. Nenhuma base, composição, estudo ou arte existente foi aprovada. As limitações artísticas e mecânicas permanecem nos documentos temáticos.

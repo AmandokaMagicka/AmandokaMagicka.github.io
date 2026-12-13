@@ -1,5 +1,11 @@
 # Aventura F16-A — O Eco Sem Nome
 
+## Compatibilidade planejada com pacotes (v0.2+, não implementada)
+
+O save atual `AdventureCampaignSaveV1` valida `adventureId`, cenas estáticas, runtime e criatura suportada pela versão instalada; não guarda pins de pacote. O design pós-MVP acrescentará metadado opcional do conjunto resolvido às novas campanhas e conteúdo versionado para cenas/aventuras. Save v1 continuará legível sob a implementação atual; não converter conteúdo de campanha ativo durante a abertura. Uma aventura ausente ou uma versão pinada indisponível deve produzir estado preservado/inspecionável e bloquear comandos que exigem regras faltantes, sem substituir definições por conteúdo atual com mesmo nome ou slug. O personagem continua autoridade de ficha e progressão; o runtime/campanha conserva seu agregado/ledger atual.
+
+Para campanhas legadas, associação ao pacote SRD padrão depende de todas as referências e cenas resolverem sem ambiguidade. Migração de várias chaves deve usar journal recuperável e preservar checkpoint anterior se alguma escrita falhar. Este é plano técnico, não comportamento já disponível. Ver [Arquitetura](ARCHITECTURE.md#direção-pós-mvp--pacotes-e-regras-modulares-2026-12-12) e [Roadmap](ROADMAP.md#v020--fundação-modular-e-pacotes-de-conteúdo).
+
 ## Sinopse
 
 Uma vigília interrompida faz um sino inaudível atravessar o Bosque do Luar. A Guia da Clareira contrata a personagem para descobrir por que vozes repetem nomes que ninguém pronunciou. As evidências conduzem à Cripta Afundada, onde o Guardião protege nomes apagados e um Skeleton, animado pelo vínculo arcano, guarda o sarcófago. A personagem pode deduzir a identidade, a motivação e a localização do Eco Sem Nome por diálogo, exploração e perícia. A hipótese errada alerta a presença, mas preserva as pistas e permite revisar a acusação.

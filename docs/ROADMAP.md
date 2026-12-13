@@ -1,4 +1,175 @@
-# Roadmap definitivo do MVP
+# Roadmap oficial — evolução pós-MVP
+
+**Estado de referência:** MVP `v0.1.0-mvp` entregue em 2026-12-11; planejamento atualizado em 2026-12-12. Esta é a seção ativa para as versões futuras. O histórico, IDs e critérios do MVP abaixo foram preservados como registro; a entrega concluída não é reaberta pelo novo planejamento.
+
+## Direção de produto
+
+Evoluir o jogo Angular/TypeScript client-side para RPG solo acessível, personalizável e expansível. D&D 2024/SRD 5.2.1 permanece selecionado, local e pronto para jogar por padrão. Configuração é opcional; criar conteúdo não exige programação. Homebrew deve gerar efeitos mecânicos reais por declarações seguras e validadas, sem scripts arbitrários. A infraestrutura servirá futuramente ao universo autoral Amandoka Magicka. Arte, compartilhamento e expansão visual não bloqueiam a funcionalidade. Permanecem: GitHub Pages, armazenamento local, identidade visual e as políticas atuais de conta/privacidade. Este plano não autoriza backend, serviços pagos, IA externa ou mudanças de segurança.
+
+## Diagnóstico arquitetural de partida
+
+Os motores de dados, regras, personagens e aventura são majoritariamente TypeScript puro; Angular apresenta e coordena. Há boa base para evoluir incrementalmente. Hoje os 15 catálogos SRD são um bundle implícito sob `public/data`, validado por manifesto v1, contagens, IDs globais e referências. Não há pacote/versionamento de conteúdo, dependências ou resolução de conflitos. Motores e consumidores consultam IDs diretamente, e efeitos de aventura usam allowlists fechadas. `CharacterRecord` guarda somente snapshot global de formato/origem do catálogo; o save de campanha v1 guarda a aventura/runtime e depende de cenas estáticas e criaturas permitidas na versão do app. Serviços locais têm isolamento e inspeção não destrutiva; a migração ainda é distribuída por domínio e não existe commit transacional comum de vários agregados.
+
+Isso permite preservar código e dados: introduzir um resolvedor/adaptador ao lado de `CatalogDataService`, comparar comportamento do pacote padrão com o catálogo atual e conectar personagens/campanhas por campos aditivos. A arquitetura, identidade de pacote, DSL de efeitos, validação e migrações propostas estão em [ARCHITECTURE.md](ARCHITECTURE.md). Não foi iniciada implementação nesta atualização.
+
+## Regras de execução do roadmap
+
+- Tarefas abaixo estão em **Planejada**, não iniciadas. Dependências são explícitas; versões posteriores não começam antes dos contratos requeridos. Pode haver execução paralela somente entre tarefas sem dependências compartilhadas.
+- **Autônoma**: pode ser especificada/implementada dentro desta direção já aprovada, sem decidir cânone, equilíbrio ou licença nova. **Decisão da Criadora**: requer escolha/aceite da Criadora antes de fechar conteúdo ou comportamento indicado; o trabalho técnico independente segue executável.
+- Cada tarefa termina quando critérios listados forem atendidos, regressões focadas passarem, validações pertinentes passarem, diff for revisado e documentação do contrato/limites for atualizada. Conteúdo que exige aprovação explícita só fica concluído depois desse aceite.
+- Não executar nem publicar mudanças visuais/artísticas sem aprovação visual aplicável. Não adicionar dependências, rede/backend, serviço pago, IA externa ou mudança de segurança nesta linha.
+- F05-J permanece identificador histórico de homologação artística adiada. Seu trabalho visual pode ser retomado em v0.9 sob direção da Criadora; não bloqueia mecânicas.
+
+### v0.2.0 — Fundação modular e pacotes de conteúdo
+
+Objetivo: deixar o pacote SRD atual como conjunto padrão e criar contratos e resolução compatíveis, preservando o comportamento do MVP.
+
+| ID / ordem | Tarefa e dependências | Autonomia | Escopo e critérios de aceite | Conclusão |
+|---|---|---|---|---|
+| V02-01 | Congelar baseline e inventariar consumidores; sem dependência | Autônoma | Registrar IDs, categorias, APIs públicas, fluxos de criação/jogo/save e fixtures SRD atuais. Baseline comparável de comportamento e persistência; nenhuma alteração de app. | Inventário versionado e lista de compatibilidade cobre todos os catálogos e consumidores encontrados. |
+| V02-02 | Especificar schema de pacote; V02-01 | Autônoma | Fechar campos `id`, `version`, `schemaVersion`, `kind`, provenance/licença, compatibilidade, arquivos, referências, dependências e conflitos conforme ARCHITECTURE. | Schema e exemplos válidos/inválidos documentados; campos não ambíguos e limites definidos. |
+| V02-03 | Definir migração de IDs legados; V02-02 | **Decisão da Criadora** para namespace oficial `amandoka` e política de aliases | Mapear IDs atuais a IDs qualificados sem renomear registros existentes; aliases inequívocos e política de colisão; namespaces de usuários não reivindicam namespace oficial. | Mapa completo validado contra todos os registros; decisão de namespace/aliases registrada antes de congelar contrato. |
+| V02-04 | Validar pacote e caminhos locais; V02-02 | Autônoma | Validar shape, SemVer, faixas de engine, limites de bytes/coleções, path traversal, extensões permitidas, IDs e metadados. Não carregar código. | Pacotes malformados/fora de limite/referência insegura são rejeitados sem afetar pacote ativo. |
+| V02-05 | Resolver dependências e conflitos; V02-03, V02-04 | Autônoma | Fecho determinístico de versões exatas; detectar ausências, incompatibilidades, ciclos, versões duplicadas e conflito; aplicar override somente por declaração explícita sem colisão silenciosa. | Resolver determinístico com erros acionáveis e conjunto ativo imutável por sessão. |
+| V02-06 | Empacotar os catálogos SRD atuais e adaptador; V02-05 | Autônoma para estrutura; **Criadora** decide nome/versão editorial final do pacote SRD | Carregar mesmo conteúdo e adaptadores via pacote padrão local; preservar apresentação, contagens, IDs antigos por aliases e regras suportadas. | Comparação de paridade comprova mesmo conteúdo selecionável e mesmos resultados em jornadas MVP representativas. |
+| V02-07 | Registrar conjunto ativo e desativação segura; V02-05, V02-06 | Autônoma | Manter D&D/SRD preselecionado; configurar adicionais sem UI obrigatória; não desativar dependência referenciada por sessão/saves ativos; operação falha sem perda. | Reload restaura seleção válida; configuração vazia volta ao padrão; referência ativa impede desativação destrutiva. |
+| V02-08 | Pinning em personagem/campanha e compatibilidade v1; V02-06, V02-07 | Autônoma | Acrescentar metadado opcional de conjunto a novos registros; mapear legado ao pacote padrão sem alterar `catalogSnapshot`, IDs, ledger ou JSON antigo; preservar incompatíveis. | Personagem e campanha MVP abrem/reabrem como antes; falha de pacote não apaga nem sobrescreve save. |
+| V02-09 | Migrações puras e recuperação; V02-08 | Autônoma | Adicionar registro `from -> to`, migração validada antes da escrita e journal recuperável para multi-chave; manter origem até confirmação. | Testes de interrupção/quota/erro demonstram rollback/retomada sem duplicar recompensas ou perder bytes. |
+| V02-10 | Homologar pacote padrão e release; V02-01..09 | Autônoma; release visual/publicação conforme aprovação corrente | Reexecutar fluxos do MVP e build Pages; atualizar arquitetura/roadmap/memória. | Paridade, compatibilidade, regressões e critérios de v0.2 satisfeitos; versão pronta para revisão da Criadora. |
+
+### v0.3.0 — Facilidade de acesso e experiência dos iniciantes
+
+Objetivo: jogar D&D padrão diretamente e revelar personalização gradualmente, sem reduzir acessibilidade ou conflitar com os fluxos existentes.
+
+| ID / ordem | Tarefa e dependências | Autonomia | Escopo e critérios de aceite | Conclusão |
+|---|---|---|---|---|
+| V03-01 | Levantar fricções na jornada padrão; V02-10 | Autônoma | Medir passos, mensagens, saída/retorno e erros no primeiro jogo usando fluxo atual; propor simplificações sem alterar regra. | Fluxo e métricas observáveis documentados, sem pressupor preferências de jogadores não pesquisadas. |
+| V03-02 | Definir primeira sessão guiada; V03-01 | **Decisão da Criadora** sobre tom narrativo/cânone; conteúdo técnico é preparável | Roteiro curto opcional, linguagem acessível, glossário contextual e opção de pular. | Roteiro aprovado não bloqueia criação/jogo avançado e não inventa conteúdo oficial. |
+| V03-03 | Melhorar escolha de modo padrão/avançado; V02-10, V03-02 | Autônoma | D&D pronto por padrão; personalização escondida atrás de entrada compreensível; nenhuma configuração exigida para iniciar. | Conta nova joga sem selecionar pacote e retorna ao ponto apropriado após reload. |
+| V03-04 | Orientação contextual e estado recuperável; V03-03 | Autônoma | Explicar opções/erros, mostrar indisponibilidade real e preservar rascunhos/saves ao voltar ou fechar. | Fluxos testados por teclado e mobile; erros podem ser corrigidos sem perda de conteúdo. |
+| V03-05 | Acessibilidade da jornada inicial; V03-04 | Autônoma | Semântica, foco, contraste, teclado, leitores de tela e redução de movimento nos novos estados. | Verificações automatizadas e revisão manual documentadas; barreiras encontradas no escopo corrigidas. |
+| V03-06 | Validar primeira aventura com pessoas iniciantes; V03-02..05 | **Decisão da Criadora** para recrutamento e aprovação de alterações de experiência | Teste moderado/feedback sem envio de dados para serviços novos; registrar obstáculos e revisar textos. | Aceite da jornada pela Criadora e pendências nomeadas; nenhuma telemetria remota introduzida. |
+
+### v0.4.0 — Editores Homebrew
+
+Objetivo: autoria sem programação para dados, efeitos reutilizáveis e conteúdo local validado.
+
+| ID / ordem | Tarefa e dependências | Autonomia | Escopo e critérios de aceite | Conclusão |
+|---|---|---|---|---|
+| V04-01 | Definir editor comum de pacotes; V02-10 | Autônoma | Criar/renomear/duplicar/arquivar pacote local; validação e proveniência visíveis; edição nunca toca pacote SRD imutável. | Operações salvam, reabrem e exportam JSON válido sem programar. |
+| V04-02 | Criar editor de registros de catálogo; V04-01 | Autônoma | CRUD de campos tipados para espécies/classes/equipamento/magias conforme schemas; referências por seletor, não texto livre arbitrário. | Salvar/reabrir/importar/exportar preserva dados e invalida referências quebradas. |
+| V04-03 | Implementar schema e validador da DSL de efeitos; V02-04, V04-01 | Autônoma | Nós fechados, capacidades limitadas, limites de execução e mensagens localizadas; proibir código, eval, loops e acesso externo. | Fuzz/fixtures maliciosos e limites rejeitados; mesmos inputs produzem transições determinísticas exceto RNG explicitamente injetado. |
+| V04-04 | Criar editor visual de efeitos reutilizáveis; V04-03 | Autônoma | Compor gatilho, alvo, pré-condição, operação, duração, custo e stacking em controles guiados. | Conteúdo gerado valida, exporta e edita round-trip; mensagem identifica origem/efeito. |
+| V04-05 | Conectar efeitos válidos ao engine/runtime; V04-03, V02-08 | Autônoma | Resolver DSL tipada para os consumidores e operações já suportadas, preservar fonte/stacking e aplicar transições pelo motor puro; sem código especial por pacote. | Um efeito Homebrew autorizado altera resultado real em personagem/aventura e persiste/recarrega uma vez; operação não suportada bloqueia ativação. |
+| V04-06 | Simulador seguro de efeito; V04-04, V04-05 | Autônoma | Executar contra fixtures/sandbox e explicar modificadores/transições antes da aplicação real. | Resultado sandbox reproduz a transição real; nada grava personagem durante prévia. |
+| V04-07 | CRUD de aventuras simples; V02-10, V04-01 | **Decisão da Criadora** sobre modelo de publicação/compartilhamento; criação local prossegue | Editor local de cenas, objetos, diálogos e objetivos por schema, sem gerador de código. | Aventura exportada valida, referências resolvidas e abre numa sessão local de teste. |
+| V04-08 | Importação/exportação de pacote local; V04-02..07 | Autônoma | Validar arquivo inteiro antes de salvar; mostrar origem/licença e conflitos; rejeitar limites/código embutido. | Round-trip e recuperação de erro comprovados sem alterar conteúdo ativo. |
+| V04-09 | Testes de edição e usabilidade; V04-01..08 | **Decisão da Criadora** para signoff editorial | Ensaiar autoria sem programação e ajustar rótulos/fluxo. | Pessoa consegue criar, validar, testar e retomar pacote seguindo a interface; aceite registrado. |
+
+### v0.5.0 — Expansão das regras executáveis de D&D
+
+Objetivo: executar mais regras SRD através de capacidades pequenas, auditadas e reutilizáveis. A ordem de conteúdo será definida por utilidade/dependências; nenhuma cobertura total é presumida.
+
+| ID / ordem | Tarefa e dependências | Autonomia | Escopo e critérios de aceite | Conclusão |
+|---|---|---|---|---|
+| V05-01 | Inventariar gaps e selecionar fatias; V02-10, V04-03 | **Decisão da Criadora** para prioridade de jogo; auditoria mecânica é autônoma | Matriz de catálogo versus consumidor, fonte SRD e risco; estimar em fatias pequenas. | Fonte primária, escopo, comportamento suportado e limites de cada fatia registrados. |
+| V05-02 | Ampliar intérprete de bônus/proficiências; V05-01 | Autônoma após seleção | Executar efeitos de proficiência/atributo que caibam em motores existentes, usando DSL. | Testes de regra e personagem provam aplicação, remoção e proveniência sem duplicação. |
+| V05-03 | Ampliar efeitos de equipamento; V05-01, V05-02 | Autônoma após seleção | Aplicar bônus/condições explicitamente tipados em loadout e conflito de slots. | Recalcular derivados e persistir/recarregar sem efeito duplicado. |
+| V05-04 | Ampliar condições e ações; V05-01, V04-03 | Autônoma após seleção | Uma condição/ação por recorte, usando transições compartilhadas de combate/runtime. | Turnos, expiração, custo e save/resume cobertos; recorte SRD citado. |
+| V05-05 | Ampliar magias selecionadas; V05-01, V04-03, V05-04 | **Decisão da Criadora** para lista priorizada; auditoria e integração autônomas após escolha | Magias escolhidas com alvo, alcance, custo, duração, concentração e consequências. | Metadados conferidos no SRD; spell casts e persistência round-trip sem consumo duplicado. |
+| V05-06 | Ampliar perfis de criaturas; V05-01, V05-04 | **Decisão da Criadora** para ordem dos encontros; integração autônoma após escolha | Adaptadores auditados um perfil por vez, reutilizando motores atuais. | Stats/ações/defesas referenciadas, combate/finais e save validados; não suportado permanece indisponível. |
+| V05-07 | Regras de progressão/níveis adicionais; V05-01, V05-02 | **Decisão da Criadora** para faixa de nível inicial | Choices guiadas e efeitos de classe selecionados usando DSL/motores. | Edição, avanço, reload e regressão de personagem provam recursos e escolhas preservados. |
+| V05-08 | Relatório de conformidade e limites; V05-02..07 | Autônoma | Comparar campos relevantes ao SRD oficial e manter matriz executável/parcial/pendente. | Toda capacidade nova tem fonte e testes; pendentes continuam rotulados. |
+
+### v0.6.0 — Editores de mapas, campanhas e narrativas
+
+Objetivo: expandir autoria da v0.4 sem mudar os contratos de jogo e save sem migração.
+
+| ID / ordem | Tarefa e dependências | Autonomia | Escopo e critérios de aceite | Conclusão |
+|---|---|---|---|---|
+| V06-01 | Definir schemas de mapa/campanha compatíveis com pins; V02-08, V04-06 | Autônoma | IDs estáveis, grid, entidades, referências, objetivos, gates e estado inicial. | Validador rejeita coordenadas/refs/ciclos inválidos; maps legados permanecem jogáveis. |
+| V06-02 | Editor visual de mapas; V06-01 | **Decisão da Criadora** para direção visual nova; funcionalidade sem nova arte é autônoma | Colocar terreno, obstáculos, tokens e objetos via grid; reusar estilo atual. | Mapa salva/abre, checa footprint/rota e permanece usável em viewport móvel. |
+| V06-03 | Editor de encontros e NPCs; V06-01, V05-06 | Autônoma | Selecionar perfil suportado, posição, objetivos e diálogos por formulário. | Refs/alcance/turnos validados e encontro abre no runtime existente. |
+| V06-04 | Editor de narrativa ramificada; V04-06, V06-01 | Autônoma | Nós, escolhas, condições/flags e consequências disponíveis em schemas fechados. | Grafo sem nós órfãos/ciclos proibidos e fluxo testeável sem perda de campanha. |
+| V06-05 | Editor de objetivos/recompensas; V06-04, V05-02 | Autônoma | Dependências entre objetivos, pistas, recompensas suportadas e finais. | Grafo resolvível, recompensas idempotentes e estados terminais demonstrados. |
+| V06-06 | Pré-visualizar e validar aventura inteira; V06-02..05 | Autônoma | Caminhos alcançáveis, referências, riscos de softlock e conteúdo ausente. | Relatório de erros/avisos e playthrough de preview reproduzível. |
+| V06-07 | Migrar conteúdos existentes em pacote compatível; V06-01..06 | Autônoma | O Eco Sem Nome recebe identidade/pins de pacote sem invalidar progresso antigo. | Saves antigos abrem ou recebem mensagem preservadora; novas aventuras exportam/importam. |
+
+### v0.7.0 — RPG solo avançado e mestre virtual
+
+Objetivo: apoiar adjudicação solo com regras explícitas e controle da pessoa, sem serviço de IA externa.
+
+| ID / ordem | Tarefa e dependências | Autonomia | Escopo e critérios de aceite | Conclusão |
+|---|---|---|---|---|
+| V07-01 | Definir modelo de oráculos e incerteza; V06-06 | **Decisão da Criadora** para filosofia/tom | Contratos determinísticos e perguntas configuráveis; sem assumir um sistema de oráculo específico. | Política editorial aprovada antes de conteúdo definitivo. |
+| V07-02 | Implementar oráculo local determinístico/configurável; V07-01 | Autônoma após decisão | RNG injetável, histórico de entradas/resultados e controles para substituir decisão. | Seed/entradas reproduzem o resultado; nenhum dado sai do navegador. |
+| V07-03 | Ferramentas de cenas, relógios e pressão; V06-05, V07-01 | Autônoma após decisão | Estado persistente explícito que alimenta os sistemas de eventos existentes. | Checkpoint/reload e avanço de relógio previsíveis, com rollback de erro. |
+| V07-04 | Assistência de mestre por regras/pacote; V05-08, V06-06, V07-02 | Autônoma | Sugerir próximos estados/complicações por tabelas locais, com explicação da fonte e aceitar/editar/ignorar. | Sugestões nunca alteram save sem comando confirmado e respeitam pacotes ativos. |
+| V07-05 | Validar solo avançado e controles; V07-02..04 | **Decisão da Criadora** para critérios de experiência | Testar campanhas longas, recuperação após saída e supervisão do jogador. | Sem softlock conhecido nos cenários aceitos; revisão de acessibilidade concluída. |
+
+### v0.8.0 — Universo autoral Amandoka Magicka
+
+Objetivo: modelar conteúdo autoral na infraestrutura já usada por pacotes, motor e editores; SRD segue disponível como sistema separado.
+
+| ID / ordem | Tarefa e dependências | Autonomia | Escopo e critérios de aceite | Conclusão |
+|---|---|---|---|---|
+| V08-01 | Decidir cânone, termos e limites de publicação; V02-02, V04-01 | **Decisão da Criadora** | Identidade do ruleset/pacote, cânone, conteúdo compartilhável e proveniência. | Guia editorial aprovado e versionado. |
+| V08-02 | Criar ruleset e pacotes iniciais autorais; V08-01, V04-03 | **Decisão da Criadora** para cada regra/cânone | Incluir conteúdo aprovado como dados e efeitos da DSL; sem sobrescrever SRD. | Pacote resolve sozinho ou declara dependências, valida e carrega localmente. |
+| V08-03 | Adaptar personagem/conteúdo autoral; V08-02, V05-02, V05-07 | **Decisão da Criadora** para opções e regras | Identidade/espécies/classes autorais usando mesmos formulários/refs. | Criar, jogar, persistir e reabrir sem código específico por conteúdo onde DSL basta. |
+| V08-04 | Aventura autoral inicial; V08-02, V06-07, V07-04 | **Decisão da Criadora** para narrativa/arte | Conteúdo curto publicável com objetivos e efeitos reais aprovados. | Aventura completa, referências resolvidas, finais, save/resume e aprovação autoral. |
+
+### v0.9.0 — Expansão visual, compartilhamento e recursos adicionais
+
+Objetivo: ampliar apresentação e distribuição sem tornar arte, internet ou conteúdo de terceiros requisito para jogar.
+
+| ID / ordem | Tarefa e dependências | Autonomia | Escopo e critérios de aceite | Conclusão |
+|---|---|---|---|---|
+| V09-01 | Retomar F05-J artístico quando orientado; F05-J preservado | **Decisão da Criadora** necessária | Aprovar/revisar bases, encaixes e arte; nenhum estudo existente é aprovado por inferência. | Homologação expressa com capturas; mudança de arte não bloqueia releases funcionais. |
+| V09-02 | Ampliar catálogo visual modular; V04-01, V09-01 | **Decisão da Criadora** para direção/aceite de cada conjunto | Pacotes de artes por IDs e compatibilidade; asset ausente não quebra a ficha. | Assets aprovados, opt-in, rotas locais e fallback comprovados. |
+| V09-03 | Definir compartilhamento; V02-04, V04-07, V08-01 | **Decisão da Criadora** para política/licenças e eventual serviço | Começar por exportação/importação local. Qualquer hosted/community service exige tarefa aprovada, arquitetura, política de segurança e custos separados. | Modelo local funciona offline; conteúdo identifica autoria/licença e validação. |
+| V09-04 | Catálogo de pacotes e descoberta local; V09-03 | **Decisão da Criadora** antes de acesso remoto | Interface de arquivos locais; sem endpoints remotos por padrão. | Origem, versão, dependências, conflitos e licença visíveis antes de ativar. |
+| V09-05 | Revisão responsiva, desempenho e acessibilidade; V09-01..04 conforme aplicado | Autônoma para testes/correções do escopo; aprovação visual quando aplicável | Medir custo de assets/pacotes e acessibilidade em fluxos novos. | Orçamentos e evidências documentados; carregamento sob demanda sem piorar rotas D&D básicas. |
+
+### v1.0.0 — Consolidação e lançamento
+
+Objetivo: congelar contratos iniciais e fornecer releases compatíveis, recuperáveis e documentados.
+
+| ID / ordem | Tarefa e dependências | Autonomia | Escopo e critérios de aceite | Conclusão |
+|---|---|---|---|---|
+| V10-01 | Congelar compatibilidade e políticas de suporte; v0.2–v0.9 | **Decisão da Criadora** para política de suporte/versões | Matriz de versões de app, engine, schema e pacote; política para conteúdo arquivado. | Política aprovada, versões/testes de migração identificados. |
+| V10-02 | Auditoria de dados, recuperação e privacidade local; V10-01 | Autônoma dentro das políticas já aprovadas | Revalidar isolamento, corrupção, exportação, limites e migração. Mudanças de política ficam fora e exigem autorização explícita. | Nenhuma perda silenciosa, payload futuro preservado, resultados documentados. |
+| V10-03 | Consolidação de documentação e onboarding; V10-01 | Autônoma; copy de marca/cânone precisa aceite | Guia de jogar, criar pacote, validar, migrar e reportar incompatibilidade. | Guia testado com pessoa sem programação e atualizado para release. |
+| V10-04 | Matriz de regressão e release candidate; V10-01..03 | Autônoma | Cobrir D&D padrão, personagens/campanhas legados, Homebrew, pacote autoral, importação e Pages. | Suíte/build Pages/fluxos aceitos aprovados e limitações publicadas. |
+| V10-05 | Aprovar e publicar v1.0.0; V10-04 | **Decisão da Criadora** | Revisar arte/conteúdo sujeito a aprovação; publicar somente após aceite e validação. | Versão identificada, smoke test registrado e plano de rollback documentado. |
+
+## Decisões da Criadora que não bloqueiam a preparação
+
+1. Confirmar namespace/prefixo oficial e aliases para IDs legados (V02-03); a implementação do validador e do mapeamento pode avançar sem regravar dados.
+2. Escolher nome/versão editorial do pacote SRD padrão (V02-06); catálogo pode ser empacotado em branch de trabalho sem congelar essa marca.
+3. Definir tom/cânone da experiência de iniciante, universo e escolhas de conteúdo (V03-02, V05-01/05/06/07, V08); motores e editores continuam preparáveis.
+4. Aprovar critérios visuais/artísticos quando houver alteração (V09); mecânicas não dependem disso.
+5. Decidir se/como conteúdo será hospedado/compartilhado remotamente (V09-03/04). Até essa decisão, importação/exportação local é o limite.
+
+## Primeira tarefa concreta
+
+**V02-01 — Baseline de compatibilidade e inventário de consumidores**, autônoma. Identificar todos os IDs e formatos de `public/data`, onde são referenciados nos motores/UI, snapshots em personagens e saves, jornadas que devem manter comportamento e pontos de migração. Entregar mapa de dependências de arquivos/contratos e fixtures de referência sem alterar runtime. Seu aceite destrava V02-02 e evita que o contrato de pacotes seja desenhado sem observar acoplamentos reais.
+
+## Riscos iniciais
+
+- IDs sem namespace e consumidores hard-coded podem criar referências ambíguas ao combinar pacotes; aliases e validação global são requisitos antes de permitir substituição.
+- Desabilitar/remover uma versão pode tornar ficha/campanha irreproduzível; pins e bloqueio seguro são necessários e salvamento incompatível deve ser preservado.
+- Os agregados Character v1 e Campaign Save v1 têm esquemas diferentes; migração parcial entre chaves pode perder progresso ou repetir recompensa. Implementar journal e regressões de falha.
+- Conteúdo JSON ainda pode ser malicioso ou excessivamente grande; esquema fechado, limites de custo, paths restritos e ausência de execução de código são obrigatórios.
+- Efeitos podem conflitar ou acumular sem intenção; stacking explícito, origem e eventos explicáveis precedem editores de efeito.
+- “Executável” pode ser confundido com texto presente no SRD. Manter status por capacidade, fonte e cobertura; efeitos sem consumidor continuam indisponíveis.
+- Criador de pacotes pode expor configurações demais a iniciantes; D&D padrão deve abrir sem seleção ou configuração adicional.
+- Dados atuais são locais ao navegador e não têm sincronização/recuperação remota. Compatibilidade não deve sugerir nuvem ou conta segura global.
+- Conteúdo Amandoka depende de decisões autorais; infraestrutura genérica não decide cânone nem licença.
+- Arte pendente não deve virar bloqueio de engenharia funcional nem ser adicionada sem aprovação.
+
+---
+
+# Registro histórico — roadmap do MVP `v0.1.0-mvp`
 
 **Auditoria:** 2026-12-11 (F22-A — publicação e homologação do MVP)
 **Fonte única do planejamento ativo:** este documento.
@@ -21,7 +192,7 @@ Prioridade: **P0** bloqueia o MVP; **P1** melhora qualidade sem bloquear a prime
 
 “Concluída” sempre se refere ao escopo delimitado da fase. Não significa que o projeto inteiro ou todo o SRD esteja implementado.
 
-## Diagnóstico do estado atual
+## Diagnóstico histórico do MVP na auditoria de 2026-12-11
 
 O projeto tem uma aplicação Angular client-side com rotas para início, sobre, legado, perfil, dados, gestão de personagens, ficha F06-A e tabuleiro. Há serviços locais de conta/perfil, persistência versionada de personagem, catálogos SRD e motores puros de dados/regras. O Eco Sem Nome já pode ser jogado do início ao fim, com mistério, combate, recompensas e progressão. F18-A acrescentou save/resume local versionado e checkpoints automáticos; a retomada de concentração foi verificada em Chromium desktop/mobile. A homologação integrada ampla continua em F00-R1.
 
@@ -555,7 +726,9 @@ Os itens abaixo são gates da entrega integrada. F16-A validou a jornada narrati
 - [x] Obter suíte automatizada e build Pages verdes no CI; recarregar rotas diretas e verificar assets publicados. (Execução remota da branch de homologação e publicação Pages documentadas no registro F22-A.)
 - [~] Revisão visual final da Criadora: F05-J foi transferida para pós-MVP por decisão expressa. As artes continuam sem aprovação e não bloquearam a publicação.
 
-## Backlog pós-MVP
+## Backlog pós-MVP original (registro histórico; plano ativo acima)
+
+Esta lista foi preservada da auditoria do MVP em 2026-12-11. A ordenação atual de v0.2.0–v1.0.0, dependências e tarefas executáveis é a seção no início deste documento; itens F05/J/F19/F20/F21 aqui não formam um backlog concorrente nem sobrepõem as versões novas.
 
 | ID/área | Expansão fora da primeira entrega |
 |---|---|

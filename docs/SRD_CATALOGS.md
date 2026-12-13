@@ -48,6 +48,12 @@ The catalog does not duplicate F02 or F03 rules. `toEngineSkillReference` maps S
 
 Catalog loading is available through `CatalogDataService`; no catalog page or character-creation flow consumes it in F03-G. Creature stat blocks are retained as reference data and do not execute attacks, conditions, movement, or rests.
 
+## Post-MVP package transition (planned 2026-12-12)
+
+The manifest/catalog format v1 described above is the delivered MVP contract, not the future package contract. v0.2.0 plans to wrap the current 15 catalogs as the default local SRD content pack and add package identity/version, exact dependencies, compatibility, conflict declarations, qualified IDs and a deterministic resolver. The existing global slugs and `CatalogDataService` remain available behind aliases/adapters until parity with character creation, combat and saved campaigns is demonstrated. No bulk ID rewrite is planned.
+
+The default SRD pack must remain selected automatically and usable without opening package settings. Custom catalogs may add records; replacement requires an explicit, validated override. A disabled or missing pack referenced by a character/campaign must not silently resolve to a different record. Existing `catalogSnapshot` records format/source only and do not pin package identity; v0.2 must add optional pins while keeping legacy records readable and preserving their bytes on incompatibility. See [Architecture](ARCHITECTURE.md#direção-pós-mvp--pacotes-e-regras-modulares-2026-12-12) and [Roadmap](ROADMAP.md#v020--fundação-modular-e-pacotes-de-conteúdo).
+
 ## Final integration evidence (2026-12-02)
 
 All 15 manifest entries and 867 records were read from disk. Every declared count and category matched; record IDs were unique across catalogs; all relationship IDs resolved. The engine adapter tests verify skill and class mappings against the F03-B/F03-D contracts. The full suite passed with 305 tests in 26 files. TypeScript and production build passed; the build reports one home CSS budget warning (7.97 kB, 3.97 kB over its 4 kB warning budget). This validates catalog structure and references, not every source mechanic line by line. See [F03 integration audit](RULES_INTEGRATION.md) for the SRD and F04 boundary.

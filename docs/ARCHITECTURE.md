@@ -1,5 +1,68 @@
 # Arquitetura
 
+## Direção pós-MVP — pacotes e regras modulares (2026-12-12)
+
+Esta seção define a direção incremental a partir do MVP `v0.1.0`; ela não descreve funcionalidades já implementadas. O detalhamento ordenado por versões está em [ROADMAP.md](ROADMAP.md). O primeiro sistema ativo permanece D&D 2024 com SRD 5.2.1, carregado localmente e pronto para jogar. Selecionar opções avançadas de pacote/sistema será opcional. Angular, TypeScript, GitHub Pages e armazenamento local permanecem a base. Esta arquitetura não depende de backend, serviços pagos, IA externa ou novas dependências.
+
+### Diagnóstico da implementação atual
+
+- `src/engine/rules`, `src/engine/dice`, `src/engine/characters` e `src/engine/adventure` mantêm boa parte das regras e transições em TypeScript puro, sem Angular. `src/app/features` apresenta fluxos; serviços `core` integram carregamento e persistência.
+- `CatalogDataService` carrega `public/data/manifest.json` e os 15 catálogos como um bundle implícito, com validação de forma, contagem, IDs únicos e referências. O manifesto contém `formatVersion` e `sourceVersion`, mas ainda não declara identidade/versionamento de pacote, dependências, conflitos, prioridade, regras ou compatibilidade entre pacotes.
+- Os IDs atuais são slugs estáveis por categoria, globalmente únicos no conjunto, sem namespace de pacote. Adaptadores e consumidores consultam esses IDs diretamente; por exemplo, criação de personagem usa catálogos globais e `magic.ts`/`combat-participants.ts` mantêm allowlists de efeitos executáveis.
+- `CharacterRecord` persiste referências de catálogo e `catalogSnapshot: { formatVersion, sourceVersion }`; ainda não registra o conjunto exato de pacotes que deu origem a cada escolha. Validação pode rejeitar uma referência ausente, mas não resolve múltiplas versões do mesmo conteúdo.
+- `AdventureCampaignSaveV1` conserva estado JSON e valida aventura/cenas estáticas atuais, runtime e criaturas suportadas. O personagem persistido continua autoritativo para ficha, recursos, inventário e progressão; o save da campanha é um agregado separado. O storage separa escopo de conta, personagem e aventura e preserva payloads inválidos/futuros.
+- `LocalStorageService` fornece envelope v1 e `inspect()` não destrutivo. Há migradores próprios de formato para personagem, save, perfil e outros domínios, mas não um registro geral de migrações ou migração transacional de vários agregados.
+- Efeitos mecânicos ainda não são conteúdo declarativo geral: regras executáveis vivem nos motores TypeScript, e o catálogo classifica os demais registros como pendentes. A execução da aventura seleciona efeitos fechados e confere os metadados de catálogo antes de aplicá-los.
+
+Conclusão da auditoria: é possível introduzir pacotes sem reescrever os motores existentes. O risco maior é compatibilidade: identificadores globais e versões de catálogo hoje são pressupostos por saves, adaptadores e interfaces. A migração deve adicionar uma resolução de pacotes ao redor dos contratos atuais e migrar consumidores em etapas.
+
+### Camadas propostas
+
+1. **Shell e apresentação Angular:** rotas, componentes standalone e escolha guiada; não contém regras. A opção padrão inicia com o sistema D&D e pacote SRD já selecionados.
+2. **Serviços de aplicação:** carregam conteúdo local, resolvem o conjunto ativo, coordenam comandos e persistência, traduzem erros para a interface. Não interpretam texto livre como instrução executável.
+3. **Domínio/engine TypeScript puro:** mantém transições imutáveis, validação e motores atuais. O motor recebe `RulesetContext`/índices de conteúdo já resolvidos, IDs e entradas tipadas; não importa Angular, LocalStorage, rede ou componentes.
+4. **Pacotes de conteúdo:** documentos JSON versionados para catálogos, aventuras, mapas, textos e declarações de efeitos. O pacote não pode trazer JavaScript, HTML executável, templates, URLs de código ou expressões avaliadas por `eval`/`Function`.
+5. **Persistência local:** mantém agregados account-scoped já existentes; registra referências e versões resolvidas para reproduzir partidas e preservar dados.
+
+O **ruleset** identifica regras e versão do motor compatível; um **content pack** fornece dados e conteúdo. A edição padrão será uma configuração empacotada e selecionada por padrão, equivalente ao estado jogável atual. Conteúdo SRD, regras de D&D e conteúdo Amandoka não devem se tornar um único catálogo mutável.
+
+### Contrato mínimo de pacote
+
+Pacote v1 terá `id` namespaced, `version` semântica, `schemaVersion`, `kind` (`ruleset`, `catalog`, `adventure`, `asset-index`), título/descrição/localidade, proveniência/licença, faixa de compatibilidade do app/engine, dependências exatas `{id, version}`, conflitos declarados, prioridades somente quando a substituição for explicitamente permitida, arquivos relativos, contagens e referências. Caminhos aceitam apenas arquivos sob a raiz do pacote e extensões de dados permitidas. Hashes de arquivos poderão ser adicionados para integridade/reprodutibilidade quando o carregador for implementado; hash não é assinatura de autoria nem prova de confiança.
+
+- Identidade imutável do pacote: `amandoka.srd-5-2-1`, `amandoka.core` e namespace do autor para conteúdo próprio. Versões distintas são releases distintas da mesma identidade; nomes/localizações podem mudar sem mudar o ID.
+- Referências entre pacotes usam ID qualificado `packageId:category/localId`, resolvido por um índice único. IDs locais são estáveis, exclusivos dentro do pacote/categoria e não derivam de nomes visíveis. IDs globais atuais continuam aceitos durante a transição; não se rebatizam personagens ou saves em massa.
+- SemVer distingue patch (correção sem alteração incompatível de contrato), minor (conteúdo/capacidade aditiva compatível) e major (quebra de esquema/semântica). `schemaVersion` do documento é independente da versão do conteúdo; `engineApi` declara capacidades/funções necessárias.
+- Dependências são exatas para saves e partidas reproduzíveis. O resolvedor monta o fecho de dependências, rejeita ciclo, pacote ausente/incompatível e dependência duplicada com versão diferente. Conflitos declarados sem política de escolha são erro; não há “último arquivo vence”. Sobreposição exige substituição explícita do ID qualificado, permissão do pacote substituído, compatibilidade declarada e escolha visível. Empate ou múltiplos substitutos bloqueiam ativação.
+- O conjunto resolvido é imutável durante uma sessão/campanha. Desabilitar remove o pacote de seleções futuras; não apaga arquivo nem save. A operação é bloqueada quando uma ficha/campanha ativa o referencia. Saves arquivados preservam pins; enquanto um pin não puder ser resolvido, podem ser inspecionados/exportados e não devem ser carregados com regras substitutas silenciosamente.
+- Sem pacotes adicionais, a UI usa o conjunto padrão pré-resolvido e evita expor gerenciamento a quem só quer jogar.
+
+### Efeitos mecânicos declarativos e seguros
+
+Efeito é dado validado por um interpretador puro de linguagem pequena, fechada e versionada; nunca código do autor. Cada declaração identifica gatilho, seletores tipados, pré-condições, alvos, operações permitidas, duração, custo/recurso, stacking e proveniência. O conjunto inicial de operações reutiliza motores existentes: modificar valor derivado por chave aprovada, conceder/remover proficiência/referência, conceder recurso recuperável, alterar PV/dano tipado e adicionar/remover condição suportada. Capacidades ainda não implementadas são rejeitadas na validação, não ignoradas.
+
+O avaliador aceita apenas nós discriminados do schema (constantes numéricas limitadas, enumerações, comparações, booleanos, referência a atributo/nível/proficiência/condição, e operações explícitas). Sem loops, chamadas, acesso a propriedades arbitrárias, I/O, relógio global, aleatoriedade implícita ou recursão não limitada. Profundidade/tamanho/listas/quantidades têm limites; aleatoriedade entra como dependência explícita do motor quando a regra permitir. Cada efeito resulta em transição validada e evento explicável com fonte. Os efeitos executáveis existentes podem ser adaptados um por um; não se promete que toda característica textual do SRD se torna executável apenas por criar editor.
+
+### Validação e ativação
+
+Importação/ativação validará, em ordem: JSON e limites de tamanho; versão de schema e capacidades do engine; IDs/formato; caminhos locais; origem/licença; dependências e compatibilidade; conflitos/substituições; referências após resolver todo o conjunto; tipos e intervalos dos efeitos; ciclos de referência/campanha; fixtures de domínio e consistência. Falha deixa o conjunto anterior intacto. Erros indicam pacote, arquivo, caminho e motivo de modo recuperável.
+
+Conteúdo do próprio projeto pode passar por validação de build/testes; conteúdo criado/importado localmente passa pela mesma validação em runtime. Validar significa verificar formato e regras declaradas, não certificar equilíbrio, fidelidade legal/editorial ou confiabilidade de autoria.
+
+### Versionamento, saves e migração
+
+- Manter separadas a versão do envelope LocalStorage, versão do schema de agregado, versão do pacote, versão de conteúdo, versão de regra e versão do engine. Não reutilizar `schemaVersion: 1` existente com semântica nova.
+- Novos campos começam opcionais/aditivos nos tipos atuais. Um campo `contentSet` (ruleset ID/version + pins do fecho de pacotes) entra primeiro em novos personagens/campanhas; registros legados recebem associação lógica ao conjunto padrão apenas após referências serem resolvidas. Não sobrescrever seu `catalogSnapshot` histórico.
+- A campanha nova grava os pins de pacote e IDs qualificados; o snapshot de estado mecânico continua ser JSON simples. Catálogos pinados resolvem nomes e textos. Regras ausentes/incompatíveis bloqueiam continuação segura com saída de inspeção/exportação, sem conversão silenciosa.
+- Migrações são sequenciais, puras e identificadas `from -> to`; validar o resultado antes da gravação. Para uma chave, escrever envelope novo somente após transformação completa. Para migração multi-chave, preparar todos os resultados, registrar plano/revisão e aplicar com journal recuperável; preservar originais até confirmar todas as escritas. Quota/erro/storage indisponível aborta sem apagar origem. Migração nunca reinterpreta eventos idempotentes nem reaplica recompensas.
+- Importação/exportação de pacote/personagem/campanha valida todo o payload antes da gravação e não concede privilégios de conta. Conteúdo editável não altera identidade, sessão, namespace de conta nem chaves de storage.
+
+### Estratégia incremental e compatibilidade
+
+v0.2 adiciona contrato/validador/resolvedor e empacota o SRD existente com adaptador de compatibilidade; `CatalogDataService`, `CharacterService`, `AdventureCampaignStorageService`, `CharacterRecord` e `AdventureCampaignSaveV1` continuam como fachadas/formatos v1 enquanto há testes de paridade. Um pacote padrão deve carregar com mesmos IDs/textos/resultados antes de qualquer migração de saves. Só versões posteriores conectam `contentSet` a personagens/campanhas. Implementações funcionais entregues permanecem jogáveis durante toda migração.
+
+Não entram nesta direção: backend, sincronização, serviços pagos, IA externa, execução de script de pacote, assinatura em nuvem, reformulação visual obrigatória ou substituição em massa de saves. Decisões em aberto estão marcadas como dependentes da Criadora no Roadmap.
+
 ## Investigação F14-B
 
 `src/engine/adventure/investigation.ts` mantém pistas, proveniência, hipóteses desbloqueadas, tentativas e consequências sem dependência da interface. `AdventureRuntimeState.investigation` integra o contrato serializável e o ledger F15; diálogo, exploração F10 e testes F03-C só revelam evidência após uma ação válida. A tela do tabuleiro consome esse domínio e não contém regras de dedução. Contratos, rotas de evidência e limites do mistério obrigatório estão em [INVESTIGATION.md](INVESTIGATION.md).
@@ -12,7 +75,7 @@
 
 `CharacterService` mantém o personagem vinculado enquanto a campanha está ativa e impede edição concorrente. O personagem persistido continua autoridade para progressão, inventário/economia e ficha; após cada ação aceita, o tabuleiro salva o snapshot e reconcilia deltas no registro do personagem. Ledgers de XP/moedas/inventário e `eventIds` do runtime impedem efeitos duplicados após reload. Ao abrir rota protegida, runtime e cena são hidratados antes de comandos; a biblioteca lista data/objetivos e oferece retomar ou rever desfecho.
 
-F18-A é parcialmente homologada: desktop 1440×1000 e mobile 390×844 observaram reload de movimento, diálogo, pistas, combate ativo, Second Wind, vitória contra Skeleton, recompensa, nível 2, os finais de sucesso/derrota após reabertura e isolamento local. Concentração/efeito temporário após reload ainda não foi demonstrado no navegador. Resultados, limites e capturas estão em [ROADMAP.md](ROADMAP.md) e [ADVENTURE.md](ADVENTURE.md).
+No fechamento do MVP em 2026-12-11, F18-A foi concluída no recorte documentado: Chromium desktop/mobile demonstrou retomada, inclusive concentração de Hunter’s Mark; detalhes e limites históricos estão em [ROADMAP.md](ROADMAP.md), [ADVENTURE.md](ADVENTURE.md) e [MEMORY.md](../MEMORY.md). Essa homologação do MVP não valida a arquitetura de pacotes proposta nesta seção.
 
 ## Estrutura
 

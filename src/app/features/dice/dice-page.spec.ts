@@ -54,6 +54,24 @@ describe('DicePage', () => {
     vi.restoreAllMocks();
   });
 
+  it('keeps the existing roll and sound action without the removed convenience controls', () => {
+    const fixture = TestBed.createComponent(DicePage);
+    fixture.detectChanges();
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).not.toMatch(/Animações|Sons|Rolagem instantânea|Mesa em tela cheia|Sair da tela cheia/);
+    expect(fixture.nativeElement.querySelector('.table-options')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.primary-button')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[aria-label="Limpar mesa"]')).not.toBeNull();
+
+    const page = fixture.componentInstance;
+    Object.defineProperty(page, 'arcaneTable', { value: undefined });
+    const sound = vi.spyOn(page as unknown as { playDiceSound: () => void }, 'playDiceSound').mockImplementation(() => undefined);
+    page.roll();
+    expect(page.lastRoll).not.toBeNull();
+    expect(page.history).toHaveLength(1);
+    expect(sound).toHaveBeenCalledOnce();
+  });
+
   it('blocks invalid expressions without adding history and preserves the chosen mode', () => {
     const page = TestBed.createComponent(DicePage).componentInstance;
     page.expressionChanged('1d7');
@@ -154,9 +172,26 @@ describe('DicePage', () => {
     vi.restoreAllMocks();
   });
 
-  it('supports an instant result and reviewing a prior history entry', () => {
+  it('applies distinct ritual light states to natural d20 results', () => {
+    const fixture = TestBed.createComponent(DicePage);
+    const page = fixture.componentInstance;
+    page.lastRoll = { expression: '1d20', count: 1, sides: 20, modifier: 0, mode: 'normal', rolls: [1], kept: [1], naturalResult: 1, total: 1 };
+    fixture.detectChanges();
+    const table = fixture.nativeElement.querySelector('.table-panel') as HTMLElement;
+    expect(table.classList.contains('natural-one')).toBe(true);
+    expect(table.style.getPropertyValue('--roll-intensity')).toBe('0.2');
+
+    const criticalFixture = TestBed.createComponent(DicePage);
+    criticalFixture.componentInstance.lastRoll = { expression: '1d20', count: 1, sides: 20, modifier: 0, mode: 'normal', rolls: [20], kept: [20], naturalResult: 20, total: 20 };
+    criticalFixture.detectChanges();
+    const criticalTable = criticalFixture.nativeElement.querySelector('.table-panel') as HTMLElement;
+    expect(criticalTable.classList.contains('natural-twenty')).toBe(true);
+    expect(criticalTable.style.getPropertyValue('--roll-intensity')).toBe('1');
+  });
+
+  it('supports a calculated result and reviewing a prior history entry', () => {
     const page = TestBed.createComponent(DicePage).componentInstance;
-    page.instantRoll();
+    page.roll();
     expect(page.rolling).toBe(false);
     const prior = page.history[0];
     page.lastRoll = null;
@@ -165,23 +200,68 @@ describe('DicePage', () => {
     expect(page.selectedHistory).toBe(prior);
   });
 
-  it('hides the idle message while an instant result is on the table', () => {
+  it('keeps the result panel visible and cycles through a varied set of idle messages', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
     const fixture = TestBed.createComponent(DicePage);
+    const page = fixture.componentInstance;
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.scene-note')).not.toBeNull();
+    const resultPanel = fixture.nativeElement.querySelector('.result-card');
+    const message = fixture.nativeElement.querySelector('.result-message');
+    expect(resultPanel).not.toBeNull();
+    expect(message.textContent.trim()).toBe(page.restingMessage);
+    expect(fixture.nativeElement.querySelector('.result-details').getAttribute('aria-hidden')).toBe('true');
+    expect(page.ironicMessages.length).toBeGreaterThanOrEqual(30);
+    expect(new Set(page.ironicMessages).size).toBe(page.ironicMessages.length);
 
-    fixture.componentInstance.instantRoll();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.scene-note')).toBeNull();
+    let previous = page.restingMessage;
+    for (let index = 0; index < 4; index++) {
+      page.clearTable();
+      fixture.detectChanges();
+      expect(page.restingMessage).not.toBe(previous);
+      expect(fixture.nativeElement.querySelector('.result-card')).toBe(resultPanel);
+      previous = page.restingMessage;
+    }
+    vi.restoreAllMocks();
+  });
 
-    fixture.componentInstance.clearTable();
+  it('uses the same mounted result panel while idle, rolling, after the result, and when cleared', async () => {
+    const fixture = TestBed.createComponent(DicePage);
+    const page = fixture.componentInstance;
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.scene-note')).not.toBeNull();
+    const resultPanel = fixture.nativeElement.querySelector('.result-card');
+    let finishRoll!: (faces: number[]) => void;
+    const pendingRoll = new Promise<number[]>((resolve) => { finishRoll = resolve; });
+    Object.defineProperty(page, 'arcaneTable', { value: { roll: () => pendingRoll, clear: vi.fn() } });
+    vi.spyOn(page as unknown as { playDiceSound: () => void }, 'playDiceSound').mockImplementation(() => undefined);
+
+    page.roll();
+    fixture.detectChanges();
+    (page as unknown as { changeDetector: { detectChanges: () => void } }).changeDetector.detectChanges();
+    expect(page.rolling).toBe(true);
+    expect(fixture.nativeElement.querySelector('.result-card')).toBe(resultPanel);
+    expect(fixture.nativeElement.querySelector('.result-message').classList.contains('rolling')).toBe(true);
+    expect(fixture.nativeElement.querySelector('.result-message').textContent.trim()).toBe(page.rollingMessage);
+    expect(fixture.nativeElement.querySelector('.result-details').getAttribute('aria-hidden')).toBe('true');
+
+    finishRoll([12]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(page.lastRoll?.total).toBe(12);
+    expect(fixture.nativeElement.querySelector('.result-card')).toBe(resultPanel);
+    expect(fixture.nativeElement.querySelector('.result-details').classList.contains('is-active')).toBe(true);
+    expect(fixture.nativeElement.querySelector('.result-details').getAttribute('aria-live')).toBe('polite');
+    expect(fixture.nativeElement.querySelector('.result-message').getAttribute('aria-hidden')).toBe('true');
+
+    page.clearTable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.result-card')).toBe(resultPanel);
+    expect(fixture.nativeElement.querySelector('.result-message').classList.contains('is-active')).toBe(true);
+    expect(page.history).toHaveLength(1);
   });
 
   it('clears the table result while keeping the local roll history', () => {
     const page = TestBed.createComponent(DicePage).componentInstance;
-    page.instantRoll();
+    page.roll();
     expect(page.lastRoll).not.toBeNull();
     expect(page.history).toHaveLength(1);
     page.clearTable();

@@ -7,9 +7,13 @@ const catalogRecord = (category: string, id: string, name: string, mechanics: Re
 });
 
 describe('catalog adapters to existing rule engines', () => {
-  it('maps skill catalog attributes and names to F03-B engine identifiers', () => {
+  it('maps stable skill catalog IDs to F03-B identifiers independently of display names', () => {
     expect(toEngineSkillReference(catalogRecord('skills', 'skills.sleight-of-hand', 'Sleight of Hand', { ability: 'dexterity' })))
       .toEqual({ id: 'sleightOfHand', ability: 'dexterity' });
+    expect(toEngineSkillReference(catalogRecord('skills', 'skills.insight', 'Perspicácia', { ability: 'wisdom' })))
+      .toEqual({ id: 'insight', ability: 'wisdom' });
+    expect(() => toEngineSkillReference(catalogRecord('skills', 'skills.unknown', 'Athletics', { ability: 'strength' }))).toThrow();
+    expect(() => toEngineSkillReference(catalogRecord('skills', 'skills.insight', 'Insight', { ability: 'strength' }))).toThrow();
     expect(() => toEngineSkillReference(catalogRecord('skills', 'skills.invalid', 'Unknown Skill', { ability: 'strength' }))).toThrow();
   });
 

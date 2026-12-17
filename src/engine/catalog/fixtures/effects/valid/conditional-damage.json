@@ -1,0 +1,12 @@
+{
+  "format": "amandoka-magicka.effect-dsl",
+  "schemaVersion": 1,
+  "id": "embering-hit",
+  "trigger": "attack",
+  "target": "attacked-creature",
+  "preconditions": [{ "kind": "level-at-least", "target": "self", "value": 2 }],
+  "operations": [{ "op": "damage", "dice": { "count": 1, "faces": 6, "bonus": 0 }, "damageType": "fire", "target": "attacked-creature" }],
+  "duration": { "kind": "instant" },
+  "cost": { "action": "reaction", "resources": [{ "resourceId": "ember-charge", "amount": 1 }] },
+  "stacking": { "policy": "replace", "maxStacks": 1 }
+}

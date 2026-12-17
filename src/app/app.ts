@@ -13,9 +13,10 @@ import { validateNickname } from './core/profile/reserved-nickname';
 import { createReservedNicknameMessagePicker } from './core/profile/reserved-nickname-messages';
 import { AchievementMedallionComponent } from './shared/components/achievement-medallion/achievement-medallion';
 import { LazyImageDirective } from './shared/directives/lazy-image.directive';
+import { ExperienceModeSelectorComponent } from './shared/components/experience-mode-selector/experience-mode-selector';
 
 @Component({
-  imports: [FormsModule, RouterLink, RouterLinkActive, RouterOutlet, AchievementMedallionComponent, LazyImageDirective],
+  imports: [FormsModule, RouterLink, RouterLinkActive, RouterOutlet, AchievementMedallionComponent, LazyImageDirective, ExperienceModeSelectorComponent],
   selector: 'app-root',
   templateUrl: './app.html',
 })
@@ -149,8 +150,9 @@ export class App implements OnInit, OnDestroy {
       this.usage.startSession();
       const existing = this.profiles.profile;
       if (existing) this.profiles.activate();
+      const returnTo = this.safeReturnTo();
       this.closeAuth();
-      await this.router.navigate(['/perfil'], { queryParams: existing?.zodiacId ? {} : existing ? { mode: 'edit' } : { mode: 'create' } });
+      await this.router.navigateByUrl(returnTo ?? '/');
     } catch (error) {
       const code = error instanceof Error ? error.message : '';
       this.authError = code === 'crypto-unavailable' ? 'Este navegador não disponibilizou a criptografia necessária para proteger a senha. Abra o site em uma origem segura e tente novamente.'
@@ -189,5 +191,27 @@ export class App implements OnInit, OnDestroy {
     if (photoUrl) URL.revokeObjectURL(photoUrl);
     this.headerPhotoUrl.set(null);
     this.headerImageRef = null;
+  }
+
+  private safeReturnTo(): string | null {
+    const raw = this.router.parseUrl(this.router.url).queryParams['returnTo'];
+    if (typeof raw !== 'string' || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) return null;
+    try {
+      const candidate = new URL(raw, window.location.origin);
+      if (candidate.origin !== window.location.origin || candidate.username || candidate.password) return null;
+      const segments = candidate.pathname.split('/').filter(Boolean).map((segment) => decodeURIComponent(segment));
+      if (segments.some((segment) => !segment || segment === '.' || segment === '..' || /[\\/\u0000-\u001f]/.test(segment))) return null;
+      const allowed = segments[0] === 'personagens'
+        ? segments.length === 1 || (segments.length === 2 && segments[1] === 'criar')
+          || (segments.length === 3 && !!segments[1] && ['ficha', 'tabuleiro'].includes(segments[2]))
+        : segments[0] === 'aventuras'
+          ? segments.length === 1 || (segments.length === 3 && !!segments[1] && segments[2] === 'editar')
+          : segments[0] === 'mapas'
+            ? segments.length === 1 || (segments.length === 3 && !!segments[1] && segments[2] === 'editar')
+            : false;
+      return allowed ? `${candidate.pathname}${candidate.search}${candidate.hash}` : null;
+    } catch {
+      return null;
+    }
   }
 }

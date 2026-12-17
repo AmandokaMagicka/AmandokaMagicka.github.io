@@ -1,12 +1,17 @@
 {
   "name": "amandoka-magicka",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
     "build:pages": "ng build --base-href /",
     "test:e2e:f00": "node tools/f00-responsive-e2e.cjs --matrix",
+    "test:e2e:authoring": "node tools/authoring-workspace-e2e.cjs",
+    "test:e2e:v03-05": "node tools/v03-05-accessibility-e2e.cjs",
+    "demo:v03-06": "node tools/v03-06-demo-launcher.cjs",
+    "test:e2e:creator": "node tools/f00-responsive-e2e.cjs --creator-matrix",
+    "test:e2e:sheet": "node tools/f00-responsive-e2e.cjs --sheet-matrix",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
   },

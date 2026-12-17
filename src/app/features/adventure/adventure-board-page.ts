@@ -41,6 +41,7 @@ import { AdventureCampaignStorageService } from '../../core/adventure/adventure-
 import { MiniatureCatalogService } from '../../core/characters/miniature-catalog.service';
 import { CatalogDataService } from '../../core/services/catalog-data.service';
 import { TacticalMiniatureTokenComponent } from '../../shared/components/tactical-miniature-token/tactical-miniature-token';
+import { ContextualGuidanceComponent } from '../../shared/components/contextual-guidance/contextual-guidance';
 
 interface BoardCellView {
   key: string;
@@ -53,7 +54,7 @@ interface BoardCellView {
 @Component({
   selector: 'app-adventure-board-page',
   standalone: true,
-  imports: [RouterLink, TacticalMiniatureTokenComponent],
+  imports: [RouterLink, TacticalMiniatureTokenComponent, ContextualGuidanceComponent],
   template: `
     <main class="adventure-board-page" aria-labelledby="board-title">
       <a class="board-back-link" [routerLink]="['/personagens', characterId, 'ficha']">← Voltar à ficha</a>
@@ -67,6 +68,7 @@ interface BoardCellView {
           <p class="campaign-save-status" aria-live="polite">{{ campaignSaveMessage }}</p>
           @if (campaignSaveError) { <p class="campaign-save-error" role="alert">{{ campaignSaveError }}</p> }
         </header>
+        <app-contextual-guidance [topicId]="campaignGuidance.topicId" [title]="campaignGuidance.title" [summary]="campaignGuidance.summary" [body]="campaignGuidance.body" />
 
         @if (campaignProgress) {
           <section class="adventure-quest" aria-labelledby="adventure-quest-title">
@@ -74,6 +76,7 @@ interface BoardCellView {
             <h2 id="adventure-quest-title">{{ adventureDefinition.title }}</h2>
             <p>{{ adventureDefinition.premise }}</p>
             <p class="chapter-introduction">{{ chapterIntroduction() }}</p>
+            <p class="campaign-next-action"><strong>{{ campaignStateLabel }} · Próximo passo:</strong> {{ campaignNextAction }}</p>
             @if (campaignProgress.status === 'active') {
               <h3>Objetivos</h3>
               <ol>
@@ -515,6 +518,11 @@ export class AdventureBoardPage implements OnInit, OnDestroy {
   ];
   selectedCreatureId = 'monsters.goblin-minion';
   miniatureCatalog?: MiniatureCatalog;
+  private readonly miniatureAppearances = new WeakMap<BoardEntity, {
+    character?: CharacterRecord;
+    catalog?: MiniatureCatalog;
+    appearance: CharacterMiniatureAppearance;
+  }>();
   loading = true;
   error = '';
   selectedEntityId = 'player';
@@ -533,6 +541,14 @@ export class AdventureBoardPage implements OnInit, OnDestroy {
   selectedLevelClass = '';
   levelHitPointMethod: 'fixed' | 'rolled' = 'fixed';
   readonly abilityNames = ABILITY_NAMES;
+  get campaignGuidance():{topicId:string;title:string;summary:string;body:string}{
+    if(this.campaignProgress?.status==='success')return{topicId:'adventure.completed',title:'A aventura foi concluída',summary:'O resultado ficou salvo e pode ser consultado ao voltar.',body:'A experiência e as recompensas registradas aparecem na ficha, em progressão e inventário. Este save local mantém o desfecho para consulta; não é um backup transferível.'};
+    if(this.campaignProgress?.status==='failure')return{topicId:'adventure.interrupted',title:'Desfecho registrado',summary:'O diário e o estado interrompido foram salvos para consulta.',body:'Você pode rever as pistas e a ficha. O runtime atual não reabre o combate encerrado nem oferece uma retentativa segura neste checkpoint. Essa recuperação não está disponível nesta etapa; as pistas e o resultado continuam preservados.'};
+    if(this.runtime?.combat?.status==='active')return{topicId:'adventure.combat-guidance',title:'Acompanhar o combate',summary:'A iniciativa mostra quem age agora e o que ainda cabe no seu turno.',body:'Veja a ordem e os recursos disponíveis antes de escolher. Você pode se deslocar e então usar uma ação ou opção indicada pela ficha. O tabuleiro faz o teste de ataque e registra o resultado; não repita essa rolagem na mesa livre.'};
+    return{topicId:'adventure.exploration-guidance',title:'Investigar a cena',summary:'Converse, examine o que está ao alcance e acompanhe as pistas no diário.',body:'Um teste solicitado pelo tabuleiro usa os valores da ficha e registra o resultado e seus efeitos. Uma falha descreve essa tentativa e não apaga pistas já descobertas. O checkpoint da campanha oficial é salvo nesta conta local e pode ser retomado pela biblioteca.'};
+  }
+  get campaignStateLabel():string{return this.campaignProgress?.status==='success'?'Concluída':this.campaignProgress?.status==='failure'?'Interrompida · desfecho registrado':'Em andamento · checkpoint local'}
+  get campaignNextAction():string{if(this.campaignProgress?.status==='success')return'Confira XP, moedas e equipamento na ficha.';if(this.campaignProgress?.status==='failure')return'O resultado está preservado; uma retentativa não está disponível neste runtime.';if(this.runtime?.combat?.status==='active')return'Confira o turno atual e escolha uma opção disponível.';if(this.runtime?.investigation.resolved)return'Continue pelos objetivos pendentes listados acima.';if(!this.investigationClues().length)return'Converse com personagens e examine elementos próximos para encontrar pistas.';return'Revise o Diário de investigação e escolha ações sustentadas pelas pistas reunidas.'}
   asiMode: 'two' | 'split' = 'two';
   asiFirst: AbilityName = 'strength';
   asiSecond: AbilityName = 'constitution';
@@ -665,11 +681,14 @@ export class AdventureBoardPage implements OnInit, OnDestroy {
       ...(this.character.hitPoints ? { hitPoints: structuredClone(this.character.hitPoints) } : {}),
       inventory: structuredClone(this.character.inventory), spellSelections: structuredClone(this.character.spellSelections ?? []),
       ...(this.character.hitPoints && this.character.abilities ? { restProfile: { abilities: structuredClone(this.character.abilities),
-        resources: this.adventureResourceSnapshot(), abilityReductions: [], hitPointMaximumReductions: [],
-        lastLongRestCompletedAt: null, appliedRestIds: [] } } : {}) }];
+        resources: this.adventureResourceSnapshot(), abilityReductions: structuredClone(this.character.restProgress?.abilityReductions ?? []),
+        hitPointMaximumReductions: structuredClone(this.character.restProgress?.hitPointMaximumReductions ?? []),
+        lastLongRestCompletedAt: this.character.restProgress?.lastLongRestCompletedAt ?? null,
+        appliedRestIds: structuredClone(this.character.restProgress?.appliedRestIds ?? []) } } : {}) }];
     if (this.scene.entities.some((entity) => entity.id === 'goblin-minion')) runtimeActors.push({ id: 'goblin-minion',
       conditions: createConditionState('goblin-minion'), hitPoints: createCreatureHitPointTrack(7) });
-    this.runtime = this.runtimeByScene[source.id] ?? createAdventureRuntimeState(`adventure:${this.character.id}`, this.scene, runtimeActors);
+    this.runtime = this.runtimeByScene[source.id] ?? createAdventureRuntimeState(`adventure:${this.character.id}`, this.scene, runtimeActors,
+      this.character.restProgress?.elapsedMinutes ?? 0);
     this.campaignProgress ??= structuredClone(this.runtime.campaign);
     if (this.campaignProgress) this.runtime.campaign = structuredClone(this.campaignProgress);
     this.runtime.dialogue = structuredClone(this.dialogueProgress);
@@ -1055,6 +1074,11 @@ export class AdventureBoardPage implements OnInit, OnDestroy {
       conditions: { ...structuredClone(player.conditions), creatureId: this.character.id },
       resources: structuredClone(player.restProfile?.resources ?? this.character.resources),
       spellSelections: structuredClone(player.spellSelections ?? this.character.spellSelections ?? []),
+      ...(player.restProfile ? { restProgress: { elapsedMinutes: state.elapsedMinutes,
+        abilityReductions: structuredClone(player.restProfile.abilityReductions),
+        hitPointMaximumReductions: structuredClone(player.restProfile.hitPointMaximumReductions),
+        lastLongRestCompletedAt: player.restProfile.lastLongRestCompletedAt,
+        appliedRestIds: structuredClone(player.restProfile.appliedRestIds) } } : {}),
     };
     let candidate = { ...this.character, ...changes };
     if (state.combat?.status === 'victory') {
@@ -1607,12 +1631,20 @@ export class AdventureBoardPage implements OnInit, OnDestroy {
   }
 
   appearanceFor(entity: BoardEntity): CharacterMiniatureAppearance {
+    const character = entity.kind === 'character' ? this.character : undefined;
+    const cached = this.miniatureAppearances.get(entity);
+    if (cached && cached.character === character && cached.catalog === this.miniatureCatalog) return cached.appearance;
     const base = entity.kind === 'character'
       ? this.character?.miniatureAppearance ?? createCharacterMiniatureAppearance()
       : createCharacterMiniatureAppearance();
-    if (!this.miniatureCatalog) return base;
+    if (!this.miniatureCatalog) {
+      this.miniatureAppearances.set(entity, { character, catalog: undefined, appearance: base });
+      return base;
+    }
     const equipped = entity.kind === 'character' && this.character ? this.equippedItems(this.character) : [];
-    return reconcileMiniatureEquipment(base, this.miniatureCatalog, equipped, entity.kind === 'character' ? this.character?.species?.id : undefined).appearance;
+    const appearance = reconcileMiniatureEquipment(base, this.miniatureCatalog, equipped, entity.kind === 'character' ? this.character?.species?.id : undefined).appearance;
+    this.miniatureAppearances.set(entity, { character, catalog: this.miniatureCatalog, appearance });
+    return appearance;
   }
 
   bodyTypeFor(entity: BoardEntity): string {

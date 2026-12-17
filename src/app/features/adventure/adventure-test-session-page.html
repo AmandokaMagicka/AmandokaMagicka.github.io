@@ -1,0 +1,80 @@
+<section class="adventure-test-session" aria-labelledby="test-session-title">
+  <app-page-header headingId="test-session-title" eyebrow="AUTORIA LOCAL · SESSÃO DE TESTE"
+    [title]="content?.title ?? 'Sessão de teste'"
+    description="Revise a sequência narrativa, os mapas e as referências salvas nesta conta local.">
+    @if (content) { <a class="session-action" [routerLink]="['/aventuras',content.adventureId,'editar']">Editar aventura</a> }
+    <a class="session-action session-action--quiet" routerLink="/aventuras">Biblioteca</a>
+  </app-page-header>
+
+  <app-contextual-guidance topicId="local-adventure-test" title="Escopo desta sessão"
+    summary="Esta sessão apresenta as cenas, objetos, diálogos e objetivos da aventura."
+    body="Ela é uma prévia local de conteúdo. Não cria campanha, save, combate, testes de dados, efeitos, magias ou recompensas.">
+  </app-contextual-guidance>
+
+  @if (error) { <p class="session-error" role="alert">{{ error }}</p> }
+  @if (content && chapter) {
+    <p class="session-status" role="status">Sessão de teste local · sem alterações na aventura ou na campanha.</p>
+    @if (content.description) { <p class="adventure-description">{{ content.description }}</p> }
+    @if (content.introduction && chapterIndex === 0) {
+      <section class="narrative-panel" aria-labelledby="adventure-introduction-title">
+        <h2 id="adventure-introduction-title">Introdução</h2><p>{{ content.introduction }}</p>
+      </section>
+    }
+
+    <nav class="chapter-navigation" aria-label="Navegação entre cenas">
+      <button type="button" class="session-action session-action--quiet" (click)="previousChapter()" [disabled]="chapterIndex === 0">Cena anterior</button>
+      <p aria-live="polite"><span>Cena {{ chapterNumber }} de {{ chapterCount }}</span><strong>{{ chapter.title }}</strong></p>
+      <button type="button" class="session-action session-action--quiet" (click)="nextChapter()" [disabled]="chapterIndex === chapterCount - 1">Próxima cena</button>
+    </nav>
+
+    <section class="narrative-panel chapter-narrative" aria-labelledby="scene-introduction-title">
+      <h2 id="scene-introduction-title">{{ chapter.title }}</h2>
+      @if (chapter.introduction) { <p>{{ chapter.introduction }}</p> }
+      @else { <p class="muted-copy">Esta cena ainda não tem texto de introdução.</p> }
+    </section>
+
+    @if (scene) {
+      <section class="scene-panel" aria-labelledby="scene-title">
+        <header><div><p class="eyebrow">MAPA ASSOCIADO</p><h2 id="scene-title">{{ scene.scene.name }}</h2>
+          @if (scene.scene.description) { <p>{{ scene.scene.description }}</p> }
+        </div><span class="scene-dimensions">{{ scene.scene.columns }} × {{ scene.scene.rows }} células</span></header>
+        <p class="scene-description" id="scene-map-description">Prévia visual estática do tabuleiro. As posições e regras são lidas dos dados do mapa.</p>
+        <div class="test-board" role="img" [attr.aria-label]="'Prévia do mapa ' + scene.scene.name" aria-describedby="scene-map-description"
+          [style.gridTemplateColumns]="'repeat(' + scene.scene.columns + ', minmax(0, 1fr))'" [style.aspectRatio]="scene.scene.columns + ' / ' + scene.scene.rows">
+          @for (cell of boardCells; track cell.key) {
+            <span class="test-board-cell" [attr.data-terrain]="cell.terrain || 'none'" [class.is-obstacle]="cell.obstacle" [class.has-marker]="!!cell.marker">{{ cell.marker }}</span>
+          }
+        </div>
+        <ul class="scene-legend" aria-label="Legenda da prévia do mapa">
+          <li><span class="legend-marker">N</span> NPC</li><li><span class="legend-marker">P</span> Personagem</li>
+          <li><span class="legend-marker">C</span> Criatura</li><li><span class="legend-marker">O</span> Objeto</li><li><span class="legend-obstacle"></span> Obstáculo</li>
+        </ul>
+        <div class="scene-reference-lists">
+          <section aria-labelledby="scene-entities-title"><h3 id="scene-entities-title">Entidades da cena</h3>
+            @if (scene.scene.entities.length) { <ul>@for (entity of scene.scene.entities; track entity.id) { <li><strong>{{ entity.name }}</strong><span>{{ entity.kind === 'npc' ? 'NPC' : entity.kind === 'character' ? 'Personagem' : 'Criatura · representação visual' }} · coluna {{ entity.position.column }}, linha {{ entity.position.row }}</span></li> }</ul> }
+            @else { <p class="muted-copy">Nenhuma entidade associada.</p> }
+          </section>
+          <section aria-labelledby="scene-objects-title"><h3 id="scene-objects-title">Objetos</h3>
+            @if (scene.scene.objects.length) { <ul>@for (object of scene.scene.objects; track object.id) { <li><strong>{{ object.name }}</strong><span>{{ object.kind }} · coluna {{ object.position.column + 1 }}, linha {{ object.position.row + 1 }}</span>@if (object.actions?.length) { <small>Ações configuradas: {{ actionLabels(object.actions) }}</small> }</li> }</ul> }
+            @else { <p class="muted-copy">Nenhum objeto associado.</p> }
+          </section>
+          @if (scene.areas.length) { <section aria-labelledby="scene-areas-title"><h3 id="scene-areas-title">Áreas de interesse</h3><ul>@for (area of scene.areas; track area.id) { <li><strong>{{ area.label }}</strong><span>{{ area.description }}</span></li> }</ul></section> }
+        </div>
+      </section>
+    } @else {
+      <section class="scene-panel scene-empty"><h2>Sem mapa associado</h2><p>Esta cena é apresentada como narrativa. Associe um mapa no editor para revisar objetos e posições.</p></section>
+    }
+
+    <div class="story-content-grid">
+      <section class="story-content-panel" aria-labelledby="dialogues-title"><h2 id="dialogues-title">Diálogos da cena</h2>
+        @if (chapter.dialogues.length) { @for (dialogue of chapter.dialogues; track dialogue.id) { <article class="story-entry"><h3>{{ dialogue.title }}</h3>@if (dialogue.description) { <p class="muted-copy">{{ dialogue.description }}</p> }<p class="speaker-name">{{ dialogue.speaker }}</p><p class="dialogue-lines">{{ dialogue.lines }}</p></article> } }
+        @else { <p class="muted-copy">Nenhum diálogo associado a esta cena.</p> }
+      </section>
+      <section class="story-content-panel" aria-labelledby="objectives-title"><h2 id="objectives-title">Objetivos</h2>
+        @if (chapter.objectives.length) { <ul class="objective-list">@for (objective of chapter.objectives; track objective.id) { <li><strong>{{ objective.title }}</strong>@if (objective.description) { <span>{{ objective.description }}</span> }</li> }</ul> }
+        @else { <p class="muted-copy">Nenhum objetivo associado a esta cena.</p> }
+      </section>
+    </div>
+    <p class="session-limit">Esta prévia não altera estado do jogo. Para testar esta aventura como campanha jogável, as regras e os fluxos correspondentes ainda precisam ser definidos e implementados.</p>
+  }
+</section>

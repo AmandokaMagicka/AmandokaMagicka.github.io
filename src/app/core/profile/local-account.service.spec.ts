@@ -56,6 +56,45 @@ describe('LocalAccountService', () => {
     await expect(service.login('Selene', 'a long test passphrase')).rejects.toThrow('credentials-invalid');
   });
 
+  it('defaults to standard, persists the experience mode per account, and preserves other account data', async () => {
+    await service.register('Morgana', 'a long test passphrase');
+    expect(service.experienceMode).toBe('standard');
+    expect(service.hasExperienceModePreference).toBe(false);
+
+    service.updateProfileDraft({ zodiacId: 'zodiac-libra', imageRef: 'image-ref-1' });
+    service.setExperienceMode('advanced');
+    expect(service.experienceMode).toBe('advanced');
+    expect(service.hasExperienceModePreference).toBe(true);
+    expect(service.profileDraft).toEqual({ zodiacId: 'zodiac-libra', imageRef: 'image-ref-1' });
+
+    service.signOut();
+    await service.register('Selene', 'another long passphrase');
+    expect(service.experienceMode).toBe('standard');
+    expect(service.hasExperienceModePreference).toBe(false);
+
+    service.signOut();
+    await service.login('Morgana', 'a long test passphrase');
+    expect(service.experienceMode).toBe('advanced');
+    expect(service.profileDraft?.imageRef).toBe('image-ref-1');
+
+    const restored = new LocalAccountService(storage);
+    expect(restored.experienceMode).toBe('advanced');
+    restored.setExperienceMode('standard');
+    expect(new LocalAccountService(storage).experienceMode).toBe('standard');
+  });
+
+  it('keeps an existing account without a saved mode on the standard default', async () => {
+    await service.register('Existing', 'a long test passphrase');
+    service.signOut();
+    const existing = new LocalAccountService(storage);
+    await existing.login('Existing', 'a long test passphrase');
+
+    expect(existing.experienceMode).toBe('standard');
+    expect(existing.hasExperienceModePreference).toBe(false);
+    const record = (storage.get<{ accounts: Array<Record<string, unknown>> }>('amandoka-magicka.local-account')?.accounts ?? [])[0];
+    expect(record).not.toHaveProperty('experienceMode');
+  });
+
   it('keeps an unfinished profile draft across logout and a later login', async () => {
     await service.register('Morgana', 'a long test passphrase');
     service.updateProfileDraft({ zodiacId: 'zodiac-libra', arcanaId: null, imageRef: 'image-ref-1' });

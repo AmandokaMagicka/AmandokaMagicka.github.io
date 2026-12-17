@@ -16,7 +16,7 @@ export type TarotCardArt = { src: string; alt: string; caption: string; number?:
       </div>
     </figure>
   `,
-  styleUrl: './tarot-card.css',
+  styleUrls: ['./tarot-card.css', './tarot-card-motion.css'],
 })
 export class TarotCardComponent {
   @Input({ required: true }) art!: TarotCardArt;

@@ -1,0 +1,23 @@
+{
+  "format": "amandoka-magicka.content-pack",
+  "schemaVersion": 1,
+  "kind": "ruleset",
+  "id": "urn:amandoka:content-pack:11111111-1111-4111-8111-111111111116",
+  "version": "1.0.0",
+  "name": "Disciplina da Aurora",
+  "authors": ["Autoria local"],
+  "rulesCompatibility": { "systemId": "dnd-2024", "rulesVersion": "SRD 5.2.1", "engineApi": { "minimum": 1, "maximumExclusive": 2 } },
+  "dependencies": [],
+  "records": [{
+    "id": "dawn-warden", "revision": 1, "category": "classes", "name": "Guardião da Aurora",
+    "mechanics": { "hitDie": 10, "primaryAbility": ["strength", "wisdom"] },
+    "references": [], "behavior": "declarative",
+    "effects": [
+      { "op": "resource", "resourceId": "dawn-guard", "maximum": 1, "recovery": ["long-rest"] },
+      { "op": "progression", "level": 1, "grants": [{ "packageId": "urn:amandoka:content-pack:11111111-1111-4111-8111-111111111116", "category": "classes", "recordId": "dawn-warden-feature", "revision": 1, "relation": "grants" }] }
+    ]
+  }, {
+    "id": "dawn-warden-feature", "revision": 1, "category": "classes", "name": "Vigília",
+    "mechanics": { "description": "Característica de exemplo." }, "references": [], "behavior": "descriptive", "effects": []
+  }]
+}

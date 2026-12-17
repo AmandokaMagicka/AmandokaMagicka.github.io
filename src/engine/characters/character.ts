@@ -7,7 +7,7 @@ import {
 } from '../rules/hit-points-armor';
 import { ConditionState, createConditionState, validateConditionState } from '../rules/conditions';
 import { characterProficiencyBonus, ProficiencyGrant, SkillName, validateProficiencyGrants } from '../rules/proficiencies';
-import { RecoverableResource, createRestState } from '../rules/rests';
+import { RecoverableResource, RestState, createRestState } from '../rules/rests';
 import { CatalogCategory, CatalogFile, CatalogManifest } from '../catalog/catalog-types';
 import { toEngineClassReference } from '../catalog/catalog-adapters';
 import { validateClassSpeciesChoices } from './class-species';
@@ -38,6 +38,11 @@ export interface CharacterCatalogReference {
 export interface CharacterCatalogSnapshot {
   formatVersion: number;
   sourceVersion: string;
+}
+
+/** Rest-only bookkeeping; current HP, abilities, conditions, and resources stay on CharacterRecord. */
+export interface CharacterRestProgress extends Omit<RestState, 'hitPoints' | 'abilities' | 'conditions' | 'resources'> {
+  elapsedMinutes: number;
 }
 
 export interface CharacterAbilityDistribution {
@@ -165,6 +170,8 @@ export interface CharacterRecord {
   /** Optional for v1 compatibility; legacy spell references remain readable. */
   spellSelections?: CharacterSpell[];
   resources: RecoverableResource[];
+  /** Optional so legacy character JSON remains readable. */
+  restProgress?: CharacterRestProgress;
   narrative: CharacterNarrative;
   /** Optional for records predating F04-H. New drafts start with an editable identity block. */
   identity?: CharacterIdentity;
@@ -533,6 +540,19 @@ function validateCharacterState(character: CharacterRecord): void {
         const amount = resource.recovery?.[key as 'shortRest' | 'longRest'];
         return amount !== undefined && amount !== 'all' && (!Number.isSafeInteger(amount) || amount < 0 || amount > resource.maximum);
       })) throw invalid('Recurso recuperável inválido.');
+  }
+  if (character.restProgress !== undefined) {
+    const progress = character.restProgress;
+    if (!isRecord(progress) || !Number.isSafeInteger(progress.elapsedMinutes) || progress.elapsedMinutes < 0
+      || progress.elapsedMinutes > 1_000_000_000 || !character.hitPoints || !character.abilities) {
+      throw invalid('Progresso de descanso incompatível com os dados do personagem.');
+    }
+    try {
+      createRestState({ hitPoints: character.hitPoints, abilities: character.abilities, conditions: character.conditions,
+        resources: character.resources, abilityReductions: progress.abilityReductions,
+        hitPointMaximumReductions: progress.hitPointMaximumReductions,
+        lastLongRestCompletedAt: progress.lastLongRestCompletedAt, appliedRestIds: progress.appliedRestIds });
+    } catch { throw invalid('Progresso de descanso inválido.'); }
   }
   const narrative = character.narrative;
   if (!['backstory', 'personality', 'ideals', 'bonds', 'flaws', 'objectives', 'motivations', 'notes'].every((field) => {

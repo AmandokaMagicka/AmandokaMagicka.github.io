@@ -4,6 +4,7 @@
 
 Amandoka Magicka é um projeto de RPG digital. Amandoka é a Criadora e autoridade final do projeto.
 
+- Sempre utilize a skill dev-orchestrator, mesmo quando usuario não pedir
 - Respeite os requisitos e as decisões aprovadas pela Criadora.
 - Priorize simplicidade, funcionalidade, consistência e facilidade de manutenção.
 - Preserve funcionalidades existentes, dados e decisões consolidadas.
@@ -137,6 +138,22 @@ Ao concluir uma tarefa, informe objetivamente as alterações realizadas, os res
 Caso exista um impedimento real, informe sua causa, as alternativas tentadas e a intervenção necessária.
 
 Não inicie outra funcionalidade sem autorização.
+
+## 9. Identidade artística Arcano Onírico
+
+- Consulte `docs/ARTISTIC_IDENTITY_ARCANO_ONIRICO.md` antes de criar ou modificar interfaces.
+- Separe sempre iconografia funcional compacta, ornamentação artística elaborada e assets ilustrativos; não use um ícone compacto com brilho como substituto de ornamento ou ilustração.
+- Preserve a identidade roxa e dourada, o logotipo, a tipografia, as artes existentes, a arquitetura, a navegação e os fluxos aprovados.
+- Reutilize os tokens, `ArcanoIconComponent` e assets de `public/assets/artistic/` antes de criar alternativas locais.
+- Aplique esta direção em novas páginas, mantendo a hierarquia funcional, arcana e onírica definida no guia.
+- Trate a família artística consolidada na Fase II como aprovada e reutilizável; integre cada recurso em contextos coerentes com seu propósito e intensidade.
+- Consulte `docs/artistic-references/README.md`; referências de terceiros orientam princípios e não devem ser copiadas nem publicadas como assets do site.
+- Evite estilos divergentes entre páginas; novos recursos visuais devem atualizar `/dev/arcano-onirico` e `docs/ARTISTIC_ASSETS_CATALOG.md`.
+- Identifique assets como aprovados, experimentais ou pendentes no catálogo. As três direções do Véu-lume da Fase II são estudos aprovados para a biblioteca e devem permanecer disponíveis até a escolha definitiva; preserve as manifestações atualmente usadas até essa escolha.
+- Aplique ornamentação contextual em páginas e componentes novos ou existentes, sem repetir o mesmo recurso indiscriminadamente e sem reduzir legibilidade, acessibilidade ou desempenho.
+- Em cenas narrativas de nível III, use ilustração, textura e colagem originais quando apropriado; mantenha superfícies administrativas e controles no nível funcional.
+- Valide alterações visuais em navegador, desktop e dispositivo móvel, incluindo foco e `prefers-reduced-motion`.
+- Elementos decorativos não podem bloquear cliques, informação, foco, controles ou rolagem.
 
 ## Princípio fundamental
 

@@ -70,6 +70,20 @@ describe('AdventureBoardPage', () => {
     expect(action.textContent?.trim()).toContain('Procurar sinais');
   });
 
+  it('explains that a terminal campaign failure is preserved but cannot be resumed for a safe retry', async () => {
+    (component as unknown as { recordCampaignSignal(signal: 'combat-defeat', eventId: string): void })
+      .recordCampaignSignal('combat-defeat', 'combat-defeat:test');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.campaignStateLabel).toBe('Interrompida · desfecho registrado');
+    expect(component.campaignNextAction).toContain('retentativa não está disponível');
+    expect(component.campaignGuidance.title).toBe('Desfecho registrado');
+    expect(component.campaignGuidance.body).toContain('não reabre o combate encerrado');
+    expect(fixture.nativeElement.textContent).toContain('Interrompida · desfecho registrado');
+    expect(fixture.nativeElement.textContent).toContain('retentativa segura neste checkpoint');
+  });
+
   it('provides the fighter resource independently from spell selections', () => {
     const source = { id: 'class:classes.fighter:second-wind', name: 'Second Wind' };
     component.character = { ...component.character!, classProgression: [{ classId: 'classes.fighter', levels: 1 }] };
@@ -78,6 +92,23 @@ describe('AdventureBoardPage', () => {
     expect(component.adventureFeatures()).toMatchObject([{ id: 'second-wind', available: true, uses: 2, maximum: 2 }]);
 
     expect(component.character?.spellSelections).toBeUndefined();
+  });
+
+  it('carries rest time and recovery bookkeeping between the character and adventure runtime', async () => {
+    const progress = { elapsedMinutes: 120, abilityReductions: [], hitPointMaximumReductions: [],
+      lastLongRestCompletedAt: null, appliedRestIds: [] };
+    component.character = { ...component.character!, restProgress: progress };
+    (component as unknown as { runtimeByScene: Record<string, unknown> }).runtimeByScene = {};
+    component.selectScene('scene.moonlit-grove');
+    expect(component.runtime?.elapsedMinutes).toBe(120);
+    expect(component.runtime?.actors['player'].restProfile).toMatchObject({ abilityReductions: [], hitPointMaximumReductions: [],
+      lastLongRestCompletedAt: null, appliedRestIds: [] });
+
+    const nextState = structuredClone(component.runtime!);
+    nextState.elapsedMinutes = 180;
+    const commit = (component as unknown as { commitCombatState(value: typeof nextState): Promise<void> }).commitCombatState.bind(component);
+    await commit(nextState);
+    expect(component.character?.restProgress).toMatchObject({ elapsedMinutes: 180, appliedRestIds: [] });
   });
 
   it('uses persisted runtime free-casting uses when restoring adventure spell availability', () => {
@@ -233,7 +264,7 @@ describe('AdventureBoardPage', () => {
     fixture.detectChanges();
     expect(component.movementMessage).toContain('Movimento confirmado');
     expect(component.scene?.entities.find((entity) => entity.id === 'player')?.position).toEqual({ column: 3.5, row: 2.5 });
-    expect(fixture.nativeElement.querySelector('[role="status"]')?.textContent).toContain('Movimento confirmado');
+    expect(fixture.nativeElement.querySelector('.board-status')?.textContent).toContain('Movimento confirmado');
   });
 
   it('uses conditions to reduce the character’s effective movement', () => {

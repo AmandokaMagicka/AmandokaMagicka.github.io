@@ -1,0 +1,106 @@
+<section class="map-editor" aria-labelledby="map-editor-title">
+  <header class="map-editor-topbar">
+    <a class="map-back" routerLink="/mapas" aria-label="Voltar à biblioteca de mapas">← <span>Mapas</span></a>
+    <div class="map-title-block"><small>EDITOR VISUAL DE MAPAS</small><strong id="map-editor-title">{{ map?.scene.name || 'Novo mapa' }}</strong></div>
+    <div class="map-top-actions"><span class="map-save-status" role="status">{{ message || 'Salvamento automático' }}</span><button class="map-action" type="button" (click)="duplicate()" [disabled]="!map">Duplicar</button><button class="map-action primary" type="button" (click)="export()" [disabled]="!map">Exportar JSON</button></div>
+  </header>
+  <app-contextual-guidance topicId="map-editor-recovery" title="Editar células e elementos" summary="Cada célula mede cinco pés; mudanças no mapa são salvas automaticamente." body="Escolha uma ferramenta e clique ou toque numa célula para posicionar terreno, obstáculos ou elementos. Desfazer e refazer alteram o rascunho salvo. Pré-visualizar mostra a organização do tabuleiro, mas não executa ações de aventura. Volte à biblioteca para retomar este mapa depois." />
+  @if (error) { <p class="map-feedback error" role="alert">{{ error }}</p> }
+
+  @if (map; as draft) {
+    <div class="map-editor-workspace">
+      <aside class="map-tool-sidebar">
+        <details class="tool-group">
+          <summary>Ferramentas</summary>
+          <div class="tool-grid">
+            <button type="button" [class.active-tool]="tool==='select'" (click)="selectTool('select')" aria-label="Selecionar elemento">↖ <span>Selecionar</span></button>
+            <button type="button" [class.active-tool]="tool==='erase'" (click)="selectTool('erase')" aria-label="Apagar elementos">⌫ <span>Borracha</span></button>
+            <button type="button" [class.active-tool]="tool==='obstacle'" (click)="selectTool('obstacle')" aria-label="Pintar obstáculos">▧ <span>Obstáculo</span></button>
+          </div>
+        </details>
+        <details class="tool-group">
+          <summary>Terrenos</summary>
+          <div class="tool-list">
+            <button type="button" [class.active-tool]="tool==='terrain:moss'" (click)="selectTool('terrain:moss')"><i data-terrain="moss"></i>Musgo</button>
+            <button type="button" [class.active-tool]="tool==='terrain:shallow-water'" (click)="selectTool('terrain:shallow-water')"><i data-terrain="shallow-water"></i>Água rasa</button>
+            <button type="button" [class.active-tool]="tool==='terrain:stone'" (click)="selectTool('terrain:stone')"><i data-terrain="stone"></i>Pedra</button>
+            <button type="button" [class.active-tool]="tool==='terrain:wall'" (click)="selectTool('terrain:wall')"><i data-terrain="wall"></i>Parede</button>
+          </div>
+        </details>
+        <details class="tool-group">
+          <summary>Entidades</summary>
+          <div class="tool-list">
+            <button type="button" [class.active-tool]="tool==='entity:character'" (click)="selectTool('entity:character')"><i class="tool-entity character">✦</i>Personagem</button>
+            <button type="button" [class.active-tool]="tool==='entity:npc'" (click)="selectTool('entity:npc')"><i class="tool-entity npc">♙</i>NPC</button>
+            <button type="button" [class.active-tool]="tool==='entity:creature'" (click)="selectTool('entity:creature')"><i class="tool-entity creature">♟</i>Criatura</button>
+          </div>
+        </details>
+        <details open class="tool-group">
+          <summary>Elementos do mapa</summary>
+          <div class="tool-list">
+            <button type="button" [class.active-tool]="tool==='object:door'" (click)="selectTool('object:door')"><i class="tool-symbol">▥</i>Porta</button>
+            <button type="button" [class.active-tool]="tool==='object:altar'" (click)="selectTool('object:altar')"><i class="tool-symbol">✧</i>Altar</button>
+            <button type="button" [class.active-tool]="tool==='object:chest'" (click)="selectTool('object:chest')"><i class="tool-symbol">▣</i>Baú</button>
+            <button type="button" [class.active-tool]="tool==='object:marker'" (click)="selectTool('object:marker')"><i class="tool-symbol">◆</i>Ponto de interesse</button>
+            <button type="button" [class.active-tool]="tool==='entry'" (click)="selectTool('entry')"><i class="tool-symbol entry">↘</i>Ponto de entrada</button>
+            <button type="button" [class.active-tool]="tool==='exit'" (click)="selectTool('exit')"><i class="tool-symbol exit">↗</i>Ponto de saída</button>
+            <button type="button" [class.active-tool]="tool==='area'" (click)="selectTool('area')"><i class="tool-symbol area">▱</i>Área de interação</button>
+          </div>
+        </details>
+        <div class="tool-side-note"><b>{{ toolLabel(tool) }}</b><span>{{ preview ? 'Prévia ativa: edição suspensa.' : 'Selecione e clique em uma célula para posicionar.' }}</span></div>
+      </aside>
+
+      <section class="map-canvas-panel" aria-label="Área de edição do mapa">
+        <div class="map-toolbar">
+          <div class="history-actions"><button type="button" (click)="undo()" [disabled]="!canUndo" aria-label="Desfazer">↶</button><button type="button" (click)="redo()" [disabled]="!canRedo" aria-label="Refazer">↷</button><span></span><button type="button" class="preview-toggle" [class.preview-active]="preview" (click)="preview=!preview">{{ preview ? 'Voltar ao editor' : 'Pré-visualizar tabuleiro' }}</button></div>
+          <div class="canvas-actions"><button type="button" (click)="panBy(-1,0)" aria-label="Deslocar mapa para a esquerda">←</button><button type="button" (click)="panBy(0,-1)" aria-label="Deslocar mapa para cima">↑</button><button type="button" (click)="panBy(0,1)" aria-label="Deslocar mapa para baixo">↓</button><button type="button" (click)="panBy(1,0)" aria-label="Deslocar mapa para a direita">→</button><button type="button" (click)="fitMap()">Ajustar</button></div>
+          <label class="zoom-control"><span>Zoom</span><input type="range" min="28" max="92" step="4" [(ngModel)]="zoom" aria-label="Zoom do mapa" /><output>{{ zoom }} px</output></label>
+          <label class="background-action">{{ imageBusy ? 'Otimizando…' : 'Imagem de fundo' }}<input #backgroundPicker type="file" accept="image/*" (change)="selectBackground($event)" [disabled]="imageBusy" /></label>
+          @if (draft.backgroundImage) { <button class="remove-background" type="button" (click)="removeBackground()">Remover imagem</button> }
+        </div>
+        @if (preview) { <p class="preview-note" role="status">Prévia visual do mapa. Esta visualização não inicia movimento, combate ou eventos.</p> }
+        <div #canvasViewport class="map-viewport" [class.preview-mode]="preview">
+          <div class="map-canvas" [style.width.px]="draft.scene.columns*zoom" [style.height.px]="draft.scene.rows*zoom">
+            @if (draft.backgroundImage) { <img class="map-background" [src]="draft.backgroundImage" alt="" draggable="false" /> }
+            <div class="map-grid" [style.grid-template-columns]="'repeat(' + draft.scene.columns + ', ' + zoom + 'px)'" [style.grid-template-rows]="'repeat(' + draft.scene.rows + ', ' + zoom + 'px)'">
+              @for (cell of cells; track cell.key) {
+                <button type="button" class="map-cell" [attr.data-terrain]="cell.terrain || null" [class.difficult-terrain]="cell.difficult" [class.has-obstacle]="cell.obstacle" [class.selected-cell]="!preview && isSelected(cell)" [attr.aria-label]="cellLabel(cell)" (click)="clickCell(cell)">
+                  @if (cell.obstacle) { <span class="obstacle-mark" aria-hidden="true">×</span> }
+                  @if (objectAt(cell.column,cell.row); as object) { <span class="cell-object" [class.selected-mark]="selection.type==='object' && selection.id===object.id" aria-hidden="true">{{ objectIcon(object.kind) }}</span> }
+                  @for (entry of entriesAt(cell.column,cell.row); track entry) { <span class="cell-pin" aria-hidden="true">{{ entry.startsWith('Entrada') ? '↘' : '↗' }}</span> }
+                </button>
+              }
+            </div>
+            <div class="map-overlays" aria-hidden="true">
+              @for (area of draft.areas; track area.id) { <div class="area-overlay" [class.selected-overlay]="selection.type==='area' && selection.id===area.id" [ngStyle]="areaStyle(area)"><span>{{ area.label }}</span></div> }
+              @for (pin of draft.entryPoints; track pin.id) { <span class="pin-overlay entry-pin" [class.selected-overlay]="selection.type==='entry' && selection.id===pin.id" [ngStyle]="pinStyle(pin)">↘</span> }
+              @for (pin of draft.exitPoints; track pin.id) { <span class="pin-overlay exit-pin" [class.selected-overlay]="selection.type==='exit' && selection.id===pin.id" [ngStyle]="pinStyle(pin)">↗</span> }
+              @for (entity of draft.scene.entities; track entity.id) {
+                <div class="entity-overlay" [class.selected-overlay]="entitySelected(entity.id)" [attr.data-kind]="entity.kind" [ngStyle]="entityStyle(entity)">
+                  @if (entity.kind==='character' && selectedCharacter && miniatureCatalog) { <app-miniature-composition [appearance]="selectedCharacter.miniatureAppearance || emptyAppearance" [catalog]="miniatureCatalog" [speciesId]="selectedCharacter.species?.id || '__unknown_species__'" [bodyTypeId]="selectedCharacter.miniatureAppearance?.bodyTypeId || 'humanoid-standard'" [label]="'Miniatura de ' + entity.name" /> }
+                  @else { <span class="entity-glyph">{{ entityIcon(entity.kind) }}</span> }
+                  <span class="entity-caption">{{ entity.name }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+        <footer class="canvas-status"><span>{{ draft.scene.columns }} × {{ draft.scene.rows }} células</span><span>5 pés por célula</span><span>{{ draft.scene.entities.length }} entidades · {{ draft.scene.objects.length }} objetos</span><span>{{ preview ? 'Prévia' : 'Salvo' }}</span></footer>
+      </section>
+
+      <aside class="map-properties" aria-label="Propriedades do elemento selecionado">
+        <header><small>PROPRIEDADES</small><strong>{{ selection.type==='map' ? 'Mapa' : selection.type==='cell' ? 'Célula' : selection.type==='terrain' ? 'Terreno' : selection.type==='obstacle' ? 'Obstáculo' : selection.type==='entity' ? 'Entidade' : selection.type==='object' ? 'Ponto de interesse' : selection.type==='entry' ? 'Entrada' : selection.type==='exit' ? 'Saída' : 'Área de interação' }}</strong></header>
+        @if (selection.type==='map') {
+          <div class="property-fields"><label>Nome<input type="text" maxlength="120" [ngModel]="draft.scene.name" (ngModelChange)="changeMapText('name',$event)" /></label><label>Descrição<textarea rows="3" maxlength="2000" [ngModel]="draft.scene.description" (ngModelChange)="changeMapText('description',$event)"></textarea></label><div class="dimension-fields"><label>Colunas<input type="number" min="4" max="50" [ngModel]="draft.scene.columns" (ngModelChange)="changeDimension('columns',$event)" /></label><label>Linhas<input type="number" min="4" max="50" [ngModel]="draft.scene.rows" (ngModelChange)="changeDimension('rows',$event)" /></label></div><p class="property-note">Até 2.500 células · escala fixa de 5 pés por célula.</p>@if (characters.length) { <label>Miniatura para prévia<select [(ngModel)]="previewCharacterId" aria-label="Miniatura de personagem para a prévia">@for (character of characters; track character.id) { <option [value]="character.id">{{ character.name }}</option> }</select></label> }</div>
+        } @else if (selection.type==='cell') { <p class="property-empty">Célula {{ (selection.column ?? 0)+1 }}, {{ (selection.row ?? 0)+1 }}. Escolha uma ferramenta e aplique elementos.</p> }
+        @else if (selection.type==='terrain') { @if (terrainSelection(); as cell) { <div class="property-fields"><p class="coordinate-label">Coluna {{ cell.column+1 }} · Linha {{ cell.row+1 }}</p><label class="check-field"><input type="checkbox" [checked]="cell.difficult" (change)="changeTerrainDifficult($any($event.target).checked)" /> Terreno difícil</label><p class="property-note">A aparência do terreno não altera custo de movimento; esta marca sinaliza água rasa ao motor.</p></div> } }
+        @else if (selection.type==='obstacle') { <div class="property-fields"><p class="coordinate-label">Coluna {{ selection.column+1 }} · Linha {{ selection.row+1 }}</p><p class="property-note">Obstáculos bloqueiam movimento no tabuleiro.</p><button class="remove-selection" type="button" (click)="deleteSelection()">Remover obstáculo</button></div> }
+        @else if (selectedEntity(); as entity) { <div class="property-fields"><label>Nome<input type="text" maxlength="120" [ngModel]="entity.name" (ngModelChange)="changeEntity(entity.id,'name',$event)" /></label><label>Tamanho<select [ngModel]="entity.size" (ngModelChange)="changeEntity(entity.id,'size',$event)">@for (size of creatureSizes; track size) { <option [value]="size">{{ size }}</option> }</select></label><div class="dimension-fields"><label>Centro · coluna<input type="number" min="0" [step]="0.25" [ngModel]="entity.position.column" (ngModelChange)="changeEntity(entity.id,'column',$event)" /></label><label>Centro · linha<input type="number" min="0" [step]="0.25" [ngModel]="entity.position.row" (ngModelChange)="changeEntity(entity.id,'row',$event)" /></label></div><p class="property-note">Categoria: {{ entity.kind }} · tamanho e posição usam o footprint do engine.</p><button class="remove-selection" type="button" (click)="deleteSelection()">Remover entidade</button></div> }
+        @else if (selectedObject(); as object) { <div class="property-fields"><label>Nome<input type="text" maxlength="120" [ngModel]="object.name" (ngModelChange)="changeObject(object.id,'name',$event)" /></label><div class="dimension-fields"><label>Coluna<input type="number" min="0" [ngModel]="object.position.column" (ngModelChange)="changeObject(object.id,'column',$event)" /></label><label>Linha<input type="number" min="0" [ngModel]="object.position.row" (ngModelChange)="changeObject(object.id,'row',$event)" /></label></div><div class="property-divider"><strong>Ações compatíveis</strong><p>Resultados aceitos pelo motor de exploração atual.</p></div>@for (action of object.actions || []; track action.id) { <article class="action-property"><header><b>{{ action.label }}</b><button type="button" class="small-remove" (click)="removeObjectAction(object.id,action.id)" aria-label="Remover interação">×</button></header><label>Rótulo<input type="text" maxlength="100" [ngModel]="action.label" (ngModelChange)="updateObjectAction(object.id,action.id,'label',$event)" /></label><label>Resultado<select [ngModel]="action.outcome" (ngModelChange)="updateObjectAction(object.id,action.id,'outcome',$event)"><option value="discover">Descobrir</option><option value="investigate">Investigar</option><option value="open">Abrir</option><option value="activate">Ativar</option></select></label><label>Alcance em pés<input type="number" min="0" max="500" [ngModel]="action.rangeFeet" (ngModelChange)="updateObjectAction(object.id,action.id,'rangeFeet',$event)" /></label></article> }<button class="add-action" type="button" (click)="addObjectAction(object.id)">＋ Adicionar interação</button><p class="property-note">Testes opcionais ainda podem ser adicionados em uma versão futura. Interações simples usam os resultados reconhecidos pelo engine.</p><button class="remove-selection" type="button" (click)="deleteSelection()">Remover objeto</button></div> }
+        @else if (selectedPin(); as pin) { <div class="property-fields"><label>Rótulo<input type="text" maxlength="120" [ngModel]="pin.label" (ngModelChange)="changePin(pin.id,selection.type==='entry'?'entry':'exit','label',$event)" /></label><div class="dimension-fields"><label>Coluna<input type="number" min="0" [ngModel]="pin.column" (ngModelChange)="changePin(pin.id,selection.type==='entry'?'entry':'exit','column',$event)" /></label><label>Linha<input type="number" min="0" [ngModel]="pin.row" (ngModelChange)="changePin(pin.id,selection.type==='entry'?'entry':'exit','row',$event)" /></label></div><button class="remove-selection" type="button" (click)="deleteSelection()">Remover ponto</button></div> }
+        @else if (selectedArea(); as area) { <div class="property-fields"><label>Nome<input type="text" maxlength="120" [ngModel]="area.label" (ngModelChange)="changeArea(area.id,'label',$event)" /></label><label>Descrição<textarea rows="3" maxlength="2000" [ngModel]="area.description" (ngModelChange)="changeArea(area.id,'description',$event)"></textarea></label><div class="dimension-fields"><label>Coluna<input type="number" min="0" [ngModel]="area.column" (ngModelChange)="changeArea(area.id,'column',$event)" /></label><label>Linha<input type="number" min="0" [ngModel]="area.row" (ngModelChange)="changeArea(area.id,'row',$event)" /></label><label>Largura<input type="number" min="1" [ngModel]="area.columns" (ngModelChange)="changeArea(area.id,'columns',$event)" /></label><label>Altura<input type="number" min="1" [ngModel]="area.rows" (ngModelChange)="changeArea(area.id,'rows',$event)" /></label></div><p class="property-note">Área descritiva; não aciona gatilhos automaticamente.</p><button class="remove-selection" type="button" (click)="deleteSelection()">Remover área</button></div> }
+        @if (selectedObject(); as object) { <label class="check-field hidden-object-toggle"><input type="checkbox" [checked]="object.hidden===true" (change)="changeObjectHidden(object.id,$any($event.target).checked)" /> Objeto oculto com descoberta mecânica</label> }
+      </aside>
+    </div>
+  } @else if (!error) { <p class="map-loading" role="status">Carregando mapa…</p> }
+</section>

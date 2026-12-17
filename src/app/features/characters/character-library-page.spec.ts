@@ -22,7 +22,7 @@ function emptyMiniatureCatalog() {
   return { formatVersion: 1 as const,
     coordinateSystem: { canvasWidth: 1024 as const, canvasHeight: 1024 as const, unit: 'px' as const, anchorUnit: 'normalized' as const, origin: 'top-left' as const },
     standardAnchors: ['neck'], availableImagePaths: [], bodyTypes: [{ id: 'humanoid-standard', name: 'Humanoide padrão' }],
-    categories: { body: [], 'skin-tone': [], face: [], eyes: [], eyebrows: [], nose: [], mouth: [], hair: [], beard: [], 'species-trait': [], clothing: [], armor: [], weapon: [], shield: [], accessory: [] },
+    categories: { body: [], 'skin-tone': [], face: [], eyes: [], eyebrows: [], nose: [], mouth: [], hair: [], beard: [], 'species-trait': [], clothing: [], armor: [], weapon: [], shield: [], accessory: [], makeup: [] },
     incompatibilities: [] };
 }
 
@@ -38,7 +38,7 @@ describe('CharacterLibraryPage', () => {
         { provide: MiniatureCatalogService, useValue: { load: vi.fn().mockResolvedValue({ formatVersion: 1,
           coordinateSystem: { canvasWidth: 1024, canvasHeight: 1024, unit: 'px', anchorUnit: 'normalized', origin: 'top-left' },
           standardAnchors: ['neck'], availableImagePaths: [], bodyTypes: [{ id: 'humanoid-standard', name: 'Humanoide padrão' }],
-          categories: { body: [], 'skin-tone': [], face: [], eyes: [], eyebrows: [], nose: [], mouth: [], hair: [], beard: [], 'species-trait': [], clothing: [], armor: [], weapon: [], shield: [], accessory: [] },
+          categories: { body: [], 'skin-tone': [], face: [], eyes: [], eyebrows: [], nose: [], mouth: [], hair: [], beard: [], 'species-trait': [], clothing: [], armor: [], weapon: [], shield: [], accessory: [], makeup: [] },
           incompatibilities: [] }) } },
         { provide: CatalogDataService, useValue: { loadBundle: vi.fn().mockResolvedValue({ catalogs: new Map(), locale: { locale: 'pt-BR', translations: {} } }) } },
       ],
@@ -49,6 +49,9 @@ describe('CharacterLibraryPage', () => {
 
     expect(fixture.componentInstance.loading).toBe(false);
     expect(fixture.nativeElement.querySelector('.library-empty')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('O perfil completo não é necessário');
+    expect(fixture.nativeElement.querySelector('.library-empty-actions a')?.getAttribute('href')).toBe('/personagens/criar');
+    expect(fixture.nativeElement.querySelector('app-contextual-guidance')).not.toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('Carregando personagens');
   });
 

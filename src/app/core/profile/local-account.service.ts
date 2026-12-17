@@ -8,7 +8,10 @@ interface LocalAccount {
   passwordHash: string;
   createdAt: string;
   profileDraft?: { imageRef?: string | null; coverImageRef?: string | null; zodiacId?: string | null; arcanaId?: string | null };
+  experienceMode?: PlayerExperienceMode;
 }
+
+export type PlayerExperienceMode = 'standard' | 'advanced';
 
 interface AccountStore { accounts: LocalAccount[]; }
 const ACCOUNT_KEY = 'amandoka-magicka.local-account';
@@ -38,6 +41,12 @@ export class LocalAccountService {
   get activeNickname(): string | null { return this.current(); }
   get signedIn(): boolean { return this.current() !== null; }
   get profileDraft(): LocalAccount['profileDraft'] { this.accountRevision(); return this.account?.profileDraft ?? undefined; }
+  get experienceMode(): PlayerExperienceMode { this.accountRevision(); return this.account?.experienceMode === 'advanced' ? 'advanced' : 'standard'; }
+  get hasExperienceModePreference(): boolean {
+    this.accountRevision();
+    const mode = this.account?.experienceMode;
+    return mode === 'standard' || mode === 'advanced';
+  }
   isNicknameTaken(nickname: string): boolean { try { return this.findAccount(nickname) !== null; } catch { return false; } }
   onSessionChange(listener: (nickname: string | null) => void): () => void { this.sessionListeners.add(listener); return () => this.sessionListeners.delete(listener); }
   private notifySession(): void { for (const listener of this.sessionListeners) listener(this.activeNickname); }
@@ -62,6 +71,13 @@ export class LocalAccountService {
     const updated = { ...account };
     delete updated.profileDraft;
     this.replaceAccount(updated);
+  }
+
+  setExperienceMode(mode: PlayerExperienceMode): void {
+    if (mode !== 'standard' && mode !== 'advanced') throw new Error('experience-mode-invalid');
+    const account = this.account;
+    if (!this.current() || !account) throw new Error('not-signed-in');
+    this.replaceAccount({ ...account, experienceMode: mode });
   }
 
   async register(nickname: string, password: string, keepConnected = true): Promise<void> {

@@ -2,7 +2,7 @@
 .sheet-overview{min-width:0;padding:0;background:transparent}
 .sheet-board{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,4fr);gap:clamp(.7rem,1.15vw,1.1rem);align-items:start;min-width:0}
 .sheet-profile{display:grid;align-content:start;gap:.65rem;min-width:0;padding:.45rem .6rem .6rem;background:radial-gradient(ellipse at 50% 4%,rgba(110,74,142,.15),transparent 47%)}
-.overview-portrait{position:relative;width:100%;max-width:300px;margin:0 auto;padding:.24rem;border:1px solid rgba(212,180,119,.62);background:linear-gradient(145deg,#241b2b,#100d15);box-shadow:0 0 0 3px rgba(110,74,142,.09),0 12px 28px #05040a55}.overview-portrait:before,.overview-portrait:after{position:absolute;z-index:1;left:50%;width:26px;height:26px;content:"✦";transform:translateX(-50%);display:grid;place-items:center;color:#e2c688;text-shadow:0 0 10px #b08d57}.overview-portrait:before{top:-14px}.overview-portrait:after{bottom:-14px}.overview-portrait app-miniature-composition{display:block;width:100%;max-width:290px;margin:auto}
+.overview-portrait{position:relative;width:100%;max-width:300px;margin:0 auto;padding:.24rem;border:1px solid rgba(212,180,119,.62);background:linear-gradient(145deg,#241b2b,#100d15);box-shadow:0 0 0 3px rgba(110,74,142,.09),0 12px 28px #05040a55}.overview-portrait app-miniature-composition{display:block;width:100%;max-width:290px;margin:auto}
 .profile-heading{min-width:0;padding:.18rem .15rem .7rem;border-bottom:1px solid rgba(212,180,119,.38);text-align:center}.profile-heading h2{margin:0;color:var(--old-ivory,#ddd3be);font:500 clamp(1.45rem,2.4vw,2.15rem)/1.12 var(--font-display,Georgia,serif);overflow-wrap:anywhere}
 .profile-details{display:grid;gap:.25rem}.profile-details p{display:grid;gap:.12rem;margin:0;padding:.32rem .2rem;border-bottom:1px solid rgba(221,211,190,.11);color:#ded7e0;font-size:.8rem;line-height:1.4;overflow-wrap:anywhere}.profile-narrative{padding:.55rem .55rem;border:1px solid rgba(212,180,119,.2);background:rgba(11,9,15,.35)}.profile-narrative h3{margin:0 0 .38rem;padding-bottom:.35rem;border-bottom:1px solid rgba(212,180,119,.19);color:#ead7af;font:500 .91rem/1.25 var(--font-display,Georgia,serif)}.profile-narrative p{display:grid;gap:.1rem;margin:.32rem 0;color:#d2cad5;font-size:.72rem;line-height:1.4;overflow-wrap:anywhere}.profile-narrative b{color:#c9b788;font-size:.64rem;font-weight:600}
 .sheet-main{display:grid;gap:.58rem;min-width:0}.combat-band{display:grid;grid-template-columns:minmax(205px,.85fr) minmax(0,2.2fr);gap:.6rem;align-items:stretch;min-width:0;padding:.55rem .62rem;border:1px solid rgba(212,180,119,.4);background:linear-gradient(110deg,rgba(91,43,48,.22),rgba(31,25,36,.92) 35%,rgba(19,16,23,.98));box-shadow:inset 0 1px rgba(255,255,255,.025)}.hp-summary{display:grid;align-content:center;gap:.38rem;min-width:0;padding:.15rem .42rem}.hp-heading{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.38rem}.hp-symbol{color:#d66e70;font-size:1.18rem;line-height:1;text-shadow:0 0 8px #913e4b}.metric-label{color:#d7c4a0;font-size:.58rem;font-weight:700;letter-spacing:.09em}.hp-summary strong{color:#f0d9c6;font:500 clamp(1rem,1.45vw,1.38rem)/1 var(--font-display,Georgia,serif);white-space:nowrap}.hp-summary strong small{color:#c0b4bf;font:400 .68rem/1 var(--font-body,'Segoe UI',sans-serif)}.hp-track{height:10px;overflow:hidden;border:1px solid rgba(212,180,119,.4);border-radius:2px;background:#0d0b11}.hp-track span{display:block;height:100%;background:linear-gradient(90deg,#71323b,#ac484a,#cf7562);box-shadow:0 0 12px rgba(203,95,85,.32)}.temporary-hp,.hit-dice{color:#c8b4cd;font-size:.64rem}.hit-dice{display:flex;flex-wrap:wrap;gap:.3rem}.hit-dice span{color:#ead5aa}.combat-metrics{display:flex;flex-wrap:wrap;align-content:stretch;gap:.35rem;min-width:0}.combat-metrics>span{position:relative;display:grid;align-content:center;gap:.22rem;min-width:82px;flex:1 1 95px;padding:.42rem .46rem;border:1px solid rgba(212,180,119,.24);background:linear-gradient(145deg,rgba(27,22,32,.9),rgba(14,12,18,.9));text-align:center}.combat-metrics>span b{color:#b8aebd;font-size:.61rem;font-weight:500;line-height:1.2}.combat-metrics>span strong{color:#f0ddb6;font:500 1.08rem/1.08 var(--font-display,Georgia,serif);overflow-wrap:anywhere}.combat-metrics>.armor-class{min-width:72px;flex:0 1 82px;border:2px solid #b99865;clip-path:polygon(50% 0,94% 16%,91% 73%,50% 100%,9% 73%,6% 16%);background:radial-gradient(ellipse at 50% 0,#3a2c38,#17131d 70%)}.combat-metrics>.armor-class b{color:#ead7af}.combat-metrics>.armor-class strong{font-size:1.5rem}.combat-metrics>.xp-metric{min-width:125px;flex:1.3 1 155px}.xp-metric .xp-track,.xp-metric .xp-track i{display:block}.xp-metric .xp-track{height:6px;overflow:hidden;border:1px solid rgba(212,180,119,.34);background:#0d0b11}.xp-metric .xp-track i{height:100%;background:linear-gradient(90deg,#7951a0,#c390c5)}.xp-metric small{color:#bcb1c1;font-size:.58rem}
@@ -46,87 +46,4 @@
   .overview-portrait { grid-column:1; grid-row:1/4; width:100%; max-width:160px; margin:0; }
   .profile-heading { grid-column:2; text-align:left; }
   .profile-details,.profile-narrative,.sheet-profile>.overview-edit { grid-column:2; }
-}
-
-/* Refinement: independent column stacks keep short panels close to their pair. */
-.overview-grid {
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  grid-template-areas:"attributes skills proficiencies features" "bottom bottom bottom bottom";
-  align-items:start;
-  gap:.55rem;
-}
-.overview-column { display:flex; flex-direction:column; align-self:start; gap:.55rem; min-width:0; }
-.ability-column { grid-area:attributes; }
-.skill-column { grid-area:skills; }
-.proficiency-column { grid-area:proficiencies; }
-.feature-column { grid-area:features; }
-.overview-bottom { display:grid; grid-area:bottom; grid-template-columns:minmax(0,1.08fr) minmax(0,1.6fr) minmax(0,1fr); align-items:start; gap:.55rem; min-width:0; }
-.overview-panel { position:relative; grid-area:auto; width:100%; margin:0; padding:.66rem .7rem; border-radius:7px; }
-.overview-panel h3 { min-height:25px; margin-bottom:.48rem; padding:0 1.7rem .4rem 0; font-size:clamp(.96rem,1.2vw,1.08rem); }
-.overview-panel .overview-edit { position:absolute; top:.55rem; right:.55rem; display:grid; place-items:center; width:25px; height:25px; margin:0; padding:0; border:1px solid transparent; border-radius:5px; background:transparent!important; color:transparent; font-size:0; cursor:pointer; appearance:none; }
-.overview-panel .overview-edit::after { content:'✎'; color:var(--gold-light,#d4b477); font:500 1rem/1 var(--font-body,'Segoe UI Symbol',sans-serif); }
-.overview-panel .overview-edit:hover,.overview-panel .overview-edit:focus-visible { border-color:rgba(212,180,119,.48); background:rgba(110,74,142,.18)!important; outline-offset:2px; }
-.attack-panel>.overview-edit:nth-last-child(2) { right:2.2rem; }
-.icon-edit { display:grid; flex:none; place-items:center; width:28px; height:28px; border:1px solid rgba(212,180,119,.36); border-radius:6px; background:rgba(19,16,23,.7); color:var(--gold-light,#d4b477); cursor:pointer; }
-.icon-edit svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
-.profile-title-row { display:flex; align-items:center; justify-content:center; gap:.35rem; min-width:0; }
-.profile-heading { padding-bottom:.58rem; }
-.profile-heading h2 { font-size:clamp(1.2rem,1.8vw,1.65rem); }
-.profile-details { gap:.12rem; }
-.profile-details p { grid-template-columns:16px minmax(0,1fr); align-items:center; gap:.4rem; padding:.25rem .12rem; border-bottom-color:rgba(221,211,190,.14); font-size:.83rem; }
-.profile-details p svg { width:15px; height:15px; fill:none; stroke:#d4b477; stroke-width:1.45; stroke-linecap:round; stroke-linejoin:round; }
-.overview-portrait { min-height:0; border-radius:7px; background:radial-gradient(ellipse at 50% 75%,rgba(110,74,142,.22),transparent 55%),#100d15; }
-.overview-portrait app-miniature-composition { display:grid; place-items:center; }
-.ability-list { grid-template-columns:minmax(0,1fr); gap:.05rem; }
-.ability-score { grid-template-columns:57px minmax(0,1fr) 48px; justify-items:stretch; align-items:center; gap:.3rem; padding:.25rem .08rem; border:0; border-bottom:1px solid rgba(212,180,119,.19); border-radius:0; background:transparent; text-align:left; }
-.ability-score span { display:grid; min-height:34px; place-items:center; padding:.12rem .25rem; border:1px solid rgba(212,180,119,.7); border-radius:5px 2px 5px 2px; background:linear-gradient(135deg,rgba(110,74,142,.15),rgba(14,12,18,.72)); color:#efdbb7; font:500 .79rem/1 var(--font-display,Georgia,serif); letter-spacing:.02em; }
-.ability-score b { color:#f2e4cc; font-size:1.42rem; text-align:center; }
-.ability-score small { justify-self:end; min-width:2.45rem; padding:.2rem .3rem; border-color:rgba(212,180,119,.28); border-radius:5px; background:rgba(16,14,20,.82); color:#eddbb8; font-size:.76rem; text-align:center; }
-.combat-band { border-radius:7px; }
-.hp-summary { gap:.48rem; }
-.hp-summary strong { font-size:clamp(1.25rem,1.8vw,1.62rem); }
-.hp-track { height:12px; border-radius:4px; background:linear-gradient(90deg,#171016,#120f15); box-shadow:inset 0 1px 3px #0009; }
-.hp-track span { border-radius:2px; }
-.combat-metrics>span { min-height:76px; gap:.14rem; border-radius:7px; padding:.4rem .38rem; }
-.combat-metrics>span b { color:#d3c7d6; font-size:.68rem; }
-.combat-metrics>span strong { color:#f3dfb8; font-size:clamp(1.28rem,1.75vw,1.58rem); }
-.combat-metrics>.armor-class { min-width:90px; min-height:88px; flex:0 0 92px; gap:0; border:0; clip-path:none; background:transparent; }
-.combat-metrics>.armor-class::before { position:absolute; inset:0; z-index:0; border:2px solid #c39d67; background:radial-gradient(ellipse at 50% 20%,#392b38,#17131d 74%); clip-path:polygon(50% 0,94% 16%,91% 73%,50% 100%,9% 73%,6% 16%); content:''; }
-.combat-metrics>.armor-class>* { position:relative; z-index:1; }
-.combat-metrics>.armor-class strong { font-size:1.8rem; }
-.metric-icon { display:grid; place-items:center; color:#d4b477; }
-.metric-icon svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.55; stroke-linecap:round; stroke-linejoin:round; }
-.combat-metrics>.armor-class .metric-icon { display:none; }
-.combat-metrics>.xp-metric { min-height:72px; }
-.combat-metrics .xp-track { border-radius:4px; }
-.combat-metrics>span small { color:#d0c2d5; font-size:.64rem; }
-.combat-metrics>.xp-metric { display:grid; grid-template-columns:auto auto auto minmax(70px,1fr) auto; align-items:center; min-width:100%; min-height:42px; flex:1 0 100%; gap:.42rem; padding:.3rem .52rem; }
-.combat-metrics>.xp-metric .metric-icon svg { width:15px; height:15px; }
-.combat-metrics>.xp-metric strong { font-size:1.05rem; }
-.combat-metrics>.xp-metric small { white-space:nowrap; }
-.combat-metrics>span:nth-child(4) { width:max-content; min-width:max-content; flex:0 0 max-content; }
-.combat-metrics>span:nth-child(4) strong { font-size:1rem; line-height:1.1; white-space:nowrap; }
-.combat-metrics>.armor-class .metric-icon { position:absolute; inset:.3rem .7rem; z-index:0; display:grid; opacity:.52; }
-.combat-metrics>.armor-class .metric-icon svg { width:100%; height:100%; stroke:#e4be80; stroke-width:1.05; }
-.combat-metrics>.armor-class::before { border:0; background:linear-gradient(transparent,#c39d6766); }
-.combat-metrics>.armor-class::after { position:absolute; inset:2px; z-index:0; clip-path:polygon(50% 0,94% 16%,91% 73%,50% 100%,9% 73%,6% 16%); background:radial-gradient(ellipse at 50% 20%,#392b38,#17131d 74%); content:''; }
-.combat-metrics>.armor-class>* { z-index:1; }
-.compact-list li,.detail-line,.feature-line,.language-copy,.inventory-line { font-size:.77rem; }
-.compact-list small,.weapon-line small,.casting-line span { color:#c5baca; }
-.training-mark { width:10px; height:10px; }
-
-@media(max-width:1100px) {
-  .overview-grid { display:grid; columns:auto; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-areas:"attributes skills" "proficiencies features" "bottom bottom"; }
-}
-@media(max-width:760px) {
-  .overview-grid { grid-template-columns:minmax(0,1fr); grid-template-areas:"attributes" "skills" "proficiencies" "features" "bottom"; gap:.45rem; }
-  .overview-bottom { grid-template-columns:minmax(0,1fr); gap:.45rem; }
-  .overview-column { gap:.45rem; }
-  .profile-title-row { justify-content:flex-start; }
-  .combat-metrics>.armor-class { min-width:80px; flex-basis:82px; }
-}
-@media(min-width:761px) and (max-width:850px) {
-  .combat-band { grid-template-columns:minmax(0,1fr); }
-  .combat-metrics>span { min-width:92px; flex-basis:100px; }
-  .combat-metrics>.armor-class { min-width:82px; flex-basis:84px; }
 }

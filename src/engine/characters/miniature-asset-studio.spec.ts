@@ -16,7 +16,7 @@ describe('miniature asset studio metadata', () => {
     config.assets[hairId] = { [bodyId]: { offsetX: .012, offsetY: -.02, scale: 1.1, rotation: 4, opacity: .6, visible: true, compatible: true, order: 99 } };
     const adjusted = applyMiniatureAssetStudioConfig(catalog, validateMiniatureAssetStudioConfig(config, catalog));
     expect(() => validateMiniatureCatalog(adjusted, { speciesIds: new Set(rawSpecies.records.map((species) => species.id)) })).not.toThrow();
-    const appearance = restoreDefaultMiniatureAppearance(adjusted, 'species.human');
+    const appearance = restoreDefaultMiniatureAppearance(catalog, 'species.human');
     const composition = composeCharacterMiniature(appearance, adjusted, 'species.human', 'humanoid-standard');
     const hair = composition.layers.find((layer) => layer.componentId === hairId)!;
     const withoutOffsetConfig = structuredClone(config);
@@ -34,10 +34,10 @@ describe('miniature asset studio metadata', () => {
     const config = emptyMiniatureAssetStudioConfig(catalog);
     config.assets[hairId] = { [bodyId]: { offsetX: 0, offsetY: 0, scale: 1, rotation: 0, opacity: .2, visible: false, compatible: true, order: 30 } };
     const adjusted = applyMiniatureAssetStudioConfig(catalog, validateMiniatureAssetStudioConfig(config, catalog));
-    const appearance = restoreDefaultMiniatureAppearance(adjusted, 'species.human');
+    const appearance = restoreDefaultMiniatureAppearance(catalog, 'species.human');
     const hidden = composeCharacterMiniature(appearance, adjusted, 'species.human', 'humanoid-standard');
     expect(hidden.layers.some((layer) => layer.componentId === hairId)).toBe(false);
-    const feminine = selectMiniatureComponent(appearance, adjusted, 'miniature.body.humanoid-feminine', 'species.human');
+    const feminine = selectMiniatureComponent(appearance, catalog, 'miniature.body.humanoid-feminine', 'species.human');
     const otherBase = composeCharacterMiniature(feminine, adjusted, 'species.human', 'humanoid-standard');
     expect(otherBase.layers.some((layer) => layer.componentId === hairId)).toBe(true);
     config.assets[hairId] = { [bodyId]: { offsetX: 0, offsetY: 0, scale: 1, rotation: 0, opacity: 1, visible: true, compatible: false, order: 30 } };

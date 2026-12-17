@@ -144,6 +144,25 @@ describe('character miniature composition engine', () => {
     expect(result.layers.find((layer) => layer.component === 'nose')?.colors).toEqual({ skin: '#3b83a4' });
   });
 
+  it('keeps the body behind facial layers and hides eyeliner when its chosen color equals the skin', () => {
+    const eyeliner: MiniatureCatalogComponent = {
+      ...base, id: 'component.eyeliner', name: 'Delineador', category: 'makeup',
+      asset: { path: 'assets/miniatures/components/makeup/eyeliner.png', format: 'png', transparency: 'alpha' }, order: 45,
+      anchors: { eyes: { x: 0.5, y: 0.16 } }, colorSlots: { liner: '#201c23' },
+    };
+    const selectedBody = { ...body, order: 60 };
+    const configured = appearance([
+      { id: 'layer:body', component: 'body', asset: { id: selectedBody.id, ...selectedBody.asset }, order: 60 },
+      { id: 'layer:face', component: 'face', asset: { id: face.id, ...face.asset }, order: 20 },
+      { id: 'layer:eyeliner', component: 'makeup', asset: { id: eyeliner.id, ...eyeliner.asset }, order: 45, colors: { liner: '#ffb46f' } },
+    ]);
+    const result = composeCharacterMiniature(configured, {
+      ...catalog, categories: { ...catalog.categories, body: [selectedBody], makeup: [eyeliner] },
+    }, 'species.human', 'humanoid-standard');
+    expect(result.layers.find((layer) => layer.component === 'body')?.order).toBe(19);
+    expect(result.layers.find((layer) => layer.component === 'makeup')?.opacity).toBe(0);
+  });
+
   it('reports missing components, stale references, pending artwork, and unavailable catalog entries without broken layers', () => {
     const pendingCatalog: MiniatureCatalog = {
       ...catalog,

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 210" fill="none">
+  <defs><radialGradient id="iris" cx="50%" cy="50%" r="55%"><stop stop-color="#F0DAA2"/><stop offset=".2" stop-color="#D76B9E"/><stop offset=".58" stop-color="#8054BD"/><stop offset="1" stop-color="#392354"/></radialGradient></defs>
+  <path d="M20 105c35-49 78-74 130-74s95 25 130 74c-35 49-78 74-130 74S55 154 20 105Z" fill="#392354" fill-opacity=".7" stroke="#C6A570" stroke-width="2"/>
+  <path d="M43 105c28-31 63-47 107-47s79 16 107 47c-28 31-63 47-107 47s-79-16-107-47Z" fill="#110D1C" stroke="#D76B9E" stroke-width="1.2"/>
+  <ellipse cx="150" cy="105" rx="38" ry="53" fill="url(#iris)" stroke="#EAD49C" stroke-width="1.8"/><ellipse cx="150" cy="105" rx="11" ry="29" fill="#110D1C"/><circle cx="163" cy="83" r="7" fill="#F6E9D0"/>
+  <g stroke="#C6A570" stroke-linecap="round" stroke-linejoin="round"><path d="M30 97c-9-12-19-15-29-9 8 12 17 16 29 9Zm8-17C26 71 22 61 28 51c12 8 17 17 10 29Zm21-19c-6-14-3-24 8-29 8 12 7 22-8 29Zm173 0c6-14 3-24-8-29-8 12-7 22 8 29Zm30 19c12-9 16-19 10-29-12 8-17 17-10 29Zm8 17c9-12 19-15 29-9-8 12-17 16-29 9ZM30 113c-9 12-19 15-29 9 8-12 17-16 29-9Zm8 17c-12 9-16 19-10 29 12-8 17-17 10-29Zm21 19c-6 14-3 24 8 29 8-12 7-22-8-29Zm173 0c6 14 3 24-8 29-8-12-7-22 8-29Zm30-19c12 9 16 19 10 29-12-8-17-17-10-29Zm8-17c9 12 19 15 29 9-8-12-17-16-29-9Z" fill="#8054BD" fill-opacity=".32" stroke-width="1.2"/></g>
+  <path d="M75 105c23-20 46-31 75-31s52 11 75 31m-150 0c23 20 46 31 75 31s52-11 75-31" stroke="#D7B77D" stroke-opacity=".56" stroke-width=".8" stroke-dasharray="2 4"/>
+  <g fill="#EBD49E"><circle cx="150" cy="25" r="2.3"/><circle cx="150" cy="185" r="2.3"/><circle cx="37" cy="105" r="2"/><circle cx="263" cy="105" r="2"/></g>
+</svg>

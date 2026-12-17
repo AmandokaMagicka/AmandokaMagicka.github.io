@@ -79,3 +79,6 @@ app-tactical-miniature-token{z-index:3}
 @media (min-width: 900px) {
   .deduction-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+.campaign-next-action { margin:.75rem 0 0; padding:.65rem .8rem; border-inline-start:2px solid var(--aged-gold, #c6a570); color:var(--text-muted, #c3bbc7); font-size:.86rem; line-height:1.55; }
+.campaign-next-action strong { color:var(--old-ivory, #eee5dc); }
+app-contextual-guidance { display:block; }

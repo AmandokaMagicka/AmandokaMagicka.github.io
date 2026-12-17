@@ -1,0 +1,62 @@
+:host{display:block;width:100%;min-width:0;aspect-ratio:1}
+.seal-control{position:relative;isolation:isolate;display:grid;place-items:center;width:100%;height:100%;overflow:visible;margin:0;padding:0;color:#e5c17c;background:transparent;border:0;border-radius:50%;appearance:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.seal-control::before{position:absolute;z-index:0;inset:25%;content:"";border-radius:50%;background:radial-gradient(circle,rgba(9,7,14,.94) 0 34%,rgba(22,13,25,.86) 49%,rgba(93,48,82,.34) 69%,transparent 88%);filter:blur(5px);opacity:.92;animation:seal-aura-pulse 13s ease-in-out infinite}
+.seal-control:focus-visible{outline:2px solid #e4c586;outline-offset:5px}
+.seal-parallax{position:absolute;z-index:1;inset:0;display:block;pointer-events:none;transition:transform .34s cubic-bezier(.2,.7,.3,1),filter .65s ease,opacity .65s ease}
+.seal-parallax img{position:absolute;display:block;inset:0;width:100%;height:100%;object-fit:fill;user-select:none;-webkit-user-drag:none}
+.seal-parallax--energy{z-index:2;inset:-7%;opacity:.52;mix-blend-mode:screen}
+.seal-parallax--energy img{animation:seal-energy-drift 34s ease-in-out infinite alternate;filter:brightness(.86) saturate(.86)}
+.seal-parallax--core-light{z-index:3;inset:34%;opacity:.68;mix-blend-mode:screen}
+.seal-parallax--core-light img{animation:seal-core-breath 9s ease-in-out infinite}
+.seal-parallax--ritual{z-index:4;inset:1%;opacity:.98;mix-blend-mode:screen}
+.seal-portal-art{filter:drop-shadow(0 9px 14px rgba(5,3,10,.58)) drop-shadow(0 0 9px rgba(128,84,189,.16)) contrast(1.12) saturate(.86);animation:seal-relic-breath 18s ease-in-out infinite;transition:filter .72s ease,opacity .72s ease}
+.seal-effects{position:absolute;z-index:6;inset:0;overflow:hidden;border-radius:50%;pointer-events:none}
+.seal-cursor-light{position:absolute;z-index:0;inset:0;border-radius:50%;background:radial-gradient(circle at var(--seal-cursor-x,50%) var(--seal-cursor-y,50%),rgba(231,195,127,.32) 0,rgba(137,79,188,.2) 13%,transparent 41%);opacity:0;transition:opacity .45s ease}
+.seal-particle{position:absolute;z-index:1;width:3px;height:3px;border-radius:50%;background:#e6ce98;box-shadow:0 0 6px rgba(198,165,112,.85),0 0 15px rgba(128,84,189,.66);opacity:.24;animation:seal-particle-drift 9s ease-in-out infinite}
+.seal-particle--one{top:12%;left:34%;--drift-x:5px;--drift-y:-9px;--burst-x:-46px;--burst-y:-92px}
+.seal-particle--two{top:21%;right:13%;width:2px;height:2px;--drift-x:-7px;--drift-y:-6px;--burst-x:67px;--burst-y:-57px;animation-delay:-2.4s}
+.seal-particle--three{top:51%;right:8%;--drift-x:8px;--drift-y:-4px;--burst-x:96px;--burst-y:8px;animation-delay:-4.1s}
+.seal-particle--four{right:26%;bottom:10%;width:2px;height:2px;--drift-x:6px;--drift-y:8px;--burst-x:42px;--burst-y:86px;animation-delay:-1.6s}
+.seal-particle--five{bottom:20%;left:11%;--drift-x:-7px;--drift-y:5px;--burst-x:-88px;--burst-y:48px;animation-delay:-3.2s}
+.seal-particle--six{top:38%;left:9%;width:2px;height:2px;--drift-x:-5px;--drift-y:-8px;--burst-x:-102px;--burst-y:-21px;animation-delay:-5s}
+.seal-particle--seven{top:16%;right:34%;width:2px;height:2px;--drift-x:2px;--drift-y:-8px;--burst-x:22px;--burst-y:-102px;animation-delay:-1.2s}
+.seal-particle--eight{bottom:15%;left:39%;width:2px;height:2px;--drift-x:-2px;--drift-y:8px;--burst-x:-20px;--burst-y:104px;animation-delay:-3.8s}
+.seal-activation-wave{position:absolute;z-index:2;inset:8%;border:0;border-radius:50%;opacity:0;transform:scale(.54);background:radial-gradient(circle,transparent 45%,rgba(111,73,147,.12) 47%,rgba(213,172,96,.88) 49%,rgba(241,212,155,.82) 50%,rgba(131,84,176,.56) 52%,rgba(95,58,130,.2) 56%,transparent 59%);filter:blur(3px);box-shadow:0 0 30px rgba(198,165,112,.42),0 0 42px rgba(128,84,189,.38)}
+.seal-activation-wave--two{background:radial-gradient(circle,transparent 45%,rgba(119,78,158,.1) 48%,rgba(176,132,201,.76) 50%,rgba(219,183,125,.6) 51%,rgba(111,69,150,.3) 55%,transparent 60%);filter:blur(4px);box-shadow:0 0 42px rgba(128,84,189,.5)}
+.seal-control app-arcano-icon{position:relative;z-index:7;width:clamp(92px,26%,112px);height:auto;aspect-ratio:1;color:#f0d08b;filter:drop-shadow(0 0 12px rgba(198,165,112,.78)) drop-shadow(0 0 26px rgba(128,84,189,.62));transition:filter .7s ease,transform .7s ease}
+.seal-control:not(.is-visible)::before,.seal-control:not(.is-visible) .seal-parallax--energy img,.seal-control:not(.is-visible) .seal-parallax--core-light img,.seal-control:not(.is-visible) .seal-portal-art,.seal-control:not(.is-visible) .seal-particle{animation-play-state:paused}
+.seal-control.is-visible::before,.seal-control.is-visible .seal-parallax--energy img,.seal-control.is-visible .seal-parallax--core-light img,.seal-control.is-visible .seal-portal-art,.seal-control.is-visible .seal-particle{animation-play-state:running}
+@media(hover:hover) and (pointer:fine){
+ .seal-control:hover::before,.seal-control:focus-visible::before{opacity:1;filter:blur(17px)}
+ .seal-control:hover .seal-parallax--energy,.seal-control:focus-visible .seal-parallax--energy{opacity:.76;filter:brightness(1.08) saturate(.94)}
+ .seal-control:hover .seal-parallax--core-light,.seal-control:focus-visible .seal-parallax--core-light{opacity:.84}
+ .seal-control:hover .seal-portal-art,.seal-control:focus-visible .seal-portal-art{filter:drop-shadow(0 10px 17px rgba(5,3,10,.58)) drop-shadow(0 0 19px rgba(198,165,112,.36)) drop-shadow(0 0 12px rgba(128,84,189,.28)) contrast(1.12) saturate(.92) brightness(1.035)}
+ .seal-control:hover .seal-cursor-light,.seal-control:focus-visible .seal-cursor-light{opacity:.92}
+ .seal-control:hover app-arcano-icon,.seal-control:focus-visible app-arcano-icon{filter:drop-shadow(0 0 18px rgba(245,224,179,.94)) drop-shadow(0 0 37px rgba(198,165,112,.86)) drop-shadow(0 0 47px rgba(128,84,189,.6))}
+ .seal-control:hover .seal-particle,.seal-control:focus-visible .seal-particle{opacity:.62}
+}
+.seal-control.is-active::before{animation:seal-ritual-flare 2.2s ease-out both;opacity:1;filter:blur(19px)}
+.seal-control.is-active .seal-parallax--energy{animation:seal-energy-awaken 2.15s ease-out both;opacity:.84}
+.seal-control.is-active .seal-parallax--core-light{animation:seal-light-awaken 2.1s ease-out both;opacity:1}
+.seal-control.is-active .seal-parallax--ritual{animation:seal-ritual-align 1.35s .12s cubic-bezier(.2,.72,.18,1) both}
+.seal-control.is-active .seal-portal-art{filter:drop-shadow(0 12px 19px rgba(5,3,10,.72)) drop-shadow(0 0 25px rgba(198,165,112,.64)) drop-shadow(0 0 23px rgba(128,84,189,.62)) contrast(1.12) saturate(1.08) brightness(1.12)}
+.seal-control.is-active .seal-activation-wave--one{animation:seal-wave-release 1.75s .12s cubic-bezier(.12,.56,.24,1) both}
+.seal-control.is-active .seal-activation-wave--two{animation:seal-wave-release 2s .28s cubic-bezier(.12,.56,.24,1) both}
+.seal-control.is-active .seal-particle{animation:seal-particle-release 1.8s ease-out both}
+.seal-control.is-active .seal-particle--two{animation-delay:.03s}.seal-control.is-active .seal-particle--three{animation-delay:.08s}.seal-control.is-active .seal-particle--four{animation-delay:.12s}.seal-control.is-active .seal-particle--five{animation-delay:.04s}.seal-control.is-active .seal-particle--six{animation-delay:.1s}.seal-control.is-active .seal-particle--seven{animation-delay:.16s}.seal-control.is-active .seal-particle--eight{animation-delay:.2s}
+.seal-control.is-active app-arcano-icon{animation:seal-core-flare 1.9s ease-out both}
+@keyframes seal-aura-pulse{0%,100%{opacity:.56;transform:scale(.98)}50%{opacity:.86;transform:scale(1.035)}}
+@keyframes seal-mist-breathe{from{transform:translate3d(-1.2%,1.2%,0) scale(.985);opacity:.76}to{transform:translate3d(1.5%,-1%,0) scale(1.04);opacity:1}}
+@keyframes seal-energy-drift{from{transform:translate3d(-.7%,.5%,0) scale(.985);opacity:.76}to{transform:translate3d(.8%,-.7%,0) scale(1.025);opacity:1}}
+@keyframes seal-core-breath{0%,100%{transform:scale(.96);opacity:.72}50%{transform:scale(1.035);opacity:.98}}
+@keyframes seal-relic-breath{0%,100%{opacity:.94;transform:scale(.994)}50%{opacity:1;transform:scale(1.009)}}
+@keyframes seal-ritual-align{0%{transform:rotate(-1.4deg) scale(1)}46%{transform:rotate(0) scale(1.045)}100%{transform:rotate(0) scale(1.018)}}
+@keyframes seal-mist-awaken{0%{transform:scale(1);opacity:.4}25%{transform:scale(1.08);opacity:.86}100%{transform:scale(1.025);opacity:.54}}
+@keyframes seal-energy-awaken{0%{transform:scale(1);opacity:.55}28%{transform:scale(1.105);opacity:1}100%{transform:scale(1.035);opacity:.72}}
+@keyframes seal-light-awaken{0%{transform:scale(.98);opacity:.5}25%{transform:scale(1.14);opacity:1}100%{transform:scale(1.04);opacity:.7}}
+@keyframes seal-ritual-flare{0%{opacity:.64;transform:scale(1)}24%{opacity:1;transform:scale(1.12)}100%{opacity:.74;transform:scale(1.025)}}
+@keyframes seal-wave-release{0%{opacity:0;transform:scale(.42)}18%{opacity:.86}72%{opacity:.48}100%{opacity:0;transform:scale(1.95)}}
+@keyframes seal-particle-drift{0%,100%{opacity:.16;transform:translate3d(var(--seal-particle-pointer-x,0px),var(--seal-particle-pointer-y,0px),0) scale(.72)}50%{opacity:.74;transform:translate3d(calc(var(--seal-particle-pointer-x,0px) + var(--drift-x)),calc(var(--seal-particle-pointer-y,0px) + var(--drift-y)),0) scale(1.2)}}
+@keyframes seal-particle-release{0%{opacity:.86;transform:translate3d(var(--seal-particle-pointer-x,0px),var(--seal-particle-pointer-y,0px),0) scale(1.2)}28%{opacity:1}100%{opacity:0;transform:translate3d(calc(var(--seal-particle-pointer-x,0px) + var(--burst-x)),calc(var(--seal-particle-pointer-y,0px) + var(--burst-y)),0) scale(.14)}}
+@keyframes seal-core-flare{0%{filter:drop-shadow(0 0 12px rgba(198,165,112,.72)) drop-shadow(0 0 26px rgba(128,84,189,.62));transform:scale(1)}26%{filter:drop-shadow(0 0 29px rgba(255,241,205,.98)) drop-shadow(0 0 54px rgba(198,165,112,.98)) drop-shadow(0 0 66px rgba(128,84,189,.82));transform:scale(1.18)}100%{filter:drop-shadow(0 0 16px rgba(198,165,112,.76)) drop-shadow(0 0 34px rgba(128,84,189,.7));transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.seal-control::before,.seal-parallax img,.seal-portal-art,.seal-particle,.seal-control.is-active .seal-activation-wave{animation:none!important}.seal-parallax{transform:none!important;transition:none!important}.seal-cursor-light,.seal-control app-arcano-icon{transition:none!important}.seal-cursor-light{display:none}.seal-control.is-active .seal-activation-wave,.seal-control.is-active .seal-particle{display:none}.seal-control.is-active .seal-parallax--energy,.seal-control.is-active .seal-parallax--core-light{opacity:.82}.seal-control.is-active app-arcano-icon{filter:drop-shadow(0 0 22px rgba(238,229,220,.96)) drop-shadow(0 0 38px rgba(198,165,112,.88))}}

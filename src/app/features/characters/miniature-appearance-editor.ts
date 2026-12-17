@@ -3,13 +3,14 @@ import { FormsModule } from '@angular/forms';
 import { CharacterMiniatureAppearance, MiniatureComponentType, createCharacterMiniatureAppearance } from '../../../engine/characters/miniature-appearance';
 import { CharacterRecord } from '../../../engine/characters/character';
 import { MiniatureCatalog, MiniatureCatalogComponent, getMiniatureComponents } from '../../../engine/characters/miniature-catalog';
+import { MiniatureCompositionIssue, composeCharacterMiniature } from '../../../engine/characters/miniature-composition';
 import { reconcileMiniatureEquipment, UnrepresentedMiniatureEquipment } from '../../../engine/characters/miniature-equipment';
 import { getCompatibleMiniatureComponents, PersonalizableMiniatureCategory, reconcileMiniatureAppearance,
   removeMiniatureComponent, restoreDefaultMiniatureAppearance, selectMiniatureBodyType,
   selectMiniatureColorVariant, selectMiniatureComponent } from '../../../engine/characters/miniature-personalization';
 import { MiniatureCompositionComponent } from '../../shared/components/miniature-composition/miniature-composition';
 
-type EditorCategory = MiniatureComponentType | 'makeup';
+type EditorCategory = MiniatureComponentType;
 interface AppearanceCategory { id: EditorCategory; label: string; description: string; }
 
 @Component({
@@ -37,7 +38,7 @@ export class MiniatureAppearanceEditorComponent implements OnChanges {
     { id: 'eyebrows', label: 'Sobrancelhas', description: 'Formato por lado do rosto' },
     { id: 'nose', label: 'Nariz', description: 'Formato do nariz' },
     { id: 'mouth', label: 'Boca', description: 'Formato da boca' },
-    { id: 'makeup', label: 'Maquiagem', description: 'Boca e bochechas' },
+    { id: 'makeup', label: 'Maquiagem', description: 'Delineador independente' },
     { id: 'hair', label: 'Cabelo', description: 'Estilos e cores' },
     { id: 'beard', label: 'Barba', description: 'Estilos de barba' },
     { id: 'species-trait', label: 'Espécie', description: 'Traços visuais da espécie' },
@@ -52,9 +53,9 @@ export class MiniatureAppearanceEditorComponent implements OnChanges {
   activeEyebrowSide: 'left' | 'right' = 'left';
   error = '';
   searchQuery = '';
-  availabilityFilter: 'all' | 'available' | 'pending' = 'all';
   zoom = 1;
   portrait = false;
+  compositionIssues: MiniatureCompositionIssue[] = [];
   readonly development = isDevMode();
   debug = false;
   debugLayer = '';
@@ -80,10 +81,11 @@ export class MiniatureAppearanceEditorComponent implements OnChanges {
     try {
       const base = this.character.miniatureAppearance ?? createCharacterMiniatureAppearance();
       let normalized = reconcileMiniatureAppearance(base, this.catalog, this.character.species?.id);
-      if (!normalized.layers.some((layer) => layer.component === 'body')) {
+      if (!base.layers.length) {
         normalized = restoreDefaultMiniatureAppearance(this.catalog, this.character.species?.id, normalized.bodyTypeId);
       }
       this.appearance = this.withEquippedItems(normalized);
+      this.refreshCompositionIssues();
       this.history = [structuredClone(this.appearance)];
       this.historyIndex = 0;
       this.error = '';
@@ -92,6 +94,7 @@ export class MiniatureAppearanceEditorComponent implements OnChanges {
       this.history = [structuredClone(this.appearance)];
       this.historyIndex = 0;
       this.error = error instanceof Error ? error.message : 'Não foi possível carregar a aparência salva.';
+      this.compositionIssues = [];
     }
   }
 
@@ -117,10 +120,18 @@ export class MiniatureAppearanceEditorComponent implements OnChanges {
   get visibleComponents(): MiniatureCatalogComponent[] {
     if (!this.isSelectableCategory(this.activeCategory) || this.activeCategory === 'skin-tone') return [];
     const query = this.searchQuery.trim().toLocaleLowerCase('pt-BR');
-    return getMiniatureComponents(this.catalog, this.activeCategory).filter((component) => (this.activeCategory !== 'eyebrows'
-      || component.side === this.activeEyebrowSide) && (!query
-      || `${component.name} ${component.id}`.toLocaleLowerCase('pt-BR').includes(query))
-      && (this.availabilityFilter === 'all' || (component.availability === 'available' && component.artworkStatus === 'available') === (this.availabilityFilter === 'available')));
+    return getMiniatureComponents(this.catalog, this.activeCategory).filter((component) => this.compatibleIds.has(component.id)
+      && (this.activeCategory !== 'eyebrows' || component.side === this.activeEyebrowSide)
+      && (!query || `${component.name} ${component.id}`.toLocaleLowerCase('pt-BR').includes(query)));
+  }
+  get emptyCategoryMessage(): string {
+    const entries = this.activeCategory === 'skin-tone' ? []
+      : getMiniatureComponents(this.catalog, this.activeCategory);
+    if (this.searchQuery.trim()) return 'Nenhuma opção disponível e compatível corresponde à busca.';
+    if (!entries.length) return 'Esta categoria ainda não possui componentes registrados.';
+    const pendingCount = entries.filter((item) => item.availability !== 'available' || item.artworkStatus !== 'available').length;
+    if (pendingCount) return `Nenhuma opção está disponível e compatível com esta base. ${pendingCount} componente(s) cadastrado(s) ainda aguardam disponibilidade ou arte.`;
+    return 'Nenhum componente disponível é compatível com esta base e espécie.';
   }
   get bodyLayer(): CharacterMiniatureAppearance['layers'][number] | undefined {
     return this.appearance.layers.find((layer) => layer.component === 'body');
@@ -130,12 +141,24 @@ export class MiniatureAppearanceEditorComponent implements OnChanges {
     return id ? getMiniatureComponents(this.catalog, 'body').find((item) => item.id === id) : undefined;
   }
   get skinColorVariants(): NonNullable<MiniatureCatalogComponent['colorVariants']> {
-    return this.bodyComponent?.colorVariants ?? [];
+    return this.currentBodyIsSelectable ? this.bodyComponent?.colorVariants ?? [] : [];
   }
   get currentSkinColor(): string { return this.bodyLayer?.colors?.['skin'] ?? this.bodyComponent?.colorSlots?.['skin'] ?? '#ffb46f'; }
+  get currentBodyIsSelectable(): boolean {
+    const body = this.bodyComponent;
+    const layer = this.bodyLayer;
+    return !!body && !!layer && layer.asset.path === body.asset.path && layer.asset.format === body.asset.format
+      && layer.asset.transparency === body.asset.transparency && this.compatibleBodyComponents.some((item) => item.id === body.id);
+  }
+  get selectedLayerIsCompatible(): boolean {
+    const layer = this.selectedLayer;
+    const component = this.selectedComponent;
+    return !!layer && !!component && component.asset.path === layer.asset.path && component.asset.format === layer.asset.format
+      && component.asset.transparency === layer.asset.transparency && this.compatibleIds.has(component.id);
+  }
   get customColorSlot(): 'skin' | 'iris' | null {
-    if ((this.activeCategory === 'skin-tone' || this.activeCategory === 'body') && this.bodyComponent?.colorSlots?.['skin']) return 'skin';
-    if (this.activeCategory === 'eyes' && this.selectedComponent?.colorSlots?.['iris']) return 'iris';
+    if ((this.activeCategory === 'skin-tone' || this.activeCategory === 'body') && this.currentBodyIsSelectable && this.bodyComponent?.colorSlots?.['skin']) return 'skin';
+    if (this.activeCategory === 'eyes' && this.selectedComponent?.colorSlots?.['iris'] && this.selectedLayerIsCompatible) return 'iris';
     return null;
   }
   get customColorValue(): string {
@@ -147,17 +170,17 @@ export class MiniatureAppearanceEditorComponent implements OnChanges {
   }
   get customColorSlots(): string[] {
     if (this.activeCategory === 'body' || this.activeCategory === 'skin-tone') return [];
-    return Object.keys(this.selectedComponent?.colorSlots ?? {});
+    return this.selectedComponent && this.selectedLayerIsCompatible
+      ? Object.keys(this.selectedComponent.colorSlots ?? {}) : [];
   }
-  colorSlotLabel(slot: string): string { return ({ skin: 'pele', iris: 'íris', hair: 'cabelo', brow: 'sobrancelha', beard: 'barba', fabric: 'tecido', trim: 'detalhes', leather: 'couro', metal: 'metal', grip: 'empunhadura', surface: 'superfície', gem: 'gema' } as Record<string, string>)[slot] ?? slot; }
+  colorSlotLabel(slot: string): string { return ({ skin: 'pele', iris: 'íris', lipstick: 'batom', liner: 'delineador', hair: 'cabelo', brow: 'sobrancelha', beard: 'barba', fabric: 'tecido', trim: 'detalhes', leather: 'couro', metal: 'metal', grip: 'empunhadura', surface: 'superfície', gem: 'gema' } as Record<string, string>)[slot] ?? slot; }
   get canUndo(): boolean { return this.historyIndex > 0; }
   get canRedo(): boolean { return this.historyIndex < this.history.length - 1; }
   get activeBodyTypeName(): string {
     return this.catalog.bodyTypes.find((type) => type.id === this.bodyTypeId)?.name ?? 'Tipo não disponível';
   }
   get hasBodyArtwork(): boolean {
-    return this.appearance.layers.some((layer) => layer.component === 'body'
-      && this.catalog.categories.body.some((component) => component.id === layer.asset.id && component.artworkStatus === 'available'));
+    return this.currentBodyIsSelectable && this.bodyComponent?.availability === 'available' && this.bodyComponent.artworkStatus === 'available';
   }
   get equipmentRows(): Array<{ slot: UnrepresentedMiniatureEquipment['slot']; label: string; component?: MiniatureCatalogComponent }> {
     const slots: UnrepresentedMiniatureEquipment['slot'][] = ['armor', 'shield', 'mainHand', 'offHand'];
@@ -174,7 +197,6 @@ export class MiniatureAppearanceEditorComponent implements OnChanges {
   selectCategory(category: EditorCategory): void {
     this.activeCategory = category;
     this.searchQuery = '';
-    this.availabilityFilter = 'all';
     this.portrait = this.isFacialCategory(category);
     this.zoom = 1;
   }
@@ -208,12 +230,15 @@ export class MiniatureAppearanceEditorComponent implements OnChanges {
   }
   firstColor(colors: Record<string, string>): string { return Object.values(colors)[0] ?? '#d0ad70'; }
   colorVariantSelected(colors: Record<string, string>): boolean {
-    const current = this.activeCategory === 'skin-tone' ? this.bodyLayer?.colors ?? {} : this.selectedLayer?.colors ?? {};
+    const current = this.activeCategory === 'skin-tone'
+      ? this.bodyLayer?.colors ?? this.bodyComponent?.colorSlots ?? {}
+      : this.selectedLayer?.colors ?? this.selectedComponent?.colorSlots ?? {};
     return Object.keys(colors).length > 0 && Object.entries(colors).every(([slot, color]) => current[slot]?.toLowerCase() === color.toLowerCase());
   }
   selectBodyType(bodyTypeId: string): void {
     this.recordChange(selectMiniatureBodyType(this.appearance, this.catalog, bodyTypeId, this.character.species?.id));
     this.appearance = this.withEquippedItems(this.appearance);
+    this.refreshCompositionIssues();
   }
   selectBodyBase(componentId: string): void {
     const component = this.compatibleBodyComponents.find((candidate) => candidate.id === componentId);
@@ -249,6 +274,7 @@ export class MiniatureAppearanceEditorComponent implements OnChanges {
   }
   selectCustomColor(slot: string, color: string): void {
     const bodyColor = (this.activeCategory === 'skin-tone' || this.activeCategory === 'body') && slot === 'skin';
+    if (bodyColor && !this.currentBodyIsSelectable) return;
     const layer = bodyColor ? this.bodyLayer : this.selectedLayer;
     const component = bodyColor ? this.bodyComponent : this.selectedComponent;
     if (!layer || !component?.colorSlots?.[slot] || !/^#[\da-fA-F]{6}$/.test(color)) return;
@@ -258,6 +284,7 @@ export class MiniatureAppearanceEditorComponent implements OnChanges {
   restoreDefault(): void {
     this.recordChange(restoreDefaultMiniatureAppearance(this.catalog, this.character.species?.id, this.bodyTypeId || undefined));
     this.appearance = this.withEquippedItems(this.appearance);
+    this.refreshCompositionIssues();
     this.activeCategory = 'body';
   }
   undo(): void { if (this.canUndo) this.restoreHistory(this.historyIndex - 1); }
@@ -295,7 +322,7 @@ export class MiniatureAppearanceEditorComponent implements OnChanges {
   }
   isSelected(component: MiniatureCatalogComponent): boolean { return this.selectedLayer?.asset.id === component.id; }
   isSelectableCategory(category: EditorCategory): category is PersonalizableMiniatureCategory {
-    return category !== 'armor' && category !== 'weapon' && category !== 'shield' && category !== 'makeup';
+    return category !== 'armor' && category !== 'weapon' && category !== 'shield';
   }
 
   private recordChange(next: CharacterMiniatureAppearance): void {
@@ -305,12 +332,18 @@ export class MiniatureAppearanceEditorComponent implements OnChanges {
     if (this.history.length > 50) this.history.shift();
     this.historyIndex = this.history.length - 1;
     this.appearance = next;
+    this.refreshCompositionIssues();
     this.error = '';
   }
 
   private restoreHistory(index: number): void {
     this.historyIndex = index;
     this.appearance = structuredClone(this.history[index]);
+    this.refreshCompositionIssues();
+  }
+
+  private refreshCompositionIssues(): void {
+    this.compositionIssues = composeCharacterMiniature(this.appearance, this.catalog, this.speciesId, this.bodyTypeId).issues;
   }
 
   private safeFileName(value: string): string {

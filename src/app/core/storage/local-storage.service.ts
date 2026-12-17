@@ -10,6 +10,8 @@ interface StorageEnvelope<T> {
 export type StorageInspection<T> = { status: 'missing' } | { status: 'invalid' } | { status: 'incompatible' } | { status: 'unavailable' }
   | { status: 'valid'; payload: T };
 
+export type RawStorageInspection = { status: 'missing' | 'unavailable' } | { status: 'available'; value: string };
+
 @Injectable({ providedIn: 'root' })
 export class LocalStorageService {
   get<T>(key: string): T | null {
@@ -43,6 +45,14 @@ export class LocalStorageService {
       if (parsed.schemaVersion !== STORAGE_SCHEMA_VERSION) return { status: 'incompatible' };
       return { status: 'valid', payload: parsed.payload as T };
     } catch { return { status: 'invalid' }; }
+  }
+
+  /** Reads the original bytes without parsing, normalizing, or deleting them. */
+  readRaw(key: string): RawStorageInspection {
+    try {
+      const value = localStorage.getItem(key);
+      return value === null ? { status: 'missing' } : { status: 'available', value };
+    } catch { return { status: 'unavailable' }; }
   }
 
   set<T>(key: string, payload: T): void {

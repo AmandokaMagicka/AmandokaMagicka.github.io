@@ -1,0 +1,13 @@
+{
+  "format": "amandoka-magicka.effect-dsl",
+  "schemaVersion": 1,
+  "id": "external-payload",
+  "trigger": "passive",
+  "target": "self",
+  "preconditions": [],
+  "operations": [{ "op": "modifier", "target": "test-roll", "amount": 1 }],
+  "duration": { "kind": "indefinite" },
+  "cost": { "action": "free", "resources": [] },
+  "stacking": { "policy": "replace", "maxStacks": 1 },
+  "script": { "while": true, "$ref": "https://example.invalid/effect.json" }
+}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 240" fill="none">
+  <defs><linearGradient id="moon" x1="42" y1="23" x2="167" y2="180"><stop stop-color="#F1DCA7"/><stop offset=".38" stop-color="#C6A570"/><stop offset="1" stop-color="#8054BD"/></linearGradient></defs>
+  <path d="M146 25c-52 3-88 45-82 97 6 55 62 90 112 68-35-4-60-31-63-68-3-38 12-73 33-97Z" fill="url(#moon)" fill-opacity=".74" stroke="#EAD39D" stroke-width="2"/>
+  <path d="M115 49c-22 18-32 41-31 66m-1 14c4 17 13 30 27 40" stroke="#F3E6C9" stroke-opacity=".82" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="m234 40 8 18 20 7-20 7-8 20-7-20-20-7 20-7 7-18Zm46 106 5 12 13 5-13 4-5 13-4-13-13-4 13-5 4-12Zm-94 47 6 13 14 5-14 5-6 14-5-14-14-5 14-5 5-13Z" fill="#D76B9E" stroke="#EBD49E" stroke-width="1"/>
+  <path d="M181 63c18-12 39-14 62-6m-47 24c23-2 40 6 50 23m-83 61c20 11 41 13 63 5" stroke="#C6A570" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="2 4"/>
+  <path d="m180 107 13-9 10 11-10 12-13-14Zm109-63 10-8 9 9-8 11-11-12Zm-55 156 8-9 11 8-7 12-12-11Z" fill="#392354" stroke="#D7B77D" stroke-width="1.2"/>
+  <g fill="#F0D9A2"><circle cx="191" cy="49" r="2.2"/><circle cx="295" cy="116" r="1.8"/><circle cx="167" cy="196" r="2"/></g>
+</svg>

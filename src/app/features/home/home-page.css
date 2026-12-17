@@ -38,8 +38,8 @@ h1 em { color:var(--gold-light,#d4b477); font-weight:400; }
 .dice-art::after { width:150px; height:150px; transform:rotate(15deg); border-color:#a88bc255; }
 .dice-art span { position:relative; z-index:1; width:86px; height:86px; display:grid; place-items:center; clip-path:polygon(50% 0,95% 28%,82% 87%,50% 100%,18% 87%,5% 28%); background:linear-gradient(145deg,#d4b477,#876846 52%,#4b3264); color:#16131b; font:600 1.8rem var(--font-display); filter:drop-shadow(0 0 18px #b08d5755); }
 .dice-art i { position:absolute; right:20%; top:18%; color:#e7d7b5; font-style:normal; }
-.world-note { display:flex; align-items:flex-start; gap:.5rem; margin:1rem 0 0; color:var(--text-faint); font-size:.7rem; line-height:1.5; }
-.world-note span { flex:0 0 auto; color:var(--aged-gold); }
+.world-note { display:block; margin:1rem 0 0; color:var(--text-faint); font-size:.7rem; line-height:1.5; }
+
 @media(max-width:900px) { .home-hero { grid-template-columns:minmax(0,1fr) minmax(250px,.8fr); padding:clamp(1.5rem,4vw,3rem); }.discovery-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }.legacy-card { grid-column:1/-1; display:grid; grid-template-columns:34% 1fr; min-height:230px; }.legacy-card>img { width:100%; height:100%; min-height:230px; mask-image:linear-gradient(90deg,#000 78%,transparent); }.legacy-card .card-copy { padding:1.3rem; } }
 @media(max-width:600px) { .home-hero { width:100%; min-width:0; min-height:0; grid-template-columns:1fr; align-items:start; gap:.25rem; padding:1.2rem 1.25rem 2.55rem; border-radius:5px; }.hero-background { object-position:61% center; }.home-hero::before { background:linear-gradient(0deg,rgba(13,11,19,.98) 0%,rgba(13,11,19,.89) 48%,rgba(13,11,19,.16) 100%); }.hero-copy { width:100%; max-width:100%; margin-top:0; }.hero-copy h1 { max-width:100%; font-size:clamp(2.35rem,10.4vw,3.35rem); overflow-wrap:anywhere; }.intro { width:100%; max-width:100%; font-size:.9rem; overflow-wrap:anywhere; }.hero-actions { gap:.5rem; }.primary-link,.quiet-link { min-height:46px; padding:.65rem .75rem; font-size:.7rem; }.hero-caption { right:.8rem; bottom:.65rem; font-size:.43rem; }.section-heading { margin:1.8rem 0 .85rem; }.discovery-grid { grid-template-columns:1fr; gap:.7rem; }.discovery-card { min-height:0; display:grid; grid-template-columns:minmax(0,34%) minmax(0,1fr); }.discovery-card>img,.dice-art { width:100%; height:100%; min-height:178px; border:0; border-right:1px solid #d4b47735; mask-image:linear-gradient(90deg,#000 76%,transparent); }.card-copy { min-width:0; padding:.85rem .8rem .8rem; }.card-copy h3 { font-size:1.08rem; }.card-copy>p:not(.eyebrow) { font-size:.7rem; overflow-wrap:anywhere; }.card-link { padding-top:.6rem; font-size:.65rem; }.legacy-card { grid-column:auto; display:grid; grid-template-columns:minmax(0,34%) minmax(0,1fr); min-height:0; }.legacy-card>img { min-height:178px; height:100%; }.legacy-card .card-copy { padding:.85rem .8rem .8rem; }.dice-art::before,.dice-art::after { width:125px; height:125px; }.dice-art span { width:62px; height:62px; font-size:1.3rem; }.world-note { font-size:.66rem; } }
 @media(prefers-reduced-motion:reduce) { .discovery-card,.primary-link,.quiet-link { transition:none; } }
@@ -52,3 +52,11 @@ h1 em { color:var(--gold-light,#d4b477); font-weight:400; }
 .identity-card-action .card-title{color:var(--old-ivory);font:400 1.25rem var(--font-display);margin:0 0 .5rem}
 .identity-card-action .card-description{color:var(--text-muted);font-size:.77rem;line-height:1.6}.identity-card-action{padding:0;text-align:left;font:inherit}
 .personal-home-placeholder{min-height:24rem;display:grid;place-items:center;color:var(--text-muted);font-size:.8rem}
+.home-hero :is(a,button):focus-visible,.home-discover :is(a,button):focus-visible{outline:3px solid #fff0b9;outline-offset:3px}
+.hero-actions :is(.primary-link,.quiet-link){min-height:46px;font-size:.95rem}
+.home-discover .eyebrow{font-size:.8rem;letter-spacing:.13em}
+.home-discover .card-copy>p:not(.eyebrow),.home-discover .card-description{font-size:.95rem;line-height:1.6;color:#e0d9e5}
+.home-discover .card-title{font-size:1.25rem}
+.home-discover .card-link{min-height:44px;font-size:.9rem;color:#f2d996}
+.world-note{font-size:.9rem;color:#c9c2cf;line-height:1.6}
+@media(max-width:600px){.home-discover .card-copy>p:not(.eyebrow),.home-discover .card-description{font-size:.9rem}.home-discover .card-link{font-size:.88rem}.world-note{font-size:.86rem}}

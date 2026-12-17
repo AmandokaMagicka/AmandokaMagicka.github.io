@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220">
+  <defs><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".78" numOctaves="3" seed="17"/><feColorMatrix values=".35 0 0 0 .17 .25 0 0 0 .12 .55 0 0 0 .2 0 0 0 .19 0"/><feBlend in="SourceGraphic" mode="screen"/></filter><linearGradient id="paper" x1="25" y1="18" x2="295" y2="205"><stop stop-color="#392354" stop-opacity=".7"/><stop offset=".55" stop-color="#110D1C" stop-opacity=".9"/><stop offset="1" stop-color="#8E284A" stop-opacity=".48"/></linearGradient></defs>
+  <path d="M22 20c38-8 63 5 96 0 43-8 70-10 102 1 31 11 49-1 78 7l-7 50c12 31-8 51 2 80l-8 42c-34 4-52-8-83-1-35 8-66 4-99-3-30-6-52 7-82-2l5-47c-10-26 5-45-4-72Z" fill="url(#paper)" filter="url(#grain)"/>
+  <path d="M28 37c43-11 72 6 112-2s63-7 94 2m-205 145c37-11 71 6 105 0 38-7 65-3 99 4" fill="none" stroke="#C6A570" stroke-opacity=".45" stroke-width=".8" stroke-dasharray="2 6"/>
+  <path d="m41 60 14 3-11 9m218 76-15-4 13-8M120 22l-5 15 12-6m71 167 5-15-12 7" fill="none" stroke="#D76B9E" stroke-opacity=".5" stroke-width="1.1"/>
+  <g fill="#EBD49E" fill-opacity=".65"><circle cx="79" cy="110" r="1.4"/><circle cx="248" cy="48" r="1.2"/><circle cx="173" cy="149" r="1.5"/><circle cx="62" cy="183" r="1"/></g>
+</svg>

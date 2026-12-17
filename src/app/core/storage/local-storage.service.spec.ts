@@ -39,6 +39,13 @@ describe('LocalStorageService', () => {
     expect(localStorage.getItem('campaign-future')).not.toBeNull();
   });
 
+  it('reads original bytes without parsing or modifying them', () => {
+    localStorage.setItem('selection-corrupt', '{ preserved bytes');
+    expect(service.readRaw('selection-corrupt')).toEqual({ status: 'available', value: '{ preserved bytes' });
+    expect(service.readRaw('selection-missing')).toEqual({ status: 'missing' });
+    expect(localStorage.getItem('selection-corrupt')).toBe('{ preserved bytes');
+  });
+
   it('distinguishes inaccessible browser storage from malformed persisted data', () => {
     const original = Storage.prototype.getItem;
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (this: Storage, key: string) {

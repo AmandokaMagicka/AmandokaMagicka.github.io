@@ -13,10 +13,10 @@ interface DiceBoxInstance {
   selector: 'app-arcane-dice-table',
   standalone: true,
   template: `
-    <div class="arcane-dice-scene" aria-label="Mesa tridimensional de dados">
+    <div class="arcane-dice-scene" role="group" aria-label="Mesa tridimensional de dados">
       <div id="dice-canvas-host" class="dice-box-host"></div>
-      @if (showReadyMessage && !initialized && !initializing && !failed) { <p class="scene-note">Os dados aguardam o chamado.</p> }
-      @if (failed) { <p class="scene-note" role="status">Mesa 3D indisponível. A rolagem instantânea continua disponível.</p> }
+      @if (showReadyMessage && !initializing && !failed) { <p class="scene-note">A mesa aguarda sua rolagem.</p> }
+      @if (failed) { <p class="scene-note" role="status">Mesa 3D indisponível. O resultado será calculado sem a animação física.</p> }
     </div>
   `,
   styleUrl: './arcane-dice-table.css',

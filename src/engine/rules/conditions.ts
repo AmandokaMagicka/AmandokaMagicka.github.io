@@ -173,7 +173,7 @@ export function deriveConditionDamageEffects(state: ConditionState): ConditionDa
 
 /** D&D 2024 attack-roll effects, resolved for the attacker and a specific target. */
 export function deriveConditionAttackEffects(attacker: ConditionState, target: ConditionState,
-  context: { targetId: string; distanceFeet: number; ranged: boolean; targetCanSeeInvisible?: boolean; visibleFearSourceIds?: readonly string[] }): ConditionAttackEffects {
+  context: { targetId: string; distanceFeet: number; ranged: boolean; targetKnown?: boolean; targetCanSeeInvisible?: boolean; visibleFearSourceIds?: readonly string[] }): ConditionAttackEffects {
   validateConditionState(attacker); validateConditionState(target);
   if (!validId(context?.targetId) || !Number.isSafeInteger(context.distanceFeet) || context.distanceFeet < 0
     || typeof context.ranged !== 'boolean' || (context.visibleFearSourceIds !== undefined
@@ -190,11 +190,12 @@ export function deriveConditionAttackEffects(attacker: ConditionState, target: C
   };
 
   if (attackerActive.has('blinded')) add(attacker, 'blinded', 'disadvantage');
-  if (attackerActive.has('invisible') && !context.targetCanSeeInvisible) add(attacker, 'invisible', 'advantage');
+  if (attackerActive.has('invisible') && context.targetKnown !== false && !context.targetCanSeeInvisible) add(attacker, 'invisible', 'advantage');
   if (attackerActive.has('poisoned')) add(attacker, 'poisoned', 'disadvantage');
   if (attackerActive.has('frightened')) add(attacker, 'frightened', 'disadvantage', (source) =>
     context.visibleFearSourceIds?.includes(source.responsibleActorId ?? source.id) ?? false);
-  for (const condition of ['grappled', 'prone', 'restrained'] as const) if (attackerActive.has(condition)) {
+  for (const condition of ['grappled', 'prone', 'restrained'] as const) if (attackerActive.has(condition)
+    && (condition !== 'grappled' || context.targetKnown !== false)) {
     add(attacker, condition, 'disadvantage', condition === 'grappled'
       ? (source) => (source.responsibleActorId ?? source.id) !== context.targetId : () => true);
   }

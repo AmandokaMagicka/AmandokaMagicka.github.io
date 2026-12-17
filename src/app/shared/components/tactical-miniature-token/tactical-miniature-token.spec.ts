@@ -23,7 +23,7 @@ const catalog: MiniatureCatalog = {
   standardAnchors: ['neck'], availableImagePaths: [body.asset.path, equipment.asset.path],
   bodyTypes: [{ id: 'humanoid-standard', name: 'Humanoide padrão' }],
   categories: { body: [body], 'skin-tone': [], face: [], eyes: [], eyebrows: [], nose: [], mouth: [], hair: [], beard: [], 'species-trait': [], clothing: [],
-    armor: [equipment], weapon: [], shield: [], accessory: [] }, incompatibilities: [],
+    armor: [equipment], weapon: [], shield: [], accessory: [], makeup: [] }, incompatibilities: [],
 };
 const appearance: CharacterMiniatureAppearance = { formatVersion: 1, bodyTypeId: 'humanoid-standard', layers: [
   { id: 'layer.body', component: 'body', asset: { id: body.id, ...body.asset }, order: 10 },

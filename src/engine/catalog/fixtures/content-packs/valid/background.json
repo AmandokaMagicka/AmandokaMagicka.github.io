@@ -1,0 +1,17 @@
+{
+  "format": "amandoka-magicka.content-pack",
+  "schemaVersion": 1,
+  "kind": "content",
+  "id": "urn:amandoka:content-pack:11111111-1111-4111-8111-111111111113",
+  "version": "1.0.0",
+  "name": "Origens do Vale",
+  "authors": ["Autoria local"],
+  "rulesCompatibility": { "systemId": "dnd-2024", "rulesVersion": "SRD 5.2.1", "engineApi": { "minimum": 1, "maximumExclusive": 2 } },
+  "dependencies": [],
+  "records": [{
+    "id": "vale-apprentice", "revision": 1, "category": "backgrounds", "name": "Aprendiz do Vale",
+    "mechanics": { "creation": { "eligibleAbilities": ["intelligence", "wisdom"], "skillChoiceCount": 1 } },
+    "source": { "documentId": "homebrew:origens-do-vale", "reference": "Criação original" },
+    "references": [], "behavior": "descriptive", "effects": []
+  }]
+}

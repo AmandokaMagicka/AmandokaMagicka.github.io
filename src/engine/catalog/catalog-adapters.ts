@@ -8,15 +8,38 @@ export interface EngineSkillReference {
   ability: AbilityName;
 }
 
-/** Bridges the localized SRD catalog keys to the existing skill engine identifiers. */
+/** Stable legacy catalog ID to engine contract; display/localized names never select an engine ID. */
+export const LEGACY_SKILL_ENGINE_BINDINGS = {
+  'skills.acrobatics': { id: 'acrobatics', ability: 'dexterity' },
+  'skills.animal-handling': { id: 'animalHandling', ability: 'wisdom' },
+  'skills.arcana': { id: 'arcana', ability: 'intelligence' },
+  'skills.athletics': { id: 'athletics', ability: 'strength' },
+  'skills.deception': { id: 'deception', ability: 'charisma' },
+  'skills.history': { id: 'history', ability: 'intelligence' },
+  'skills.insight': { id: 'insight', ability: 'wisdom' },
+  'skills.intimidation': { id: 'intimidation', ability: 'charisma' },
+  'skills.investigation': { id: 'investigation', ability: 'intelligence' },
+  'skills.medicine': { id: 'medicine', ability: 'wisdom' },
+  'skills.nature': { id: 'nature', ability: 'intelligence' },
+  'skills.perception': { id: 'perception', ability: 'wisdom' },
+  'skills.performance': { id: 'performance', ability: 'charisma' },
+  'skills.persuasion': { id: 'persuasion', ability: 'charisma' },
+  'skills.religion': { id: 'religion', ability: 'intelligence' },
+  'skills.sleight-of-hand': { id: 'sleightOfHand', ability: 'dexterity' },
+  'skills.stealth': { id: 'stealth', ability: 'dexterity' },
+  'skills.survival': { id: 'survival', ability: 'wisdom' },
+} as const satisfies Record<string, { id: SkillName; ability: AbilityName }>;
+
+/** Bridges a stable legacy catalog ID to the existing skill engine identifier. */
 export function toEngineSkillReference(record: CatalogRecord): EngineSkillReference {
   if (record.category !== 'skills') throw new Error('O registro não é uma perícia.');
-  const skill = camelCase(record.name) as SkillName;
+  const binding = LEGACY_SKILL_ENGINE_BINDINGS[record.id as keyof typeof LEGACY_SKILL_ENGINE_BINDINGS];
   const ability = record.mechanics['ability'];
-  if (!(SKILL_NAMES as readonly string[]).includes(skill) || !(ABILITY_NAMES as readonly string[]).includes(ability as string)) {
+  if (!binding || !(SKILL_NAMES as readonly string[]).includes(binding.id)
+      || !(ABILITY_NAMES as readonly string[]).includes(ability as string) || ability !== binding.ability) {
     throw new Error(`Perícia incompatível com o motor de regras: ${record.id}.`);
   }
-  return { id: skill, ability: ability as AbilityName };
+  return { id: binding.id, ability: binding.ability };
 }
 
 /** Returns the already-supported class identifier and Hit Die without recalculating HP rules. */
@@ -25,10 +48,4 @@ export function toEngineClassReference(record: CatalogRecord): { id: SrdClassId;
   const id = record.id.slice('classes.'.length) as SrdClassId;
   if (!(id in CLASS_HIT_DICE)) throw new Error(`Classe incompatível com o motor de pontos de vida: ${record.id}.`);
   return { id, hitDie: hitDieForClass(id) };
-}
-
-function camelCase(value: string): string {
-  return value.split(/[^a-zA-Z0-9]+/).filter(Boolean).map((part, index) =>
-    index === 0 ? part.toLowerCase() : part[0].toUpperCase() + part.slice(1).toLowerCase(),
-  ).join('');
 }

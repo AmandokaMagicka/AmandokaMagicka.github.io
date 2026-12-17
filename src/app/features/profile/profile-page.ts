@@ -1,6 +1,7 @@
 import { Component, ElementRef, HostListener, inject, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { LocalProfileService } from '../../core/profile/local-profile.service';
 import { LocalAccountService } from '../../core/profile/local-account.service';
 import { VisualPreferencesService } from '../../core/profile/visual-preferences.service';
@@ -13,10 +14,12 @@ import { ALL_ACHIEVEMENTS, AchievementRarity, AchievementService } from '../../c
 import { LegacyAudioService } from '../../core/profile/legacy-audio.service';
 import { TimeTrackingService } from '../../core/profile/time-tracking.service';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
-import { Location } from '@angular/common';
 import { filter, Subscription } from 'rxjs';
 import { TarotCardComponent } from '../../shared/components/tarot-card/tarot-card';
 import { AchievementMedallionComponent } from '../../shared/components/achievement-medallion/achievement-medallion';
+import { ArcanoIconComponent, ArcanoIconName } from '../../shared/components/arcano-icon/arcano-icon';
+import { ExperienceModeSelectorComponent } from '../../shared/components/experience-mode-selector/experience-mode-selector';
+import { ContextualGuidanceComponent } from '../../shared/components/contextual-guidance/contextual-guidance';
 
 type SymbolOption = { id: ProfileAvatar; name: string; symbol: string };
 type ProfilePhotoTarget = 'avatar' | 'cover';
@@ -24,44 +27,57 @@ type ProfilePhotoTarget = 'avatar' | 'cover';
 @Component({
   selector: 'app-profile-page',
   standalone: true,
-  imports: [DatePipe, FormsModule, TarotCardComponent, AchievementMedallionComponent],
+  imports: [DatePipe, FormsModule, RouterLink, TarotCardComponent, AchievementMedallionComponent, ArcanoIconComponent, ExperienceModeSelectorComponent, ContextualGuidanceComponent],
   template: `
     <section class="profile-page" [class.mobile-preview-active]="mobilePreview">
       @if (profilePersistenceError) { <p class="profile-persistence-error" role="alert">{{ profilePersistenceError }}</p> }
 
       @if (mode === 'login') {
         <section class="editor"><p class="eyebrow">ACESSO LOCAL</p><h2>Entrar</h2><p>Retome o perfil salvo neste navegador. Nenhuma senha é solicitada.</p>
-          @if (storedProfile) { <p>{{ storedProfile.username }}</p><div class="actions"><button class="primary-button" type="button" (click)="resumeProfile()">Retomar perfil</button><button type="button" (click)="cancelFlow()">Cancelar</button></div> }
-          @else { <p>Nenhum perfil salvo neste navegador.</p><div class="actions"><button class="primary-button" type="button" (click)="startCreation()">Criar perfil</button><button type="button" (click)="cancelFlow()">Cancelar</button></div> }
+          @if (storedProfile) { <p>{{ storedProfile.username }}</p><div class="actions"><button class="primary-button" type="button" (click)="resumeProfile()">Retomar perfil</button><button type="button" (click)="cancelFlow()">Voltar ao painel</button></div> }
+          @else { <p>Nenhum perfil salvo neste navegador.</p><div class="actions"><button class="primary-button" type="button" (click)="startCreation()">Criar perfil</button><button type="button" (click)="cancelFlow()">Voltar ao painel</button></div> }
         </section>
       }
       @if (mode === 'create' && storedProfile?.zodiacId) {
-        <section class="editor"><p>Já existe um perfil salvo neste navegador. Entre para retomá-lo e preserve os dados existentes.</p><button class="primary-button" type="button" (click)="startLogin()">Entrar</button><button type="button" (click)="cancelFlow()">Cancelar</button></section>
+        <section class="editor"><p>Já existe um perfil salvo neste navegador. Entre para retomá-lo e preserve os dados existentes.</p><button class="primary-button" type="button" (click)="startLogin()">Entrar</button><button type="button" (click)="cancelFlow()">Voltar ao painel</button></section>
+      }
+      @if (!profile && mode === 'view' && accounts.signedIn && activeTab !== 'settings') {
+        <section class="profile-empty-state" aria-labelledby="profile-empty-title">
+          <p class="eyebrow">PERSONALIZAÇÃO OPCIONAL</p>
+          <h1 id="profile-empty-title">Seu perfil pode esperar</h1>
+          <p>Você já pode criar um personagem e começar a aventura sem escolher signo, arcano, foto ou capa. A conta local já permite acessar as ferramentas e guardar seu progresso neste navegador.</p>
+          <app-contextual-guidance topicId="profile.optional" title="O que o perfil muda?" summary="A personalização da conta é separada da ficha de jogo." body="Signo, arcano, foto e capa ajudam a personalizar seu perfil; não mudam atributos, regras ou acesso à aventura. Você pode preencher isso depois em Meu perfil." />
+          <div class="profile-empty-actions">
+            <a class="primary-button" routerLink="/personagens/criar">Criar personagem</a>
+            <button type="button" class="secondary-button" (click)="startCreation()">Personalizar perfil</button>
+            <a class="profile-empty-settings" routerLink="/perfil" [queryParams]="{tab:'settings'}">Abrir configurações da conta</a>
+          </div>
+        </section>
       }
       @if (profile && mode === 'view') {
-        <nav class="profile-tabs" aria-label="Seções do perfil" role="tablist">
-          @for (tab of tabs; track tab.id) { <button type="button" role="tab" [attr.aria-selected]="activeTab === tab.id" [class.active]="activeTab === tab.id" (click)="activeTab = tab.id"><span class="tab-icon" aria-hidden="true">{{ tab.icon }}</span><span class="tab-label">{{ tab.label }}</span></button> }
-        </nav>
+        <div class="profile-tabs" role="group" aria-label="Seções do perfil">
+          @for (tab of tabs; track tab.id) { <button type="button" [attr.aria-pressed]="activeTab === tab.id" [class.active]="activeTab === tab.id" (click)="activeTab = tab.id"><span class="tab-icon"><app-arcano-icon [name]="tab.icon" /></span><span class="tab-label">{{ tab.label }}</span></button> }
+        </div>
         @if (activeTab === 'overview') {
         <section class="profile-card" aria-label="Perfil atual">
           <div class="profile-cover-area">
-            @if (coverPreviewUrl) { <img class="cover-photo" [src]="coverPreviewUrl" [style.object-position]="profile.coverPosition || '50% 50%'" alt="Imagem de capa do perfil" /> } @else { <div class="cover-placeholder" aria-label="Capa temática padrão"><span aria-hidden="true">✦</span></div> }
-            <button class="photo-camera cover-camera" type="button" aria-label="Editar foto de capa" aria-haspopup="menu" [attr.aria-expanded]="photoMenu === 'cover'" (click)="togglePhotoMenu('cover')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3v12H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg></button>
-            @if (photoMenu === 'cover') { <div class="photo-menu cover-photo-menu" role="menu"><button type="button" role="menuitem" (click)="openPhotoPicker('cover')">{{ profile.coverImageRef ? 'Substituir capa' : 'Adicionar capa' }}</button>@if (profile.coverImageRef) { <button type="button" role="menuitem" (click)="beginPhotoReposition('cover')">Reposicionar / enquadrar</button><button type="button" role="menuitem" (click)="removeProfilePhoto('cover')">Remover capa</button> }</div> }
+            @if (coverPreviewUrl) { <img class="cover-photo" [src]="coverPreviewUrl" [style.object-position]="profile.coverPosition || '50% 50%'" alt="Imagem de capa do perfil" /> } @else { <div class="cover-placeholder" aria-label="Capa temática padrão"></div> }
+            <button class="photo-camera cover-camera" type="button" aria-label="Editar foto de capa" [attr.aria-expanded]="photoMenu === 'cover'" (click)="togglePhotoMenu('cover')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3v12H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg></button>
+            @if (photoMenu === 'cover') { <div class="photo-menu cover-photo-menu"><button type="button" (click)="openPhotoPicker('cover')">{{ profile.coverImageRef ? 'Substituir capa' : 'Adicionar capa' }}</button>@if (profile.coverImageRef) { <button type="button" (click)="beginPhotoReposition('cover')">Reposicionar / enquadrar</button><button type="button" (click)="removeProfilePhoto('cover')">Remover capa</button> }</div> }
             <input id="cover-photo-picker" class="photo-file-input" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Selecionar nova foto de capa" (change)="onHeaderPhotoSelected($event, 'cover')" />
           </div>
           <div class="profile-information">
             <div class="profile-avatar-control">
               @if (imageSource === 'custom' && imagePreviewUrl) { <img class="avatar avatar-large custom-avatar" [src]="imagePreviewUrl" [style.object-position]="profile.avatarPosition || '50% 50%'" alt="Foto de perfil" /> } @else { <span class="avatar avatar-large" data-avatar="neutral" aria-hidden="true">◉</span> }
-              <button class="photo-camera avatar-camera" type="button" aria-label="Editar foto de perfil" aria-haspopup="menu" [attr.aria-expanded]="photoMenu === 'avatar'" (click)="togglePhotoMenu('avatar')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3v12H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg></button>
-              @if (photoMenu === 'avatar') { <div class="photo-menu avatar-photo-menu" role="menu"><button type="button" role="menuitem" (click)="openPhotoPicker('avatar')">{{ profile.avatarSource === 'custom' ? 'Substituir foto' : 'Adicionar foto' }}</button>@if (profile.avatarSource === 'custom') { <button type="button" role="menuitem" (click)="beginPhotoReposition('avatar')">Reposicionar / enquadrar</button><button type="button" role="menuitem" (click)="removeProfilePhoto('avatar')">Restaurar retrato neutro</button> }</div> }
+              <button class="photo-camera avatar-camera" type="button" aria-label="Editar foto de perfil" [attr.aria-expanded]="photoMenu === 'avatar'" (click)="togglePhotoMenu('avatar')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3v12H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg></button>
+              @if (photoMenu === 'avatar') { <div class="photo-menu avatar-photo-menu"><button type="button" (click)="openPhotoPicker('avatar')">{{ profile.avatarSource === 'custom' ? 'Substituir foto' : 'Adicionar foto' }}</button>@if (profile.avatarSource === 'custom') { <button type="button" (click)="beginPhotoReposition('avatar')">Reposicionar / enquadrar</button><button type="button" (click)="removeProfilePhoto('avatar')">Restaurar retrato neutro</button> }</div> }
               <input id="avatar-photo-picker" class="photo-file-input" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Selecionar nova foto de perfil" (change)="onHeaderPhotoSelected($event, 'avatar')" />
             </div>
             <div class="profile-summary"><p class="eyebrow">{{ profile.creatorIdentity === 'creator' ? 'CRIADORA' : 'AVENTUREIRO LOCAL' }}</p><h2>{{ profile.username }}</h2><p>{{ currentDescription }}</p><small>Criado em {{ profile.createdAt | date:'dd/MM/yyyy' }}</small></div>
             <div class="profile-actions">
               <button type="button" class="preview-profile-button" [attr.aria-pressed]="mobilePreview" [attr.aria-label]="mobilePreview ? 'Voltar a editar' : 'Modo visitante'" (click)="toggleMobilePreview()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.2-6 9.5-6 9.5 6 9.5 6-3.2 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg><span class="action-label">Modo visitante</span></button>
               <button type="button" class="edit-profile-button" aria-label="Editar perfil" [disabled]="!canEditProfile" (click)="editProfile()"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg><span class="action-label">Editar perfil</span></button>
-              <div class="profile-more-actions"><button type="button" class="more-profile-button" aria-label="Mais opções do perfil" aria-haspopup="menu" [attr.aria-expanded]="headerMoreMenu" (click)="headerMoreMenu = !headerMoreMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>@if (headerMoreMenu) { <div class="header-more-menu" role="menu"><button type="button" role="menuitem" (click)="openMoreAction('avatar')">Editar foto de perfil</button><button type="button" role="menuitem" (click)="openMoreAction('cover')">Editar foto de capa</button><button type="button" role="menuitem" (click)="openMoreAction('settings')">Configurações do perfil</button></div> }</div>
+              <div class="profile-more-actions"><button type="button" class="more-profile-button" aria-label="Mais opções do perfil" [attr.aria-expanded]="headerMoreMenu" (click)="headerMoreMenu = !headerMoreMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>@if (headerMoreMenu) { <div class="header-more-menu"><button type="button" (click)="openMoreAction('avatar')">Editar foto de perfil</button><button type="button" (click)="openMoreAction('cover')">Editar foto de capa</button><button type="button" (click)="openMoreAction('settings')">Configurações do perfil</button></div> }</div>
             </div>
           </div>
         </section>
@@ -83,26 +99,27 @@ type ProfilePhotoTarget = 'avatar' | 'cover';
             </section>
           </div>
         }
-        @if (photoEditorTarget && photoEditorUrl) { <div class="photo-editor-backdrop" (click)="closePhotoEditor()"><section class="photo-editor-dialog" role="dialog" aria-modal="true" aria-labelledby="photo-editor-title" (click)="$event.stopPropagation()"><button class="photo-editor-close" type="button" aria-label="Fechar editor de foto" (click)="closePhotoEditor()">×</button><p class="eyebrow">ENQUADRAMENTO</p><h2 id="photo-editor-title">{{ photoEditorTarget === 'cover' ? 'Ajustar foto de capa' : 'Ajustar foto de perfil' }}</h2><div class="photo-crop-preview" [class.round-preview]="photoEditorTarget === 'avatar'"><img [src]="photoEditorUrl" [style.object-position]="photoPositionX + '% ' + photoPositionY + '%'" alt="Prévia do enquadramento" /></div><label>Horizontal <input type="range" min="0" max="100" [(ngModel)]="photoPositionX" /></label><label>Vertical <input type="range" min="0" max="100" [(ngModel)]="photoPositionY" /></label>@if (photoEditorError) { <p class="error" role="alert">{{ photoEditorError }}</p> }<div class="actions"><button type="button" class="secondary-button" (click)="closePhotoEditor()">Cancelar</button><button type="button" class="primary-button" (click)="savePhotoEditor()">Salvar enquadramento</button></div></section></div> }
+        @if (photoEditorTarget && photoEditorUrl) { <div class="photo-editor-backdrop" (click)="closePhotoEditor()"><section class="photo-editor-dialog" role="dialog" aria-modal="true" aria-labelledby="photo-editor-title" (click)="$event.stopPropagation()" (keydown)="trapProfileEditorFocus($event)"><button #photoEditorClose class="photo-editor-close" type="button" aria-label="Fechar editor de foto" (click)="closePhotoEditor()">×</button><p class="eyebrow">ENQUADRAMENTO</p><h2 id="photo-editor-title">{{ photoEditorTarget === 'cover' ? 'Ajustar foto de capa' : 'Ajustar foto de perfil' }}</h2><div class="photo-crop-preview" [class.round-preview]="photoEditorTarget === 'avatar'"><img [src]="photoEditorUrl" [style.object-position]="photoPositionX + '% ' + photoPositionY + '%'" alt="Prévia do enquadramento" /></div><label>Horizontal <input type="range" min="0" max="100" [(ngModel)]="photoPositionX" /></label><label>Vertical <input type="range" min="0" max="100" [(ngModel)]="photoPositionY" /></label>@if (photoEditorError) { <p class="error" role="alert">{{ photoEditorError }}</p> }<div class="actions"><button type="button" class="secondary-button" (click)="closePhotoEditor()">Cancelar</button><button type="button" class="primary-button" (click)="savePhotoEditor()">Salvar enquadramento</button></div></section></div> }
 <section class="top-statistics" aria-label="Resumo de atividade"><p class="eyebrow">JORNADA</p><div class="top-statistics-grid"><div><small>Na plataforma</small><strong>{{ formatDuration(usage.stats().platformMs) }}</strong></div><div><small>Em campanhas</small><strong>{{ formatDuration(usage.stats().campaignPlayedMs) }}</strong></div><div><small>Campanhas iniciadas</small><strong>{{ usage.stats().campaignsStarted }}</strong></div><div><small>Conclu&#237;das</small><strong>{{ usage.stats().campaignsCompleted }}</strong></div><div><small>Personagens</small><strong>{{ usage.stats().charactersCreated }}</strong></div><div><small>Conquistas</small><strong>{{ usage.stats().achievementsUnlocked }}</strong></div></div></section>
         <section class="legacy-panel mystical-profile" aria-labelledby="mystical-profile-title"><p class="eyebrow">IDENTIDADE MÍSTICA</p><h2 id="mystical-profile-title">Símbolos da jornada</h2><p class="subtle">Uma leitura simbólica dos temas e da energia que acompanham este aventureiro.</p>
-          @if (!profile.zodiacId) { <p class="error" role="status">Perfil incompleto: escolha um signo do zodíaco para finalizar sua identidade mística.</p> }
+          @if (!profile.zodiacId) { <p class="subtle" role="status">Identidade simbólica não finalizada. Você pode completá-la depois; isso não bloqueia personagens nem aventuras.</p> }
           <div class="mystical-grid">
             @if (profile.zodiacId) { @let zodiac = symbolDetails(profile.zodiacId); <article class="mystical-symbol zodiac-symbol"><button class="symbol-edit" type="button" aria-label="Editar signo" (click)="openSymbol('zodiac')">&#9998;</button><img [src]="zodiacIcon(profile.zodiacId)" alt="" /><div><p class="eyebrow">SIGNO · ELEMENTO {{ zodiac.archetype }}</p><h3>{{ symbolName(profile.zodiacId) }}</h3><p class="symbol-keywords">{{ zodiac.keywords }}</p><p>{{ zodiac.description }}</p></div></article> }
             @if (profile.arcanaId) { @let arcana = symbolDetails(profile.arcanaId); @if (sampleArt(profile.arcanaId); as art) { <article class="mystical-symbol arcana-symbol"><button class="symbol-edit" type="button" aria-label="Editar arcano" (click)="openSymbol('arcana')">&#9998;</button><img class="profile-arcana-card" [src]="arcanaIcon(profile.arcanaId)" alt="" /><div><p class="eyebrow">ARCANO {{ arcanaNumber(profile.arcanaId) }} · {{ arcana.archetype }}</p><h3>{{ symbolName(profile.arcanaId) }}</h3><p class="symbol-keywords">{{ arcana.keywords }}</p><p>{{ arcana.description }}</p></div></article> } }
-            @else { <article class="mystical-symbol arcana-unselected"><button class="symbol-edit" type="button" aria-label="Editar arcano" (click)="openSymbol('arcana')">&#9998;</button><span class="empty-card" aria-hidden="true">✧</span><div><p class="eyebrow">ARCANO MAIOR</p><h3>Ainda não escolhido</h3><p>Esta escolha opcional pode completar a leitura simbólica.</p></div></article> }
+            @else { <article class="mystical-symbol arcana-unselected"><button class="symbol-edit" type="button" aria-label="Editar arcano" (click)="openSymbol('arcana')">&#9998;</button><div><p class="eyebrow">ARCANO MAIOR</p><h3>Ainda não escolhido</h3><p>Esta escolha opcional pode completar a leitura simbólica.</p></div></article> }
           </div>
 
         </section>
         @if (featuredAchievements.length) { <section class="legacy-panel"><h2>Conquistas desbloqueadas</h2><div class="achievement-grid">@for (achievement of featuredAchievements; track achievement.id) { <article class="achievement-card" [attr.data-rarity]="achievement.rarity"><app-achievement-medallion [achievementId]="achievement.id" [name]="achievement.name" [rarity]="achievement.rarity" /><div><strong>{{ achievement.name }}</strong><p>{{ achievement.description }}</p><small>{{ rarityLabel(achievement.rarity) }}</small></div></article> }</div></section> }
-        <section class="legacy-panel" aria-labelledby="profile-statistics-title"><p class="eyebrow">LEGADO DO AVENTUREIRO</p><h2 id="profile-statistics-title">Detalhes da atividade</h2><div class="statistics-grid"><div><small>Sessão visível atual</small><strong>{{ formatDuration(usage.stats().currentSessionMs) }}</strong></div><div><small>Último acesso</small><strong>{{ usage.stats().lastAccessAt | date:'dd/MM/yyyy HH:mm' }}</strong></div><div><small>Atividade atual</small><strong>{{ usage.stats().isIdle ? 'Inativo' : 'Ativo' }}</strong></div></div>@if (usage.stats().campaignPlayedMs === 0) { <p class="subtle">O tempo de campanha será registrado quando as aventuras forem integradas.</p> }</section>        }
+        <section class="legacy-panel" aria-labelledby="profile-statistics-title"><p class="eyebrow">LEGADO DO AVENTUREIRO</p><h2 id="profile-statistics-title">Detalhes da atividade</h2><div class="statistics-grid"><div><small>Sessão visível atual</small><strong>{{ formatDuration(usage.stats().currentSessionMs) }}</strong></div><div><small>Último acesso</small><strong>{{ usage.stats().lastAccessAt | date:'dd/MM/yyyy HH:mm' }}</strong></div><div><small>Atividade atual</small><strong>{{ usage.stats().isIdle ? 'Inativo' : 'Ativo' }}</strong></div></div>@if (usage.stats().campaignPlayedMs === 0) { <p class="subtle">Este painel ainda não separa o tempo por campanha.</p> }</section>        }
         @if (activeTab === 'achievements') { <section class="legacy-panel"><div class="achievement-grid">@for (achievement of orderedAchievements; track achievement.id; let i = $index) { @if (i > 0 && !achievementUnlock(achievement.id) && achievementUnlock(orderedAchievements[i - 1].id)) { <div class="achievement-divider">Conquistas bloqueadas</div> } <article class="achievement-card" [attr.data-rarity]="achievement.rarity"><app-achievement-medallion [achievementId]="achievement.id" [name]="achievement.name" [rarity]="achievement.rarity" [locked]="!achievementUnlock(achievement.id)" /><div><strong>{{ achievement.name }}</strong><p>{{ achievement.description }}</p>@if (achievementUnlock(achievement.id); as unlocked) { <small>{{ rarityLabel(achievement.rarity) }} &middot; Desbloqueada em {{ unlocked.unlockedAt | date:'dd/MM/yyyy HH:mm' }}</small> } @else { <small>{{ rarityLabel(achievement.rarity) }} &middot; Bloqueada</small> }</div></article> }</div></section> }
         @if (activeTab === 'collection') { <section class="legacy-panel"><div class="achievement-collection-grid">@for (achievement of achievements; track achievement.id) { <article class="achievement-collection-card" [attr.data-rarity]="achievement.rarity"><app-achievement-medallion [achievementId]="achievement.id" [name]="achievement.name" [rarity]="achievement.rarity" [locked]="!achievementUnlock(achievement.id)" [large]="true" /><strong>{{ achievement.name }}</strong><small>{{ achievementUnlock(achievement.id) ? 'Desbloqueada' : 'Bloqueada' }}</small></article> }</div></section> }
-        @if (activeTab === 'history') { <section class="legacy-panel"><p class="eyebrow">LEGADO DO AVENTUREIRO</p><h2>Histórico de aventuras</h2><p class="subtle">Suas campanhas aparecerão aqui quando o sistema de aventuras estiver disponível.</p></section> }
+        @if (activeTab === 'history') { <section class="legacy-panel"><p class="eyebrow">LEGADO DO AVENTUREIRO</p><h2>Histórico de aventuras</h2><p class="subtle">A aventura oficial O Eco Sem Nome pode ser iniciada e retomada pela biblioteca de personagens. O progresso fica salvo neste navegador. Esta seção ainda não exibe o resumo das campanhas.</p><a class="primary-button" routerLink="/personagens">Ver personagens e aventuras</a></section> }
         @if (activeTab === 'settings') {
           <section class="legacy-panel">
-            <p class="eyebrow">PREFERÊNCIAS DA CONTA</p><h2>Configurações</h2>
+            <p class="eyebrow">PREFERÊNCIAS DA CONTA</p><h1>Configurações</h1>
             @if (accounts.signedIn) {
+              <app-experience-mode-selector />
               <div class="account-security">
                 <h3>Alterar senha</h3>
                 <label for="current-password">Senha atual</label><input id="current-password" type="password" autocomplete="current-password" [(ngModel)]="accountCurrentPassword" />
@@ -115,6 +132,14 @@ type ProfilePhotoTarget = 'avatar' | 'cover';
             }
           </section>
         }
+
+      }
+
+      @if (!profile && mode === 'view' && accounts.signedIn && activeTab === 'settings') {
+        <section class="legacy-panel account-preferences-without-profile" aria-labelledby="account-preferences-title">
+          <p class="eyebrow">PREFERÊNCIAS DA CONTA</p><h1 id="account-preferences-title">Configurações</h1>
+          <app-experience-mode-selector />
+        </section>
       }
 
       @if ((mode === 'create' && !storedProfile) || (mode === 'edit' && profile)) {
@@ -122,8 +147,12 @@ type ProfilePhotoTarget = 'avatar' | 'cover';
         <p class="eyebrow">{{ profile ? 'PERSONALIZAÇÃO' : 'PRIMEIROS PASSOS' }}</p>
         <h2 id="editor-title">{{ profile ? 'Editar perfil' : 'Criar perfil' }}</h2>
         @if (!profile && accounts.activeNickname) { <p class="subtle">Conta: <strong>{{ accounts.activeNickname }}</strong></p> }
+        @if (mode === 'create') {
+          <app-contextual-guidance topicId="profile.optional-setup" title="Esta personalização é opcional" summary="Você pode sair agora e criar um personagem; seus dados de conta ficam preservados." body="Para salvar um perfil simbólico completo, escolha um signo. Foto, capa e arcano são opcionais. Nenhuma destas escolhas altera seu personagem ou as regras do jogo." />
+          <button type="button" class="profile-skip-button" (click)="leaveProfileSetup()">Pular personalização e ir ao painel</button>
+        }
         <nav class="creation-progress" aria-label="Etapas do perfil">
-          @for (step of creationSteps; track step.id) { @if (mode === 'edit' || step.id !== 1) { <button type="button" [class.current]="creationStep === step.id" [attr.aria-current]="creationStep === step.id ? 'step' : null" (click)="goToStep(step.id)"><span>{{ step.id }}</span>{{ step.label }}</button> } }
+          @for (step of visibleCreationSteps; track step.id; let index = $index) { <button type="button" [class.current]="creationStep === step.id" [attr.aria-current]="creationStep === step.id ? 'step' : null" (click)="goToStep(step.id)"><span aria-hidden="true">{{ index + 1 }}</span><span class="visually-hidden">Etapa {{ index + 1 }} de {{ visibleCreationSteps.length }}: </span>{{ step.label }}</button> }
         </nav>
         <form (ngSubmit)="save()" #profileForm="ngForm" novalidate>
           @if (creationStep === 1 && mode === 'edit') {
@@ -170,18 +199,19 @@ type ProfilePhotoTarget = 'avatar' | 'cover';
               @if (coverError) { <small class="error" role="alert">{{ coverError }}</small> }
             </fieldset>
 
-          <div class="actions"><button type="button" class="secondary-button" (click)="previousStep()">Voltar</button><button type="button" class="primary-button" (click)="nextStep()">Continuar para a identidade</button></div>
+          <div class="actions"><button type="button" class="secondary-button" (click)="mode === 'create' ? leaveProfileSetup() : previousStep()">{{ mode === 'create' ? 'Ir ao painel' : 'Voltar' }}</button><button type="button" class="primary-button" (click)="nextStep()">Continuar para a identidade</button></div>
           }
 
           @if (creationStep === 3) {
           <section class="mystic-identity" aria-labelledby="mystic-identity-title">
             <p class="eyebrow">IDENTIDADE MÍSTICA</p><h3 id="mystic-identity-title">Símbolos que acompanham sua jornada</h3>
             <p class="subtle">A escolha é pessoal e não precisa corresponder à sua data de nascimento.</p>
-            <button type="button" class="identity-choice" (click)="openSymbol('zodiac')"><span>Zodíaco clássico — Obrigatório</span><strong class="identity-choice-value">@if (chosenZodiacId) { <img class="zodiac-choice-emblem" [src]="zodiacIcon(chosenZodiacId)" alt="" /> }{{ symbolName(chosenZodiacId) || 'Escolha um signo' }}</strong></button>
-            <p class="hint">Escolha um signo para representar sua identidade mística.</p>
+            <button type="button" class="identity-choice" (click)="openSymbol('zodiac')"><span>Zodíaco clássico · necessário para salvar o perfil completo</span><strong class="identity-choice-value">@if (chosenZodiacId) { <img class="zodiac-choice-emblem" [src]="zodiacIcon(chosenZodiacId)" alt="" /> }{{ symbolName(chosenZodiacId) || 'Escolha um signo' }}</strong></button>
+            <p class="hint">Escolha um signo para concluir a identidade mística. Isso não é necessário para criar personagem ou jogar.</p>
             <button type="button" class="identity-choice" (click)="openSymbol('arcana')"><span>Arcano maior — Opcional</span><strong>{{ symbolName(chosenArcanaId) || 'Escolha uma carta' }}</strong></button>
             <p class="hint">Escolha uma carta de tarô que represente sua personalidade ou jornada.</p>
-            @if (errors.zodiac || !chosenZodiacId) { <small class="error" role="alert">{{ errors.zodiac || 'Escolha seu signo do zodíaco para finalizar o perfil.' }}</small> }
+            @if (errors.zodiac) { <small class="error" role="alert">{{ errors.zodiac }}</small> }
+            @else if (!chosenZodiacId) { <p class="hint" role="status">Para salvar um perfil simbólico completo, escolha um signo. Você pode pular esta personalização sem afetar personagens ou aventuras.</p> }
           </section>
           <div class="actions"><button type="button" class="secondary-button" (click)="previousStep()">Voltar</button><button type="button" class="primary-button" [disabled]="!chosenZodiacId" (click)="nextStep()">Continuar para concluir</button></div>
           }
@@ -210,8 +240,8 @@ type ProfilePhotoTarget = 'avatar' | 'cover';
       }
       @if (symbolModal) {
         <div class="modal-backdrop" (click)="closeSymbol()" (keydown.escape)="closeSymbol()">
-          <section class="symbol-modal" role="dialog" aria-modal="true" aria-labelledby="symbol-title" (click)="$event.stopPropagation()">
-            <button class="modal-close" type="button" aria-label="Fechar" (click)="closeSymbol()">×</button>
+          <section class="symbol-modal" role="dialog" aria-modal="true" aria-labelledby="symbol-title" (click)="$event.stopPropagation()" (keydown)="trapProfileEditorFocus($event)">
+            <button #symbolClose class="modal-close" type="button" aria-label="Fechar seleção de símbolo" (click)="closeSymbol()">×</button>
             @if (profileEditError) { <p class="profile-edit-error" role="alert">{{ profileEditError }}</p> }
             <div class="symbol-detail">
               <div class="symbol-detail-copy">
@@ -230,11 +260,11 @@ type ProfilePhotoTarget = 'avatar' | 'cover';
               </div>
               <div class="symbol-art-pane">
                 @if (symbolModal.item && sampleArt(symbolModal.item.id); as art) { @if (symbolModal.kind === 'arcana') { <app-tarot-card class="sample-art" [art]="art" [loading]="'eager'" /> } @else { <figure class="sample-art zodiac-preview"><img [src]="art.src" [alt]="art.alt" decoding="async" /><figcaption>{{ art.caption }}</figcaption></figure> } }
-                @else if (symbolModal.item) { <div class="art-pending" aria-live="polite"><span aria-hidden="true">✧</span><p>{{ artPendingMessage(symbolModal.item.id) }}</p></div> }
+                @else if (symbolModal.item) { <div class="art-pending" aria-live="polite"><p>{{ artPendingMessage(symbolModal.item.id) }}</p></div> }
               </div>
             </div>
-            <div class="symbol-grid" [class.arcana-grid]="symbolModal.kind === 'arcana'" aria-label="Opções disponíveis">
-              @for (item of symbolOptions(symbolModal.kind); track item.id) { <button type="button" [class.selected]="item.id === symbolModal.item?.id" (click)="selectSymbolOption(item.id)">@if (symbolModal.kind === 'zodiac') { <img class="zodiac-emblem zodiac-option-emblem" [src]="zodiacIcon(item.id)" alt="" loading="lazy" decoding="async" /> } @else { <img class="arcana-symbol-icon" [src]="arcanaIcon(item.id)" alt="" loading="lazy" decoding="async" />}<span>{{ item.name }}</span></button> }
+            <div class="symbol-grid" [class.arcana-grid]="symbolModal.kind === 'arcana'" role="group" aria-label="Opções disponíveis">
+              @for (item of symbolOptions(symbolModal.kind); track item.id) { <button type="button" [class.selected]="item.id === symbolModal.item?.id" [attr.aria-pressed]="item.id === symbolModal.item?.id" (click)="selectSymbolOption(item.id)">@if (symbolModal.kind === 'zodiac') { <img class="zodiac-emblem zodiac-option-emblem" [src]="zodiacIcon(item.id)" alt="" loading="lazy" decoding="async" /> } @else { <img class="arcana-symbol-icon" [src]="arcanaIcon(item.id)" alt="" loading="lazy" decoding="async" />}<span>{{ item.name }}</span>@if (item.id === symbolModal.item?.id) { <small>Selecionado</small> }</button> }
             </div>
             @if (symbolModal.kind === 'arcana' && symbolModal.item) { <button type="button" class="remove-symbol" (click)="removeSymbol()">Remover escolha</button> }
             <div class="actions"><button class="primary-button" type="button" [disabled]="!symbolModal.item" (click)="applySymbol()">Aplicar</button><button type="button" (click)="closeSymbol()">Voltar</button></div>
@@ -253,7 +283,13 @@ export class ProfilePage implements OnInit, OnDestroy {
   readonly achievements = ALL_ACHIEVEMENTS;
   get orderedAchievements() { return [...this.achievements].sort((a, b) => Number(!!this.achievementUnlock(b.id)) - Number(!!this.achievementUnlock(a.id))); }
   get featuredAchievements() { const rarity = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic']; return this.achievements.filter(a => !!this.achievementUnlock(a.id)).sort((a, b) => rarity.indexOf(b.rarity) - rarity.indexOf(a.rarity)).slice(0, 5); }
-  readonly tabs = [{ id: 'overview', label: 'Visão geral', icon: '⌂' }, { id: 'achievements', label: 'Conquistas', icon: '✧' }, { id: 'collection', label: 'Coleção', icon: '◇' }, { id: 'history', label: 'Histórico de aventuras', icon: '◷' }, { id: 'settings', label: 'Configurações', icon: '⚙' }] as const;
+  readonly tabs: readonly { readonly id: string; readonly label: string; readonly icon: ArcanoIconName }[] = [
+    { id: 'overview', label: 'Visão geral', icon: 'identity-seal' },
+    { id: 'achievements', label: 'Conquistas', icon: 'achievement-medal' },
+    { id: 'collection', label: 'Coleção', icon: 'ornate-key' },
+    { id: 'history', label: 'Histórico de aventuras', icon: 'destiny-clock' },
+    { id: 'settings', label: 'Configurações', icon: 'ritual-gear' },
+  ];
   activeTab: string = 'overview';
   private previousBodyOverflow = '';
   profileEditOpen = false;
@@ -267,7 +303,7 @@ export class ProfilePage implements OnInit, OnDestroy {
   accountNewPassword = '';
   accountConfirmPassword = '';
   accountMessage = '';
-  constructor(private readonly profiles: LocalProfileService, private readonly images: ProfileImageService, private readonly audio: LegacyAudioService, private readonly achievementService: AchievementService, readonly usage: TimeTrackingService, private readonly route: ActivatedRoute, private readonly router: Router, private readonly location: Location) { this.audioPreferences = { ...audio.preferences }; }
+  constructor(private readonly profiles: LocalProfileService, private readonly images: ProfileImageService, private readonly audio: LegacyAudioService, private readonly achievementService: AchievementService, readonly usage: TimeTrackingService, private readonly route: ActivatedRoute, private readonly router: Router) { this.audioPreferences = { ...audio.preferences }; }
   private demoTimer: ReturnType<typeof setTimeout> | null = null;
   symbolModal: { kind: 'zodiac' | 'arcana'; item: SymbolOption | null } | null = null;
   pendingSymbols: { zodiacId?: string | null; arcanaId?: string | null } = {};
@@ -277,6 +313,7 @@ export class ProfilePage implements OnInit, OnDestroy {
   username = '';
   selectedAvatar: ProfileAvatar = 'neutral';
   readonly creationSteps = [{ id: 1, label: 'Identidade' }, { id: 2, label: 'Foto e capa' }, { id: 3, label: 'Símbolos' }, { id: 4, label: 'Prévia' }] as const;
+  get visibleCreationSteps() { return this.mode === 'create' ? [...this.creationSteps.slice(1)] : [...this.creationSteps]; }
   creationStep: 1 | 2 | 3 | 4 = 1;
   imageSource: 'preset' | 'custom' = 'preset';
   imagePreviewUrl: string | null = null;
@@ -304,7 +341,11 @@ export class ProfilePage implements OnInit, OnDestroy {
   private readonly reservedMessagePicker = createReservedNicknameMessagePicker();
   private navigationSubscription: Subscription | null = null;
   @ViewChild('profileEditClose') private profileEditClose?: ElementRef<HTMLButtonElement>;
+  @ViewChild('symbolClose') private symbolClose?: ElementRef<HTMLButtonElement>;
+  @ViewChild('photoEditorClose') private photoEditorClose?: ElementRef<HTMLButtonElement>;
   private profileEditTrigger: HTMLElement | null = null;
+  private symbolTrigger: HTMLElement | null = null;
+  private photoEditorTrigger: HTMLElement | null = null;
 
   get canEditProfile(): boolean { return this.profiles.activeProfile !== null; }
   get currentDescription(): string {
@@ -325,11 +366,6 @@ export class ProfilePage implements OnInit, OnDestroy {
       if (requested === 'edit') {
         this.mode = 'view';
         if (this.canEditProfile) { this.loadProfile(); setTimeout(() => this.editProfile()); }
-        return;
-      }
-      if (!requested && this.accounts.signedIn && !this.profiles.profile) {
-        this.enterCreationFlow();
-        void this.router.navigate(['/perfil'], { queryParams: { mode: 'create' } });
         return;
       }
       if (requested === 'create') {
@@ -417,8 +453,8 @@ export class ProfilePage implements OnInit, OnDestroy {
     this.profileEditError = '';
   }
   trapProfileEditorFocus(event: KeyboardEvent): void {
-    if (event.key !== 'Tab' || this.symbolModal || this.photoEditorTarget) return;
     const dialog = event.currentTarget as HTMLElement;
+    if (event.key !== 'Tab' || (dialog.classList.contains('profile-edit-dialog') && (this.symbolModal || this.photoEditorTarget))) return;
     const controls = [...dialog.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), textarea:not([disabled])')];
     if (!controls.length) return;
     const first = controls[0];
@@ -428,8 +464,9 @@ export class ProfilePage implements OnInit, OnDestroy {
   }
   startCreation(): void { void this.router.navigate(['/perfil'], { queryParams: { mode: 'create' } }); }
   startLogin(): void { void this.router.navigate(['/perfil'], { queryParams: { mode: 'login' } }); }
-  cancelFlow(): void { this.location.back(); }
-  ngOnDestroy(): void { if (this.profileEditOpen) document.body.style.overflow = this.previousBodyOverflow; this.closePhotoEditor(); this.revokePreviewUrl(); this.revokeCoverPreviewUrl(); this.navigationSubscription?.unsubscribe(); if (this.demoTimer) clearTimeout(this.demoTimer); }
+  cancelFlow(): void { void this.router.navigate(['/']); }
+  leaveProfileSetup(): void { void this.router.navigate(['/']); }
+  ngOnDestroy(): void { if (this.profileEditOpen) document.body.style.overflow = this.previousBodyOverflow; this.closePhotoEditor(false); this.revokePreviewUrl(); this.revokeCoverPreviewUrl(); this.navigationSubscription?.unsubscribe(); if (this.demoTimer) clearTimeout(this.demoTimer); }
 
   private applyRouteState(): void {
     const params = this.router.parseUrl(this.router.url).queryParams;
@@ -600,6 +637,7 @@ export class ProfilePage implements OnInit, OnDestroy {
 
   openPhotoPicker(target: ProfilePhotoTarget): void {
     this.photoMenu = null;
+    this.photoEditorTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     document.getElementById(`${target}-photo-picker`)?.click();
   }
 
@@ -615,6 +653,7 @@ export class ProfilePage implements OnInit, OnDestroy {
       this.setPhotoEditorUrl(URL.createObjectURL(file));
       this.photoEditorTarget = target;
       this.setPhotoPosition(target === 'avatar' ? this.profile?.avatarPosition : this.profile?.coverPosition);
+      setTimeout(() => this.photoEditorClose?.nativeElement.focus());
     } catch (error) {
       this.photoEditorError = this.errorMessage(error);
       this.photoEditorTarget = null;
@@ -625,11 +664,13 @@ export class ProfilePage implements OnInit, OnDestroy {
     const url = target === 'avatar' ? this.imagePreviewUrl : this.coverPreviewUrl;
     if (!url) { this.openPhotoPicker(target); return; }
     this.photoMenu = null;
+    this.photoEditorTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.photoEditorBlob = null;
     this.setPhotoEditorUrl(url);
     this.photoEditorTarget = target;
     this.photoEditorError = '';
     this.setPhotoPosition(target === 'avatar' ? this.profile?.avatarPosition : this.profile?.coverPosition);
+    setTimeout(() => this.photoEditorClose?.nativeElement.focus());
   }
 
   async savePhotoEditor(): Promise<void> {
@@ -680,12 +721,15 @@ export class ProfilePage implements OnInit, OnDestroy {
     }
   }
 
-  closePhotoEditor(): void {
+  closePhotoEditor(restoreFocus = true): void {
     if (this.photoEditorUrl && this.photoEditorUrl !== this.imagePreviewUrl && this.photoEditorUrl !== this.coverPreviewUrl) URL.revokeObjectURL(this.photoEditorUrl);
     this.photoEditorTarget = null;
     this.photoEditorUrl = null;
     this.photoEditorBlob = null;
     this.photoEditorError = '';
+    const trigger = this.photoEditorTrigger;
+    this.photoEditorTrigger = null;
+    if (restoreFocus && trigger?.isConnected) setTimeout(() => trigger.focus());
   }
 
   private setPhotoEditorUrl(url: string): void {
@@ -773,7 +817,9 @@ export class ProfilePage implements OnInit, OnDestroy {
     const existingId = kind === 'zodiac' ? this.chosenZodiacId : this.chosenArcanaId;
     const item = group.avatars.find((entry) => entry.id === existingId) ?? null;
     this.profileEditError = '';
+    this.symbolTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.symbolModal = { kind, item };
+    setTimeout(() => this.symbolClose?.nativeElement.focus());
   }
   symbolOptions(kind: 'zodiac' | 'arcana'): readonly SymbolOption[] {
     const group = PROFILE_AVATAR_GROUPS.find((entry) => entry.id === (kind === 'zodiac' ? 'zodiac' : 'arcana'))!;
@@ -805,7 +851,12 @@ export class ProfilePage implements OnInit, OnDestroy {
     if (this.mode === 'create') this.accounts.updateProfileDraft(this.symbolModal.kind === 'arcana' ? { arcanaId: null } : { zodiacId: null });
     this.closeSymbol();
   }
-  closeSymbol(): void { this.symbolModal = null; }
+  closeSymbol(): void {
+    this.symbolModal = null;
+    const trigger = this.symbolTrigger;
+    this.symbolTrigger = null;
+    if (trigger?.isConnected) setTimeout(() => trigger.focus());
+  }
   applySymbol(): void {
     if (!this.symbolModal?.item) return;
     const field = this.symbolModal.kind === 'zodiac' ? 'zodiacId' : 'arcanaId';
@@ -821,7 +872,7 @@ export class ProfilePage implements OnInit, OnDestroy {
       this.pendingSymbols = {};
     } else if (this.profile) this.profile = { ...this.profile, ...this.pendingSymbols };
     this.profileEditError = '';
-    this.symbolModal = null;
+    this.closeSymbol();
   }
   symbolDescription(id: string): string { return `Interpretação simbólica tradicional associada a ${this.avatarLabel(id)}. É uma referência cultural e estética, não uma afirmação científica sobre personalidade.`; }
   rarityLabel(rarity: AchievementRarity): string { return ({ common: 'Comum', uncommon: 'Incomum', rare: 'Rara', epic: 'Épica', legendary: 'Lendária', mythic: 'Mítica' })[rarity]; }
@@ -865,7 +916,7 @@ export class ProfilePage implements OnInit, OnDestroy {
     this.errors = { ...this.errors, zodiac: undefined };
   }
 
-  previousStep(): void { if (this.mode === 'create' && this.creationStep === 2) { void this.router.navigate(['/']); return; } if (this.creationStep > 1) this.creationStep = (this.creationStep - 1) as 1 | 2 | 3 | 4; }
+  previousStep(): void { if (this.mode === 'create' && this.creationStep === 2) { this.leaveProfileSetup(); return; } if (this.creationStep > 1) this.creationStep = (this.creationStep - 1) as 1 | 2 | 3 | 4; }
   goToStep(step: 1 | 2 | 3 | 4): void { if (step <= this.creationStep) this.creationStep = step; else if (step === this.creationStep + 1) this.nextStep(); }
 
   sampleArt(id: string): { src: string; alt: string; caption: string; number?: string } | null {

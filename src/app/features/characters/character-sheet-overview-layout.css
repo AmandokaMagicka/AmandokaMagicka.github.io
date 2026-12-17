@@ -1,0 +1,261 @@
+/* Refinement: independent column stacks keep short panels close to their pair. */
+.overview-grid {
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-template-areas:"attributes skills proficiencies features" "bottom bottom bottom bottom";
+  align-items:start;
+  gap:.55rem;
+}
+.overview-column { display:flex; flex-direction:column; align-self:start; gap:.55rem; min-width:0; }
+.ability-column { grid-area:attributes; }
+.skill-column { grid-area:skills; }
+.proficiency-column { grid-area:proficiencies; }
+.feature-column { grid-area:features; }
+.overview-bottom { display:grid; grid-area:bottom; grid-template-columns:minmax(0,1.08fr) minmax(0,1.6fr) minmax(0,1fr); align-items:start; gap:.55rem; min-width:0; }
+.overview-panel { position:relative; grid-area:auto; width:100%; margin:0; padding:.66rem .7rem; border-radius:7px; }
+.overview-panel h3 { min-height:25px; margin-bottom:.48rem; padding:0 1.7rem .4rem 0; font-size:clamp(.96rem,1.2vw,1.08rem); }
+.overview-panel .overview-edit { position:absolute; top:.55rem; right:.55rem; display:grid; place-items:center; width:25px; height:25px; margin:0; padding:0; border:1px solid transparent; border-radius:5px; background:transparent!important; color:transparent; font-size:0; cursor:pointer; appearance:none; }
+.overview-panel .overview-edit::after { content:'✎'; color:var(--gold-light,#d4b477); font:500 1rem/1 var(--font-body,'Segoe UI Symbol',sans-serif); }
+.overview-panel .overview-edit:hover,.overview-panel .overview-edit:focus-visible { border-color:rgba(212,180,119,.48); background:rgba(110,74,142,.18)!important; outline-offset:2px; }
+.attack-panel>.overview-edit:nth-last-child(2) { right:2.2rem; }
+.icon-edit { display:grid; flex:none; place-items:center; width:28px; height:28px; border:1px solid rgba(212,180,119,.36); border-radius:6px; background:rgba(19,16,23,.7); color:var(--gold-light,#d4b477); cursor:pointer; }
+.icon-edit svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.profile-title-row { display:flex; align-items:center; justify-content:center; gap:.35rem; min-width:0; }
+.profile-heading { padding-bottom:.58rem; }
+.profile-heading h2 { font-size:clamp(1.2rem,1.8vw,1.65rem); }
+.profile-details { gap:.12rem; }
+.profile-details p { grid-template-columns:16px minmax(0,1fr); align-items:center; gap:.4rem; padding:.25rem .12rem; border-bottom-color:rgba(221,211,190,.14); font-size:.83rem; }
+.profile-details p svg { width:15px; height:15px; fill:none; stroke:#d4b477; stroke-width:1.45; stroke-linecap:round; stroke-linejoin:round; }
+.overview-portrait { min-height:0; border-radius:7px; background:radial-gradient(ellipse at 50% 75%,rgba(110,74,142,.22),transparent 55%),#100d15; }
+.overview-portrait app-miniature-composition { display:grid; place-items:center; }
+.ability-list { grid-template-columns:minmax(0,1fr); gap:.05rem; }
+.ability-score { grid-template-columns:57px minmax(0,1fr) 48px; justify-items:stretch; align-items:center; gap:.3rem; padding:.25rem .08rem; border:0; border-bottom:1px solid rgba(212,180,119,.19); border-radius:0; background:transparent; text-align:left; }
+.ability-score span { display:grid; min-height:34px; place-items:center; padding:.12rem .25rem; border:1px solid rgba(212,180,119,.7); border-radius:5px 2px 5px 2px; background:linear-gradient(135deg,rgba(110,74,142,.15),rgba(14,12,18,.72)); color:#efdbb7; font:500 .79rem/1 var(--font-display,Georgia,serif); letter-spacing:.02em; }
+.ability-score b { color:#f2e4cc; font-size:1.42rem; text-align:center; }
+.ability-score small { justify-self:end; min-width:2.45rem; padding:.2rem .3rem; border-color:rgba(212,180,119,.28); border-radius:5px; background:rgba(16,14,20,.82); color:#eddbb8; font-size:.76rem; text-align:center; }
+.combat-band { border-radius:7px; }
+.hp-summary { gap:.48rem; }
+.hp-summary strong { font-size:clamp(1.25rem,1.8vw,1.62rem); }
+.hp-track { height:12px; border-radius:4px; background:linear-gradient(90deg,#171016,#120f15); box-shadow:inset 0 1px 3px #0009; }
+.hp-track span { border-radius:2px; }
+.combat-metrics>span { min-height:76px; gap:.14rem; border-radius:7px; padding:.4rem .38rem; }
+.combat-metrics>span b { color:#d3c7d6; font-size:.68rem; }
+.combat-metrics>span strong { color:#f3dfb8; font-size:clamp(1.28rem,1.75vw,1.58rem); }
+.combat-metrics>.armor-class { min-width:90px; min-height:88px; flex:0 0 92px; gap:0; border:0; clip-path:none; background:transparent; }
+.combat-metrics>.armor-class::before { position:absolute; inset:0; z-index:0; border:2px solid #c39d67; background:radial-gradient(ellipse at 50% 20%,#392b38,#17131d 74%); clip-path:polygon(50% 0,94% 16%,91% 73%,50% 100%,9% 73%,6% 16%); content:''; }
+.combat-metrics>.armor-class>* { position:relative; z-index:1; }
+.combat-metrics>.armor-class strong { font-size:1.8rem; }
+.metric-icon { display:grid; place-items:center; color:#d4b477; }
+.metric-icon svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.55; stroke-linecap:round; stroke-linejoin:round; }
+.combat-metrics>.armor-class .metric-icon { display:none; }
+.combat-metrics>.xp-metric { min-height:72px; }
+.combat-metrics .xp-track { border-radius:4px; }
+.combat-metrics>span small { color:#d0c2d5; font-size:.64rem; }
+.combat-metrics>.xp-metric { display:grid; grid-template-columns:auto auto auto minmax(70px,1fr) auto; align-items:center; min-width:100%; min-height:42px; flex:1 0 100%; gap:.42rem; padding:.3rem .52rem; }
+.combat-metrics>.xp-metric .metric-icon svg { width:15px; height:15px; }
+.combat-metrics>.xp-metric strong { font-size:1.05rem; }
+.combat-metrics>.xp-metric small { white-space:nowrap; }
+.combat-metrics>span:nth-child(4) { width:max-content; min-width:max-content; flex:0 0 max-content; }
+.combat-metrics>span:nth-child(4) strong { font-size:1rem; line-height:1.1; white-space:nowrap; }
+.combat-metrics>.armor-class .metric-icon { position:absolute; inset:.3rem .7rem; z-index:0; display:grid; opacity:.52; }
+.combat-metrics>.armor-class .metric-icon svg { width:100%; height:100%; stroke:#e4be80; stroke-width:1.05; }
+.combat-metrics>.armor-class::before { border:0; background:linear-gradient(transparent,#c39d6766); }
+.combat-metrics>.armor-class::after { position:absolute; inset:2px; z-index:0; clip-path:polygon(50% 0,94% 16%,91% 73%,50% 100%,9% 73%,6% 16%); background:radial-gradient(ellipse at 50% 20%,#392b38,#17131d 74%); content:''; }
+.combat-metrics>.armor-class>* { z-index:1; }
+.compact-list li,.detail-line,.feature-line,.language-copy,.inventory-line { font-size:.77rem; }
+.compact-list small,.weapon-line small,.casting-line span { color:#c5baca; }
+.training-mark { width:10px; height:10px; }
+
+@media(max-width:1100px) {
+  .overview-grid { display:grid; columns:auto; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-areas:"attributes skills" "proficiencies features" "bottom bottom"; }
+}
+@media(max-width:760px) {
+  .overview-grid { grid-template-columns:minmax(0,1fr); grid-template-areas:"attributes" "skills" "proficiencies" "features" "bottom"; gap:.45rem; }
+  .overview-bottom { grid-template-columns:minmax(0,1fr); gap:.45rem; }
+  .overview-column { gap:.45rem; }
+  .profile-title-row { justify-content:flex-start; }
+  .combat-metrics>.armor-class { min-width:80px; flex-basis:82px; }
+}
+@media(min-width:761px) and (max-width:850px) {
+  .combat-band { grid-template-columns:minmax(0,1fr); }
+  .combat-metrics>span { min-width:92px; flex-basis:100px; }
+  .combat-metrics>.armor-class { min-width:82px; flex-basis:84px; }
+}
+
+/* Shared card rhythm and named page areas. Long lists scroll below the fixed heading. */
+.sheet-board {
+  grid-template-columns:minmax(190px,.78fr) minmax(0,3.22fr);
+  grid-template-areas:"identity main";
+  align-items:start;
+}
+.sheet-profile { grid-area:identity; }
+.sheet-main {
+  grid-area:main;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-areas:"metrics" "panels" "story";
+  gap:.8rem;
+  min-width:0;
+}
+.combat-band { grid-area:metrics; }
+.overview-grid {
+  grid-area:panels;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-template-rows:420px 270px;
+  grid-template-areas:"attributes skills proficiencies features" "bottom bottom bottom bottom";
+  align-items:stretch;
+  gap:.75rem;
+  min-width:0;
+}
+.overview-column {
+  display:grid;
+  grid-template-rows:minmax(0,1fr);
+  align-self:stretch;
+  gap:.75rem;
+  min-width:0;
+  min-height:0;
+}
+.proficiency-column { grid-template-rows:repeat(2,minmax(0,1fr)); }
+.feature-column { grid-template-rows:repeat(2,minmax(0,1fr)); }
+.overview-bottom {
+  grid-area:bottom;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-areas:"attacks spells inventory";
+  align-items:stretch;
+  gap:.75rem;
+  min-width:0;
+  min-height:0;
+}
+.attack-panel { grid-area:attacks; }
+.spell-panel { grid-area:spells; }
+.inventory-panel { grid-area:inventory; }
+.overview-panel {
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr);
+  gap:.6rem;
+  width:100%;
+  height:100%;
+  min-width:0;
+  min-height:0;
+  box-sizing:border-box;
+  padding:.9rem;
+  border:1px solid rgba(212,180,119,.3);
+  border-radius:8px;
+}
+.overview-panel h3 {
+  min-height:50px;
+  margin:0;
+  padding:.05rem 2rem .5rem 0;
+  border-bottom:1px solid rgba(212,180,119,.28);
+  font-size:1.2rem;
+  line-height:1.25;
+}
+.overview-panel h3 svg { width:21px; height:21px; }
+.overview-panel-content {
+  min-width:0;
+  min-height:0;
+  height:100%;
+  overflow:auto;
+  overflow-x:hidden;
+  padding:2px .35rem 2px 1px;
+  overscroll-behavior:contain;
+  scrollbar-color:rgba(212,180,119,.42) rgba(17,15,21,.55);
+  scrollbar-width:thin;
+}
+.overview-panel-content::-webkit-scrollbar { width:8px; }
+.overview-panel-content::-webkit-scrollbar-track { border-radius:8px; background:rgba(17,15,21,.55); }
+.overview-panel-content::-webkit-scrollbar-thumb { border:2px solid rgba(17,15,21,.55); border-radius:8px; background:rgba(212,180,119,.42); }
+.overview-panel-content:focus-visible { outline:2px solid rgba(212,180,119,.75); outline-offset:2px; }
+.overview-panel .overview-edit { z-index:2; top:.65rem; right:.65rem; width:29px; height:29px; }
+.overview-panel .overview-edit::after { font-size:1.08rem; }
+.attack-panel .edit-equipment { right:2.65rem; }
+.attack-panel .edit-spells { right:.65rem; }
+.compact-list { grid-template-columns:minmax(0,1fr); }
+.compact-list li { font-size:.9rem; line-height:1.38; }
+.compact-list small,.weapon-line small,.casting-line span { font-size:.82rem; line-height:1.4; }
+.detail-line,.feature-line,.language-copy,.inventory-line { font-size:.9rem; line-height:1.45; }
+.subheading { font-size:.82rem; }
+.panel-pending { font-size:.96rem; line-height:1.45; }
+.panel-pending small { font-size:.82rem; }
+.proficiency-category { padding-block:.5rem; }
+.proficiency-category h4 { font-size:.88rem; }
+.proficiency-category p { font-size:.9rem; line-height:1.45; }
+.overview-bottom>.overview-panel { min-height:0; }
+.narrative-panel {
+  grid-area:story;
+  grid-template-rows:auto minmax(0,1fr);
+  height:300px;
+}
+.narrative-lines { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.65rem 1rem; }
+.narrative-lines p { display:flex; flex-direction:column; gap:.25rem; min-width:0; margin:.1rem 0; font-size:.92rem; line-height:1.5; }
+.narrative-lines b { font-size:.9rem; }
+.narrative-lines span { overflow-wrap:anywhere; }
+.narrative-lines .narrative-backstory { grid-column:1/-1; }
+.roll-action { min-height:38px; font-size:.82rem; }
+
+@media(max-width:1100px) {
+  .sheet-board { grid-template-columns:minmax(0,1fr); grid-template-areas:"identity" "main"; gap:.85rem; }
+  .sheet-profile {
+    grid-template-columns:minmax(135px,190px) minmax(0,1fr);
+    grid-template-areas:"portrait title" "portrait details";
+    align-items:center;
+    gap:.6rem 1rem;
+    padding:.65rem .25rem .9rem;
+    border-bottom:1px solid rgba(212,180,119,.28);
+  }
+  .overview-portrait { grid-area:portrait; max-width:190px; aspect-ratio:1; }
+  .profile-heading { grid-area:title; text-align:left; }
+  .profile-details { grid-area:details; }
+  .sheet-main { grid-template-areas:"metrics" "panels" "story"; }
+  .overview-grid {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:370px 370px 270px;
+    grid-template-areas:"attributes skills" "proficiencies features" "bottom bottom";
+  }
+  .overview-bottom { grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-areas:"attacks spells inventory"; }
+  .narrative-panel { height:300px; }
+}
+
+@media(max-width:760px) {
+  .sheet-profile { grid-template-columns:minmax(115px,150px) minmax(0,1fr); }
+  .overview-portrait { max-width:150px; }
+  .combat-band { grid-template-columns:minmax(0,1fr); }
+  .overview-grid {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto;
+    grid-template-areas:"attributes" "skills" "proficiencies" "features" "bottom";
+    gap:.65rem;
+  }
+  .overview-column { grid-template-rows:auto; gap:.65rem; }
+  .proficiency-column,.feature-column { grid-template-rows:auto; }
+  .overview-panel { height:auto; min-height:220px; padding:.9rem; }
+  .overview-panel-content { height:auto; max-height:none; overflow:visible; padding:0; overscroll-behavior:auto; }
+  .overview-bottom { grid-template-columns:minmax(0,1fr); grid-template-rows:auto; grid-template-areas:"attacks" "spells" "inventory"; gap:.65rem; }
+  .narrative-panel { height:300px; }
+  .narrative-lines { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+
+@media(max-width:560px) {
+  .sheet-profile { grid-template-columns:minmax(92px,120px) minmax(0,1fr); gap:.45rem .75rem; }
+  .overview-portrait { max-width:120px; }
+  .profile-heading h2 { font-size:1.3rem; }
+  .profile-details p { padding:.3rem .05rem; font-size:.84rem; }
+  .overview-panel { min-height:0; padding:.9rem; }
+  .overview-panel h3 { min-height:50px; font-size:1.16rem; }
+  .overview-panel-content { height:auto; max-height:none; overflow:visible; padding:0; overscroll-behavior:auto; }
+  .proficiency-column>.overview-panel,.feature-column>.overview-panel { min-height:180px; }
+  .ability-panel,.skill-panel { min-height:240px; }
+  .overview-bottom>.overview-panel { min-height:160px; }
+  .combat-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .combat-metrics>.xp-metric { grid-template-columns:auto auto minmax(55px,1fr) auto; }
+  .narrative-panel { height:auto; }
+  .narrative-panel .overview-panel-content { max-height:none; overflow:visible; padding-right:0; }
+  .narrative-lines { grid-template-columns:minmax(0,1fr); }
+  .narrative-lines .narrative-backstory { grid-column:auto; }
+  .ability-roll-actions .roll-action { min-height:38px; font-size:.78rem; }
+}
+
+@media(max-width:390px) {
+  .sheet-profile { grid-template-columns:84px minmax(0,1fr); }
+  .overview-portrait { max-width:84px; }
+  .profile-heading h2 { font-size:1.15rem; }
+  .narrative-panel .overview-panel-content { max-height:none; overflow:visible; }
+}

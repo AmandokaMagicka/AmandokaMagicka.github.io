@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { CATALOG_CATEGORIES, CATALOG_LOCALES, CatalogCategory, CatalogFile, CatalogLocale, CatalogLocaleBundle, CatalogManifest, DEFAULT_CATALOG_LOCALE, validateCatalogFile, validateCatalogLocale, validateCatalogManifest, validateCatalogReferences } from '../../../engine/catalog/catalog-types';
+import { SrdCatalogAdapter } from '../../../engine/catalog/srd-content-pack';
 import { PublicDataService } from './public-data.service';
 
 @Injectable({ providedIn: 'root' })
@@ -8,6 +9,7 @@ export class CatalogDataService {
   private readonly publicData = inject(PublicDataService);
   /** Static catalog files are immutable for this app version; keep one validated copy and retry failed loads. */
   private catalogBundlePromise?: Promise<{ manifest: CatalogManifest; catalogs: ReadonlyMap<CatalogCategory, CatalogFile> }>;
+  private srdAdapterPromise?: Promise<SrdCatalogAdapter>;
   private readonly localePromises = new Map<CatalogLocale, Promise<CatalogLocaleBundle>>();
 
   async loadBundle(locale: CatalogLocale = DEFAULT_CATALOG_LOCALE): Promise<{ manifest: CatalogManifest; catalogs: ReadonlyMap<CatalogCategory, CatalogFile>; locale: CatalogLocaleBundle }> {
@@ -55,6 +57,15 @@ export class CatalogDataService {
 
   async loadAll(): Promise<ReadonlyMap<CatalogCategory, CatalogFile>> {
     return (await this.loadCatalogBundle()).catalogs;
+  }
+
+  /** Provides the package projection on demand while preserving legacy catalog consumers. */
+  loadSrdAdapter(): Promise<SrdCatalogAdapter> {
+    if (this.srdAdapterPromise) return this.srdAdapterPromise;
+    const adapter = this.loadCatalogBundle().then(({ manifest, catalogs }) => new SrdCatalogAdapter(manifest, catalogs));
+    this.srdAdapterPromise = adapter;
+    void adapter.catch(() => { if (this.srdAdapterPromise === adapter) this.srdAdapterPromise = undefined; });
+    return adapter;
   }
 
   async load(category: CatalogCategory): Promise<CatalogFile> {

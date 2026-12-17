@@ -1,0 +1,12 @@
+{
+  "format": "amandoka-magicka.content-pack",
+  "schemaVersion": 1,
+  "kind": "content",
+  "id": "urn:amandoka:content-pack:33333333-3333-4333-8333-333333333336",
+  "version": "1.0.0",
+  "name": "Versão de regras incompatível",
+  "authors": ["Fixture"],
+  "rulesCompatibility": { "systemId": "dnd-2024", "rulesVersion": "SRD 5.2.0", "engineApi": { "minimum": 1, "maximumExclusive": 2 } },
+  "dependencies": [],
+  "records": []
+}

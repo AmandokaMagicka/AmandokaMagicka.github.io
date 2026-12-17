@@ -20,3 +20,27 @@
 @media(max-width:360px){.sheet-heading h1{font-size:2rem}.hero-metrics span{min-width:calc(50% - .3rem)}.ability-card{padding:.65rem .25rem}.skill-row{grid-template-columns:minmax(0,1fr) auto}.skill-row .quiet-action{grid-column:2}.action-controls{gap:.4rem}.action-controls input{width:58px}.action-controls .secondary-action,.action-controls .danger-action,.action-controls .quiet-action{padding:.48rem .52rem;font-size:.74rem}}
 
 .sheet-overview-links{display:flex;flex-wrap:wrap;gap:.7rem;margin:.65rem 0 1rem}.sheet-overview-links a{color:var(--gold-light,#d4b477)}
+.draft-sheet-notice{max-width:760px;margin:clamp(2rem,8vh,6rem) auto;padding:clamp(1.1rem,4vw,2rem);border:1px solid rgba(208,173,112,.38);background:linear-gradient(145deg,#28212e,#17141d);color:#eee6d8;box-shadow:0 12px 32px #05040a50}
+.draft-sheet-notice h1{margin:0 0 .6rem;color:#f1e7d4;font:500 clamp(1.5rem,4vw,2.15rem)/1.15 Georgia,serif}.draft-sheet-notice p{color:#d2c8d7;line-height:1.6}.draft-sheet-notice .primary-action{margin-top:.4rem}
+.sheet-roll-options{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem .7rem;margin:.55rem 0 .9rem;padding:.65rem .75rem;border:1px solid rgba(208,173,112,.19);background:rgba(23,21,28,.75);color:#d8c9ad;font-size:.78rem}
+.sheet-roll-options>label{color:#e1d5c0}.sheet-roll-options select,.sheet-roll-options input[type=number]{min-width:105px;min-height:38px;padding:.35rem .5rem;border:1px solid rgba(208,173,112,.34);background:#141218;color:#f3eee8;font:inherit}
+.sheet-roll-options .critical-damage-option{display:flex;align-items:center;gap:.4rem}.sheet-roll-options input[type=checkbox]{width:18px;height:18px;accent-color:#bb9362}
+.sheet-roll-options small{flex:1 1 100%;color:#bdb2c3;line-height:1.45}
+.roll-result{border-left-color:#9b75b2}
+.rest-panel{background:radial-gradient(ellipse at 0 0,rgba(110,74,142,.13),transparent 58%),linear-gradient(145deg,#25202d,#19171f)}
+.rest-panel .section-heading>span{color:#d9c48e;font-size:.78rem;white-space:nowrap}
+.rest-guidance{max-width:76ch;margin:0 0 .7rem;color:#c9c1ca;font-size:.82rem;line-height:1.5}
+.rest-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(135px,.55fr);align-items:center;gap:.55rem .8rem}
+.rest-controls>label{color:#d8c9ad;font-size:.8rem}.rest-controls select,.rest-controls input{width:100%;min-width:0;min-height:40px;padding:.4rem .55rem;border:1px solid rgba(208,173,112,.34);background:#141218;color:#f3eee8;font:inherit}
+.rest-controls>button{min-width:0}.rest-result{margin:.8rem 0 0;padding:.65rem .75rem;border-left:3px solid #8e76a4;background:#17151c;color:#eee1c3;font-size:.82rem;line-height:1.5}
+.catalog-description{grid-column:1/-1;color:#d7c9b1;font-size:.76rem;line-height:1.5}.catalog-description summary{width:max-content;max-width:100%;color:#dfc68f;cursor:pointer}.catalog-description summary:focus-visible{outline:2px solid #f0d596;outline-offset:3px}.catalog-description p{margin:.35rem 0;color:#cbc1ce;white-space:pre-line;overflow-wrap:anywhere}
+.inventory-actions :disabled,.inventory-controls :disabled{opacity:.48;cursor:not-allowed}
+@media(max-width:600px){
+  .sheet-roll-options{align-items:stretch}.sheet-roll-options>label:not(.critical-damage-option){flex:1 1 100%}.sheet-roll-options select,.sheet-roll-options input[type=number]{width:100%}
+  .rest-controls{grid-template-columns:minmax(0,1fr)}.rest-panel .section-heading{align-items:flex-start;flex-direction:column}.rest-panel .section-heading>span{white-space:normal}
+  .rest-controls>button{width:100%}
+}
+.item-actions>summary,.selected-spells>summary{width:max-content;max-width:100%;min-height:36px;padding:.45rem .65rem;border:1px solid rgba(208,173,112,.34);border-radius:5px;color:#e4cb96;background:#17151c;font-size:.78rem;cursor:pointer}
+.item-actions>summary:hover,.selected-spells>summary:hover{background:#221d2a}.item-actions>summary:focus-visible,.selected-spells>summary:focus-visible{outline:2px solid #f0d596;outline-offset:3px}
+.item-actions:not([open])>.inventory-actions,.selected-spells:not([open])>.spell-details{display:none}
+.selected-spells{display:grid;gap:.5rem}.spell-details{margin-top:.55rem}

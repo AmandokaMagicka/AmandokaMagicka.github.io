@@ -1,0 +1,342 @@
+<main class="content-pack-page" aria-labelledby="content-packs-title">
+  <app-page-header headingId="content-packs-title" eyebrow="FERRAMENTAS DE AUTORIA" title="Pacotes Homebrew"
+    description="Crie e mantenha pacotes locais por formulários guiados. Cada versão salva pode ser reaberta ou exportada como JSON válido.">
+    <button class="page-header__action page-header__action--primary" type="button" (click)="createPackage()"
+      [disabled]="library.status !== 'ready'">
+      <app-arcano-icon name="grimoire" />
+      Criar pacote
+    </button>
+    <span page-header-meta class="mode-indicator">Modo {{ modeLabel }}</span>
+  </app-page-header>
+
+  @if (message) { <p class="page-message success" role="status">{{ message }}</p> }
+  @if (error) { <p class="page-message error" role="alert">{{ error }}</p> }
+
+  @if (library.status === 'recovery-required') {
+    <section class="recovery-panel" aria-labelledby="recovery-title">
+      <h2 id="recovery-title">A biblioteca precisa de recuperação</h2>
+      @for (item of library.diagnostics; track item.code) {
+        <p>{{ item.message }} {{ item.remedy }}</p>
+      }
+      <p>Os bytes originais serão arquivados antes de criar uma biblioteca vazia.</p>
+      <button class="primary-action" type="button" (click)="recoverLibrary()">Arquivar e recuperar biblioteca</button>
+    </section>
+  } @else if (library.status === 'storage-unavailable') {
+    <section class="recovery-panel" role="alert">
+      <h2>Armazenamento local indisponível</h2>
+      @for (item of library.diagnostics; track item.code) { <p>{{ item.message }} {{ item.remedy }}</p> }
+    </section>
+  } @else if (library.status === 'sign-in-required') {
+    <section class="recovery-panel" role="alert">
+      <h2>Entre na conta local para abrir sua biblioteca</h2>
+      <p>Os pacotes são separados por conta neste dispositivo.</p>
+    </section>
+  }
+
+  <section class="official-package" aria-labelledby="official-package-title">
+    <div class="official-mark"><app-arcano-icon name="celestial-crest" /><span>Conteúdo oficial</span></div>
+    <div class="official-copy">
+      <h2 id="official-package-title">{{ officialPack?.name || 'D&D — SRD 5.2.1' }}</h2>
+      <p>Pacote SRD protegido · 872 registros · licença CC BY 4.0</p>
+      <small>Disponível para consulta pelo sistema. Esta página não altera seus dados ou versões.</small>
+    </div>
+    <span class="readonly-badge">Somente leitura</span>
+  </section>
+
+  @if (library.status === 'ready') {
+    <section class="library-section" aria-labelledby="library-title">
+      <div class="section-heading">
+        <div>
+          <p class="section-eyebrow">SUA CONTA LOCAL</p>
+          <h2 id="library-title">Pacotes personalizados</h2>
+        </div>
+        <p class="library-count">{{ activeCount }} ativos · {{ archivedCount }} arquivados</p>
+      </div>
+
+      <div class="library-tools" aria-label="Pesquisar e filtrar pacotes">
+        <label class="search-field">
+          <span aria-hidden="true">⌕</span>
+          <input type="search" [(ngModel)]="search" placeholder="Pesquisar pacotes" aria-label="Pesquisar pacotes" />
+        </label>
+        <label class="filter-field">Exibir
+          <select [(ngModel)]="filter" aria-label="Filtrar pacotes">
+            <option value="all">Todos</option>
+            <option value="active">Ativos</option>
+            <option value="archived">Arquivados</option>
+          </select>
+        </label>
+        <span class="result-count">{{ filteredPackages.length }} versões</span>
+      </div>
+
+      @if (filteredPackages.length) {
+        <div class="package-grid" aria-label="Pacotes personalizados salvos">
+          @for (entry of filteredPackages; track trackPackage($index, entry)) {
+            <article class="package-card" [class.package-card--archived]="entry.archived">
+              <div class="package-card__topline">
+                <span class="origin-badge"><app-arcano-icon name="grimoire" /> Personalizado local</span>
+                <span class="state-badge" [class.state-badge--archived]="entry.archived">
+                  {{ entry.archived ? 'Arquivado' : 'Ativo' }}
+                </span>
+              </div>
+              <h3>{{ entry.pack.name }}</h3>
+              <p class="package-description">{{ entry.pack.description || 'Sem descrição.' }}</p>
+              <dl class="package-facts">
+                <div><dt>Versão</dt><dd>{{ entry.pack.version }}</dd></div>
+                <div><dt>Autoria</dt><dd>{{ entry.pack.authors.join(', ') }}</dd></div>
+                <div><dt>Registros</dt><dd>{{ entry.pack.records.length }}</dd></div>
+              </dl>
+              @if (isAdvanced) {
+                <details class="technical-details">
+                  <summary>Detalhes técnicos</summary>
+                  <p><strong>ID:</strong> {{ entry.pack.id }}</p>
+                  <p><strong>Compatibilidade:</strong> {{ entry.pack.rulesCompatibility.systemId }} · {{ entry.pack.rulesCompatibility.rulesVersion }}</p>
+                  <p><strong>Schema:</strong> v{{ entry.pack.schemaVersion }} · suporte Homebrew avaliado por efeito</p>
+                </details>
+              }
+              <div class="package-actions" [attr.aria-label]="'Ações para ' + entry.pack.name + ' versão ' + entry.pack.version">
+                <button class="primary-action" type="button" (click)="editPackage(entry)">Abrir / nova versão</button>
+                <button class="quiet-action" type="button" (click)="editPackage(entry, true)">Renomear</button>
+                <button class="quiet-action" type="button" (click)="duplicatePackage(entry)">Duplicar</button>
+                <button class="quiet-action" type="button" (click)="exportPackage(entry.pack)">Exportar JSON</button>
+                <button class="quiet-action" type="button" (click)="archivePackage(entry)">
+                  {{ entry.archived ? 'Restaurar' : 'Arquivar' }}
+                </button>
+              </div>
+            </article>
+          }
+        </div>
+      } @else {
+        <section class="library-empty">
+          <app-arcano-icon name="arcane-quill" />
+          <h3>{{ search ? 'Nenhum pacote encontrado' : filter === 'archived' ? 'Nenhuma versão arquivada' : 'Sua biblioteca começa aqui' }}</h3>
+          <p>{{ search ? 'Ajuste a busca ou o filtro.' : 'Crie seu primeiro pacote local usando os campos guiados.' }}</p>
+          @if (!search && filter !== 'archived') {
+            <button class="primary-action" type="button" (click)="createPackage()">Criar pacote</button>
+          }
+        </section>
+      }
+      <p class="library-note">Arquivar mantém os dados e as versões que personagens e campanhas possam referenciar. Nenhuma mecânica Homebrew é ativada por esta biblioteca.</p>
+    </section>
+  }
+
+  @if (editor; as pack) {
+    <section class="package-editor" aria-labelledby="editor-title">
+      <div class="editor-heading">
+        <div>
+          <p class="section-eyebrow">{{ editorMode === 'create' ? 'NOVO PACOTE' : editorMode === 'duplicate' ? 'NOVA CÓPIA' : 'NOVA VERSÃO' }}</p>
+          <h2 id="editor-title">{{ editorMode === 'create' ? 'Criar pacote' : editorMode === 'duplicate' ? 'Duplicar pacote' : 'Editar pacote' }}</h2>
+          @if (editorSourceName) { <p>Base preservada: {{ editorSourceName }}</p> }
+        </div>
+        <app-arcano-icon name="arcane-quill" />
+      </div>
+
+      <p class="editor-intro">Preencha os campos. A biblioteca monta e valida o arquivo do pacote; não é necessário escrever código ou JSON.</p>
+
+      <form (ngSubmit)="savePackage()" aria-describedby="release-policy">
+        <div class="form-grid">
+          <label class="field field--wide" for="content-pack-name">Nome do pacote
+            <input #nameField id="content-pack-name" name="packageName" [ngModel]="pack.name" (ngModelChange)="setPackageName($event)" required maxlength="120" autocomplete="off" />
+          </label>
+          <label class="field" for="content-pack-version">Versão
+            <input id="content-pack-version" name="packageVersion" [ngModel]="pack.version" (ngModelChange)="setPackageVersion($event)" required maxlength="64" inputmode="decimal" aria-describedby="version-help" />
+          </label>
+          <label class="field" for="content-pack-kind">Tipo
+            <select id="content-pack-kind" name="packageKind" [ngModel]="pack.kind" (ngModelChange)="setPackageKind($event)">
+              <option value="content">Conteúdo</option>
+              <option value="ruleset">Conjunto de regras</option>
+              <option value="universe">Universo</option>
+            </select>
+          </label>
+          <small id="version-help" class="field-help field--wide">Cada versão salva é imutável. Alterações criam outra versão e preservam a anterior.</small>
+          <label class="field field--wide" for="content-pack-authors">Autoria <span>uma pessoa ou organização por linha</span>
+            <textarea id="content-pack-authors" name="packageAuthors" [(ngModel)]="authorsText" (ngModelChange)="onFormChange()" rows="2" maxlength="1936" required></textarea>
+          </label>
+          <label class="field field--wide" for="content-pack-description">Descrição
+            <textarea id="content-pack-description" name="packageDescription" [ngModel]="pack.description" (ngModelChange)="setPackageDescription($event)" rows="4" maxlength="4000"></textarea>
+          </label>
+        </div>
+
+        <fieldset class="form-group">
+          <legend>Licença e atribuição <span>opcionais</span></legend>
+          <div class="form-grid">
+            <label class="field" for="content-pack-license-spdx">Identificador SPDX
+              <input id="content-pack-license-spdx" name="licenseSpdx" [(ngModel)]="licenseSpdxId" (ngModelChange)="onFormChange()" maxlength="64" autocomplete="off" />
+            </label>
+            <label class="field" for="content-pack-license-url">URL da licença
+              <input id="content-pack-license-url" name="licenseUrl" [(ngModel)]="licenseUrl" (ngModelChange)="onFormChange()" type="url" maxlength="500" autocomplete="url" />
+            </label>
+            <label class="field field--wide" for="content-pack-license-attribution">Texto de atribuição
+              <textarea id="content-pack-license-attribution" name="licenseAttribution" [(ngModel)]="licenseAttribution" (ngModelChange)="onFormChange()" rows="2" maxlength="1000"></textarea>
+            </label>
+            <small class="field-help field--wide">Informe um identificador SPDX ou uma URL HTTPS para declarar uma licença.</small>
+          </div>
+        </fieldset>
+
+        <fieldset class="form-group">
+          <legend>Proveniência <span>opcional</span></legend>
+          <div class="form-grid">
+            <label class="field" for="content-pack-source-document">Documento ou origem
+              <input id="content-pack-source-document" name="sourceDocument" [(ngModel)]="provenance.documentId" (ngModelChange)="onFormChange()" maxlength="128" />
+            </label>
+            <label class="field" for="content-pack-source-reference">Referência
+              <input id="content-pack-source-reference" name="sourceReference" [(ngModel)]="provenance.reference" (ngModelChange)="onFormChange()" maxlength="500" />
+            </label>
+            <label class="field" for="content-pack-source-section">Seção
+              <input id="content-pack-source-section" name="sourceSection" [(ngModel)]="provenance.section" (ngModelChange)="onFormChange()" maxlength="200" />
+            </label>
+            <label class="field" for="content-pack-source-page">Página
+              <input id="content-pack-source-page" name="sourcePage" [(ngModel)]="provenance.page" (ngModelChange)="onFormChange()" type="number" min="1" max="100000" />
+            </label>
+          </div>
+          <small class="field-help">A proveniência é guardada em metadados inertes do pacote e não altera seus registros.</small>
+        </fieldset>
+
+        @if (isAdvanced) {
+          <details class="advanced-section" open>
+            <summary>Compatibilidade e metadados avançados</summary>
+            <div class="form-grid advanced-grid">
+              <label class="field" for="content-pack-system">Sistema de regras
+                <input id="content-pack-system" name="rulesSystem" [(ngModel)]="advancedCompatibility.systemId" (ngModelChange)="onFormChange()" maxlength="63" />
+              </label>
+              <label class="field" for="content-pack-rules-version">Versão das regras
+                <input id="content-pack-rules-version" name="rulesVersion" [(ngModel)]="advancedCompatibility.rulesVersion" (ngModelChange)="onFormChange()" maxlength="64" />
+              </label>
+              <label class="field" for="content-pack-engine-minimum">Engine API mínima
+                <input id="content-pack-engine-minimum" name="engineApiMinimum" [(ngModel)]="advancedCompatibility.minimum" (ngModelChange)="onFormChange()" type="number" min="1" max="1000000" />
+              </label>
+              <label class="field" for="content-pack-engine-maximum">Engine API exclusiva
+                <input id="content-pack-engine-maximum" name="engineApiMaximum" [(ngModel)]="advancedCompatibility.maximumExclusive" (ngModelChange)="onFormChange()" type="number" min="2" max="1000001" />
+              </label>
+              <p class="field-help field--wide">O app atual reconhece dnd-2024 / SRD 5.2.1 / Engine API 1. Outras declarações recebem diagnóstico de compatibilidade.</p>
+            </div>
+
+            <div class="package-links-editor">
+              <div class="metadata-heading">
+                <div><h3>Dependências</h3><p>Selecione releases exatas já disponíveis na biblioteca local ou o pacote SRD.</p></div>
+                <button class="quiet-action" type="button" (click)="addDependency()">Adicionar dependência</button>
+              </div>
+              @for (dependency of dependencyEntries; track $index) {
+                <div class="metadata-row">
+                  <label class="field" [for]="'dependency-' + $index">Pacote e versão
+                    <select [id]="'dependency-' + $index" [name]="'dependency' + $index"
+                      [ngModel]="packageIdentity(dependency)" (ngModelChange)="setDependency($index, $event)">
+                      <option value="">Escolha um pacote</option>
+                      @for (choice of dependencyOptions; track packageIdentity(choice)) {
+                        <option [value]="packageIdentity(choice)">{{ choice.name }} · {{ choice.version }}</option>
+                      }
+                    </select>
+                  </label>
+                  <button class="remove-field" type="button" (click)="removeDependency($index)" [attr.aria-label]="'Remover dependência ' + (dependency.packageId || 'sem seleção')">Remover</button>
+                </div>
+              }
+              @if (!dependencyEntries.length) { <p class="field-help">Nenhuma dependência declarada.</p> }
+            </div>
+
+            <div class="package-links-editor">
+              <div class="metadata-heading">
+                <div><h3>Conflitos</h3><p>Declare pacotes que não devem integrar o mesmo conjunto.</p></div>
+                <button class="quiet-action" type="button" (click)="addConflict()">Adicionar conflito</button>
+              </div>
+              @for (conflict of conflictEntries; track $index) {
+                <div class="metadata-row conflict-row">
+                  <label class="field" [for]="'conflict-' + $index">Pacote incompatível
+                    <select [id]="'conflict-' + $index" [name]="'conflict' + $index"
+                      [ngModel]="conflict.packageId" (ngModelChange)="setConflict($index, $event)">
+                      <option value="">Escolha um pacote</option>
+                      @for (choice of conflictOptions; track choice.packageId) {
+                        <option [value]="choice.packageId">{{ choice.name }}</option>
+                      }
+                    </select>
+                  </label>
+                  <label class="field" [for]="'conflict-reason-' + $index">Motivo
+                    <input [id]="'conflict-reason-' + $index" [name]="'conflictReason' + $index"
+                      [ngModel]="conflict.reason" (ngModelChange)="conflictReason($index, $event)" maxlength="250" />
+                  </label>
+                  <button class="remove-field" type="button" (click)="removeConflict($index)" [attr.aria-label]="'Remover conflito ' + (conflict.packageId || 'sem seleção')">Remover</button>
+                </div>
+              }
+              @if (!conflictEntries.length) { <p class="field-help">Nenhum conflito declarado.</p> }
+            </div>
+
+            <div class="metadata-editor">
+              <div class="metadata-heading">
+                <div><h3>Metadados adicionais</h3><p>Campos simples de texto, sem edição manual do JSON.</p></div>
+                <button class="quiet-action" type="button" (click)="addMetadataEntry()">Adicionar campo</button>
+              </div>
+              @if (metadataOpaqueCount) {
+                <p class="field-help">{{ metadataOpaqueCount }} campo(s) estruturado(s) existente(s) serão preservados sem alteração.</p>
+              }
+              @for (entry of metadataEntries; track $index) {
+                <div class="metadata-row">
+                  <label class="field" [for]="'metadata-key-' + $index">Chave
+                    <input [id]="'metadata-key-' + $index" [name]="'metadataKey' + $index" [(ngModel)]="entry.key" (ngModelChange)="onFormChange()" maxlength="128" />
+                  </label>
+                  <label class="field" [for]="'metadata-value-' + $index">Valor
+                    <input [id]="'metadata-value-' + $index" [name]="'metadataValue' + $index" [(ngModel)]="entry.value" (ngModelChange)="onFormChange()" maxlength="16000" />
+                  </label>
+                  <button class="remove-field" type="button" (click)="removeMetadataEntry($index)" [attr.aria-label]="'Remover metadado ' + (entry.key || 'sem nome')">Remover</button>
+                </div>
+              }
+              @if (!metadataEntries.length) { <p class="field-help">Nenhum campo de metadado adicional.</p> }
+            </div>
+          </details>
+        }
+
+        <app-record-catalog-editor [pack]="recordEditorPack" [referencePacks]="referencePacks" [advanced]="isAdvanced"
+          (recordsChange)="onRecordsChange($event)" (importPackage)="importRecordPackage($event)" />
+
+        <app-effect-editor [pack]="pack" [referencePacks]="referencePacks" [advanced]="isAdvanced"
+          (recordsChange)="onEffectRecordsChange($event)" />
+
+        <section class="release-policy" id="release-policy">
+          <strong>Versões preservam referências</strong>
+          <p>A edição cria uma nova release. Personagens, campanhas e saves continuam apontando para a versão exata que já utilizam.</p>
+          <p>Registros usam campos tipados e referências qualificadas. Efeitos DSL só executam com origem exata autorizada e capacidade suportada; salvar ou exportar não ativa pacotes.</p>
+        </section>
+
+        @if (validation) {
+          <section class="validation-panel" aria-labelledby="validation-title" aria-live="polite">
+            <h3 id="validation-title">Validação do pacote</h3>
+            <p [class.validation-good]="validation.report.structurallyValid && validation.resolutionReady">
+              {{ validation.report.structurallyValid ? 'Estrutura v1 válida' : 'Estrutura precisa de correção' }}
+              · {{ validation.resolutionReady ? 'resolução disponível' : 'resolução ou compatibilidade pendente' }}
+              · suporte mecânico avaliado por efeito e origem
+            </p>
+            @if (formDiagnostics.length) {
+              <ul>
+                @for (item of formDiagnostics; track item.code + item.path + item.message) {
+                  <li [attr.data-severity]="item.severity">
+                    <strong>{{ item.message }}</strong><span>{{ item.remedy }}</span>
+                    @if (isAdvanced) { <small>{{ item.code }} · {{ item.path }}</small> }
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p>Não há diagnósticos para esta versão.</p>
+            }
+          </section>
+        }
+
+        @if (error) { <p class="page-message error" role="alert">{{ error }}</p> }
+        @if (message) { <p class="page-message success" role="status">{{ message }}</p> }
+        <div class="editor-actions">
+          <button class="primary-action" type="submit" [disabled]="!dirty || saving">
+            {{ saving ? 'Salvando…' : editorMode === 'create' || editorMode === 'duplicate' ? 'Salvar pacote' : 'Salvar nova versão' }}
+          </button>
+          <button class="quiet-action" type="button" (click)="validatePackage()" [disabled]="validating || saving">
+            {{ validating ? 'Validando…' : 'Validar pacote' }}
+          </button>
+          <button class="quiet-action" type="button" (click)="exportPackage(pack)">Exportar JSON</button>
+          <button class="quiet-action" type="button" (click)="closeEditor()">Fechar editor</button>
+        </div>
+        @if (confirmDiscard) {
+          <div class="discard-confirm" role="group" aria-label="Confirmar descarte do rascunho">
+            <p>Há alterações sem salvar. Deseja descartá-las?</p>
+            <button class="quiet-action" type="button" (click)="confirmDiscard = false">Continuar editando</button>
+            <button class="danger-action" type="button" (click)="discardAndClose()">Descartar e fechar</button>
+          </div>
+        }
+      </form>
+    </section>
+  }
+</main>

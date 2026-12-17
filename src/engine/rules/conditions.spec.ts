@@ -67,6 +67,17 @@ describe('D&D 2024 conditions (F03-E)', () => {
     expect(CONDITION_EFFECT_CONTRACTS.some((item) => item.condition === 'petrified' && item.domain === 'damage' && item.execution === 'implemented')).toBe(true);
   });
 
+  it('keeps target-dependent attack effects pending for a targetless sheet roll', () => {
+    const attacker = put(createConditionState('hero'), app('invisible', 'invisible'), app('grappled', 'grappled'),
+      app('poisoned', 'poisoned'), app('exhaustion', 'exhaustion', 2));
+    const effects = deriveConditionAttackEffects(attacker, createConditionState('unknown-target'), {
+      targetId: 'unknown-target', distanceFeet: 0, ranged: false, targetKnown: false,
+    });
+    expect(effects.advantage).toEqual([]);
+    expect(effects.disadvantage.map((source) => source.name)).toEqual(['poisoned: Fonte poisoned']);
+    expect(effects.modifiers).toMatchObject([{ amount: -4 }]);
+  });
+
   it('derives Incapacitated and Prone, then keeps Prone after Unconscious expires', () => {
     let state = put(createConditionState('hero'), app('sleep', 'unconscious', undefined, { kind: 'event', eventId: 'wake' }));
     expect(activeConditions(state)).toEqual(new Set(['unconscious', 'incapacitated', 'prone']));

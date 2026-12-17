@@ -1,0 +1,42 @@
+:host{display:block}
+.experience-mode-selector{display:grid;gap:.65rem;padding:1rem;border:1px solid rgba(180,154,96,.34);background:#151219;color:var(--ivory)}
+.experience-mode-copy{display:grid;gap:.32rem}
+.experience-mode-copy .eyebrow{margin:0;color:var(--bronze);font-size:.6rem;letter-spacing:.14em}
+.experience-mode-copy h2,.experience-mode-copy h3,.experience-mode-copy p{margin:0}
+.experience-mode-copy h2,.experience-mode-copy h3{font:500 1.15rem var(--font-display)}
+.experience-mode-copy p{color:var(--text-muted);font-size:.8rem;line-height:1.5}
+.experience-mode-selector fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin:.1rem 0 0;padding:0;border:0}
+.experience-mode-selector legend{grid-column:1/-1;margin-bottom:.1rem;color:var(--ivory);font-size:.82rem}
+.experience-mode-option{display:flex;align-items:flex-start;gap:.65rem;min-height:76px;padding:.7rem;border:1px solid var(--line);background:#1b1721;color:var(--ivory);cursor:pointer}
+.experience-mode-option.recommended{border-color:#b08d5766}
+.experience-mode-option:has(input:checked){border-color:var(--aged-gold);background:linear-gradient(140deg,#2a2032,#19151d)}
+.experience-mode-option input{width:1rem;height:1rem;flex:0 0 auto;margin:.12rem 0 0;accent-color:var(--aged-gold)}
+.experience-mode-option-copy{display:grid;gap:.32rem}
+.experience-mode-option-copy>strong{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;color:var(--ivory);font-size:.9rem}
+.experience-mode-option-copy>strong small{color:var(--aged-gold);font-size:.61rem;font-weight:500}
+.experience-mode-option-copy>span{color:var(--text-muted);font-size:.8rem;line-height:1.5}
+.experience-mode-selector :focus-visible{outline:2px solid #ead08e;outline-offset:2px}
+.experience-mode-message{margin:0;color:#c9d4bb;font-size:.78rem}.experience-mode-message.error{color:#efb2ac}
+.experience-mode-selector.onboarding{grid-template-columns:minmax(220px,.8fr) minmax(0,1.5fr);align-items:center;gap:.8rem 1.2rem;width:min(1180px,calc(100% - 2rem));margin:.85rem auto 0;padding:.85rem 1rem;border-radius:6px;background:linear-gradient(120deg,#211a29,#17131d)}
+.experience-mode-selector.onboarding fieldset{gap:.55rem}
+.experience-mode-selector.onboarding .experience-mode-option{min-height:76px;padding:.62rem .72rem;background:#120f17;border-radius:5px}
+.experience-mode-selector.onboarding .experience-mode-option:hover{background:#251b30;border-color:var(--bronze)}
+.experience-mode-selector.onboarding .experience-mode-option-copy>strong{font:500 .95rem var(--font-display)}
+.experience-mode-selector.onboarding .experience-mode-option-copy>span{font-size:.7rem}
+@media(max-width:760px){.experience-mode-selector.onboarding{grid-template-columns:1fr;gap:.65rem;margin-top:.65rem;padding:.75rem}}
+@media(max-width:600px){.experience-mode-selector:not(.onboarding) fieldset{grid-template-columns:minmax(0,1fr)}.experience-mode-option{min-height:0}}
+@media(max-width:460px){.experience-mode-selector.onboarding fieldset{grid-template-columns:1fr}.experience-mode-selector.onboarding .experience-mode-option{min-height:0}}
+.experience-mode-selector .experience-mode-copy .eyebrow{font-size:.8rem;letter-spacing:.12em}
+.experience-mode-selector .experience-mode-copy p{font-size:1rem;line-height:1.6;color:#ddd6e3}
+.experience-mode-selector legend{font-size:1rem}
+.experience-mode-option{min-height:88px;padding:.8rem;border-color:#74697b}
+.experience-mode-option input{width:24px;height:24px;min-width:24px;min-height:24px}
+.experience-mode-option-copy>strong{font-size:1rem}
+.experience-mode-option-copy>strong small{font-size:.84rem;color:#f0d18b}
+.experience-mode-option-copy>span{font-size:.95rem;line-height:1.55;color:#ddd6e3}
+.experience-mode-selector :focus-visible{outline:3px solid #fff0b9;outline-offset:3px}
+.experience-mode-selector.onboarding .experience-mode-option-copy>span{font-size:.95rem}
+.experience-mode-selector.onboarding .experience-mode-option-copy>strong{font-size:1rem}
+.experience-mode-selector.onboarding .experience-mode-option{min-height:92px}
+.experience-mode-selector .experience-mode-message{font-size:.95rem}
+@media(max-width:600px){.experience-mode-option{min-height:64px}.experience-mode-selector.onboarding .experience-mode-option{min-height:64px}}

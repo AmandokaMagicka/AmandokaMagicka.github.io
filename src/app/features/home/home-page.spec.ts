@@ -29,6 +29,9 @@ describe('HomePage', () => {
         { provide: LocalAccountService, useValue: {
           get signedIn() { return signedIn(); },
           get activeNickname() { return signedIn() ? accountName() : null; },
+          get account() { return signedIn() ? { nickname: accountName(), createdAt: '2026-12-15T12:00:00.000Z' } : null; },
+          get experienceMode() { return 'standard'; },
+          onSessionChange: () => () => undefined,
         } },
         { provide: LocalProfileService, useValue: {
           revision: signal(0),
@@ -71,7 +74,7 @@ describe('HomePage', () => {
     const rendered = fixture.nativeElement as HTMLElement;
 
     expect(rendered.querySelector('.personal-home h1')?.textContent).toContain('Amanda');
-    expect(rendered.querySelector('.personal-primary-action')?.textContent).toContain('Criar personagem');
+    expect(rendered.querySelector('.personal-primary-action')?.textContent).toContain('Criar seu primeiro personagem');
     expect(rendered.querySelector('.personal-primary-action')?.getAttribute('href')).toBe('/personagens/criar');
     expect(rendered.querySelector('.character-count-row')?.textContent).toContain('0');
     expect(rendered.querySelector('.last-edit-row')?.textContent).toContain('Nenhum personagem salvo');

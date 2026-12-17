@@ -1,0 +1,12 @@
+{
+  "format": "amandoka-magicka.effect-dsl",
+  "schemaVersion": 1,
+  "id": "mismatched-target",
+  "trigger": "attack",
+  "target": "attacked-creature",
+  "preconditions": [{ "kind": "test-outcome", "outcome": "success" }],
+  "operations": [{ "op": "damage", "dice": { "count": 1, "faces": 6, "bonus": 0 }, "damageType": "fire", "target": "chosen-creature" }],
+  "duration": { "kind": "instant" },
+  "cost": { "action": "free", "resources": [] },
+  "stacking": { "policy": "replace", "maxStacks": 1 }
+}

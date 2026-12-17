@@ -1,0 +1,21 @@
+:host{display:block;min-width:0}
+.json-node{display:grid;gap:.45rem;min-width:0}
+.json-node--nested{padding:.55rem;border-left:2px solid rgba(198,165,112,.3);background:#ffffff04}
+.json-structure{display:grid;gap:.55rem;min-width:0;margin:0;padding:.65rem;border:1px solid #ffffff20}
+.json-structure legend{padding:0 .3rem;color:#d9c58f;font-size:.7rem}
+.json-entry{display:grid;grid-template-columns:minmax(8rem,.7fr) auto;align-items:end;gap:.5rem;min-width:0;padding:.5rem;border:1px solid #ffffff15;background:#100e15}
+.json-entry app-record-json-node{grid-column:1/-1}
+.json-entry--array{grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+.json-entry--array app-record-json-node{grid-column:2}
+.json-index{color:var(--text-faint);font-size:.7rem}
+.json-key,.json-value,.json-kind{display:grid;gap:.25rem;min-width:0;color:var(--text-muted);font-size:.67rem;font-weight:600}
+.json-key input,.json-value input,.json-kind select{width:100%;min-width:0;min-height:44px;padding:.5rem .6rem;border:1px solid #ffffff2d;border-radius:2px;color:var(--old-ivory);background:#100e15;font:400 .78rem/1.4 var(--font-body)}
+.json-check{display:flex;align-items:center;gap:.55rem;min-height:44px;color:var(--old-ivory);font-size:.75rem}
+.json-check input{width:20px;height:20px;accent-color:var(--arcano-violet)}
+.json-null{align-self:center;color:var(--text-faint);font-size:.72rem}
+.json-add-row{display:grid;grid-template-columns:minmax(8rem,1fr) minmax(7rem,.6fr) auto;align-items:end;gap:.5rem}
+.json-add{min-height:44px;padding:.45rem .65rem;border:1px solid rgba(198,165,112,.5);color:#ead6a7;background:rgba(198,165,112,.08);cursor:pointer}
+.json-remove{min-height:44px;padding:.4rem .6rem;border:1px solid #a84e55;color:#f1bcbc;background:transparent;cursor:pointer}
+.json-error{grid-column:1/-1;margin:0;color:#f5c3c1;font-size:.7rem}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e5c77d;outline-offset:2px}
+@media(max-width:560px){.json-add-row{grid-template-columns:1fr}.json-entry,.json-entry--array{grid-template-columns:1fr}.json-entry app-record-json-node,.json-entry--array app-record-json-node{grid-column:1}.json-entry--array .json-index{display:none}}

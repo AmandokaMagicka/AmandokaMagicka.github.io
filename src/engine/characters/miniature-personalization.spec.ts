@@ -18,7 +18,7 @@ function item(
   return {
     id, name: id, category,
     asset: { path: `assets/miniatures/components/${category}/${id.split('.').at(-1)}.png`, format: 'png', transparency: 'alpha' },
-    order: ({ body: 10, 'skin-tone': 20, face: 30, eyes: 40, hair: 50, beard: 60,
+    order: ({ body: 10, 'skin-tone': 20, face: 30, eyes: 40, makeup: 45, hair: 50, beard: 60,
       'species-trait': 70, clothing: 80, armor: 90, weapon: 100, shield: 110, accessory: 120 } as Record<MiniatureCatalogComponent['category'], number>)[category],
     availability, artworkStatus,
     dimensions: { width: MINIATURE_CANVAS_SIZE, height: MINIATURE_CANVAS_SIZE }, position: { x: 0, y: 0 },
@@ -39,6 +39,10 @@ function makeCatalog(): MiniatureCatalog {
     item('face.scarred', 'face'),
     item('eyes.default', 'eyes', { ...baseCompatibility, requiresComponentIds: ['face.default'] }, { iris: '#00ff00' }, [
       { id: 'eyes.violet', name: 'Violetas', colors: { iris: '#754a9d' } },
+    ]),
+    item('makeup.eyeliner', 'makeup', baseCompatibility, { liner: '#201c23' }, [
+      { id: 'liner.black', name: 'Preto', colors: { liner: '#201c23' } },
+      { id: 'liner.blue', name: 'Azul', colors: { liner: '#5387bc' } },
     ]),
     item('hair.short', 'hair', { ...baseCompatibility, requiresComponentIds: ['face.default'] }, { hair: '#00ffff' }, [
       { id: 'hair.silver', name: 'Prateado', colors: { hair: '#c5c3cc' } },
@@ -105,6 +109,18 @@ describe('miniature appearance personalization rules', () => {
     expect(appearance.layers.some((entry) => entry.component === 'hair')).toBe(true);
   });
 
+  it('adds and removes makeup independently while preserving structural eyes', () => {
+    const catalog = makeCatalog();
+    const eyeliner = catalog.categories.makeup[0];
+    let appearance = restoreDefaultMiniatureAppearance(catalog, 'species.human');
+    appearance = selectMiniatureComponent(appearance, catalog, eyeliner.id, 'species.human');
+    expect(appearance.layers.find((entry) => entry.component === 'eyes')?.asset.id).toBe('eyes.default');
+    expect(appearance.layers.find((entry) => entry.component === 'makeup')?.asset.id).toBe(eyeliner.id);
+    appearance = removeMiniatureComponent(appearance, catalog, 'makeup', 'species.human');
+    expect(appearance.layers.some((entry) => entry.component === 'makeup')).toBe(false);
+    expect(appearance.layers.find((entry) => entry.component === 'eyes')?.asset.id).toBe('eyes.default');
+  });
+
   it('applies only catalog-listed color variants and rejects unknown colors or equipment categories', () => {
     const catalog = makeCatalog();
     let appearance = restoreDefaultMiniatureAppearance(catalog, 'species.human');
@@ -119,12 +135,13 @@ describe('miniature appearance personalization rules', () => {
       .toMatchObject({ code: 'component-unavailable' });
   });
 
-  it('removes dependent face details when their face layer is cleared', () => {
+  it('preserves dependent layers when their parent is cleared', () => {
     const catalog = makeCatalog();
     let appearance = restoreDefaultMiniatureAppearance(catalog, 'species.human');
     appearance = selectMiniatureComponent(appearance, catalog, 'hair.short', 'species.human');
     appearance = removeMiniatureComponent(appearance, catalog, 'face', 'species.human');
-    expect(appearance.layers.map((layer) => layer.component)).toEqual(['body', 'skin-tone']);
+    expect(appearance.layers.map((layer) => layer.component)).toEqual(['body', 'skin-tone', 'eyes', 'hair']);
+    expect(getCompatibleMiniatureComponents(appearance, catalog, 'hair', 'species.human')).toEqual([]);
   });
 
   it('restores a catalog-derived default and reconciles body type and species changes without losing valid choices', () => {
@@ -134,23 +151,34 @@ describe('miniature appearance personalization rules', () => {
     appearance = selectMiniatureComponent(appearance, catalog, 'trait.human-mark', 'species.human');
     appearance = selectMiniatureBodyType(appearance, catalog, 'humanoid-small', 'species.human');
     expect(appearance.bodyTypeId).toBe('humanoid-small');
-    expect(appearance.layers.map((layer) => layer.component)).toEqual(['body', 'skin-tone', 'face', 'eyes', 'hair']);
+    expect(appearance.layers.map((layer) => layer.component)).toEqual(['skin-tone', 'face', 'eyes', 'hair', 'species-trait', 'body']);
     expect(appearance.layers.find((layer) => layer.component === 'body')?.asset.id).toBe('body.small');
     expect(appearance.layers.find((layer) => layer.component === 'face')?.asset.id).toBe('face.default');
 
     appearance = reconcileMiniatureAppearance(appearance, catalog, undefined);
-    expect(appearance.layers.map((layer) => layer.component)).toEqual(['body', 'skin-tone', 'face', 'eyes', 'hair']);
+    expect(appearance.layers.map((layer) => layer.component)).toEqual(['skin-tone', 'face', 'eyes', 'hair', 'species-trait', 'body']);
     const reset = restoreDefaultMiniatureAppearance(catalog, 'species.human', 'humanoid-small');
     expect(reset.bodyTypeId).toBe('humanoid-small');
     expect(reset.layers.map((layer) => layer.asset.id)).toEqual(['body.small', 'skin.base', 'face.default', 'hair.short', 'eyes.default']);
   });
 
-  it('removes stale assets and keeps legacy appearances without invented artwork', () => {
+  it('preserves stale references and colors for diagnosis or later catalog recovery', () => {
     const catalog = makeCatalog();
     const legacy = { formatVersion: 1 as const, layers: [] };
     expect(reconcileMiniatureAppearance(legacy, catalog, 'species.human')).toMatchObject({ bodyTypeId: 'humanoid-standard', layers: [] });
-    const invalidLayer = layer(item('asset.gone', 'accessory'));
+    const invalidLayer = { ...layer(item('asset.gone', 'accessory')), colors: { surface: '#aa33ff' } };
     const stale = reconcileMiniatureAppearance({ ...legacy, layers: [invalidLayer] }, catalog, 'species.human');
-    expect(stale.layers).toEqual([]);
+    expect(stale.layers).toEqual([invalidLayer]);
+  });
+
+  it('preserves registered components that become pending or incompatible', () => {
+    const catalog = makeCatalog();
+    const appearance = restoreDefaultMiniatureAppearance(catalog, 'species.human');
+    const reference = appearance.layers.find((item) => item.component === 'hair')!;
+    const pendingCatalog = structuredClone(catalog);
+    pendingCatalog.categories.hair.find((item) => item.id === 'hair.short')!.artworkStatus = 'pending';
+    expect(reconcileMiniatureAppearance(appearance, pendingCatalog, 'species.human').layers).toContainEqual(reference);
+    const incompatible = reconcileMiniatureAppearance(appearance, catalog, 'species.dragonborn');
+    expect(incompatible.layers).toContainEqual(reference);
   });
 });

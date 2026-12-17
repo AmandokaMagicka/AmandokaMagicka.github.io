@@ -1,0 +1,22 @@
+{
+  "format": "amandoka-magicka.effect-dsl",
+  "schemaVersion": 1,
+  "id": "too-many-operations",
+  "trigger": "attack",
+  "target": "self",
+  "preconditions": [],
+  "operations": [
+    { "op": "modifier", "target": "test-roll", "amount": 1 },
+    { "op": "modifier", "target": "test-roll", "amount": 1 },
+    { "op": "modifier", "target": "test-roll", "amount": 1 },
+    { "op": "modifier", "target": "test-roll", "amount": 1 },
+    { "op": "modifier", "target": "test-roll", "amount": 1 },
+    { "op": "modifier", "target": "test-roll", "amount": 1 },
+    { "op": "modifier", "target": "test-roll", "amount": 1 },
+    { "op": "modifier", "target": "test-roll", "amount": 1 },
+    { "op": "modifier", "target": "test-roll", "amount": 1 }
+  ],
+  "duration": { "kind": "instant" },
+  "cost": { "action": "free", "resources": [] },
+  "stacking": { "policy": "replace", "maxStacks": 1 }
+}

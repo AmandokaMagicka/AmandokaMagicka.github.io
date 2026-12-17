@@ -1,0 +1,233 @@
+<section class="effect-simulator" aria-labelledby="effect-simulator-title">
+  <div class="effect-simulator__heading">
+    <div>
+      <p class="effect-simulator__eyebrow">AMBIENTE DESCARTÁVEL</p>
+      <h3 id="effect-simulator-title">Simular efeito</h3>
+      <p>Teste uma declaração com um personagem de fixture antes de usá-la em jogo.</p>
+    </div>
+    <span class="effect-simulator__badge">Não salva personagens ou campanhas</span>
+  </div>
+
+  <p class="effect-simulator__notice" role="note">
+    A prévia usa o mesmo motor mecânico e a mesma DSL do runtime. O pacote não é ativado e nenhum dado real é alterado.
+  </p>
+
+  @if (!choices.length) {
+    <div class="effect-simulator__empty">
+      <strong>Nenhum efeito disponível para simulação.</strong>
+      <span>Crie ou salve uma declaração em um registro deste pacote.</span>
+    </div>
+  } @else {
+    <div class="effect-simulator__selection">
+      <label for="simulation-effect">Efeito personalizado
+        <select id="simulation-effect" [ngModel]="selectedEffectKey" (ngModelChange)="selectEffect($event)" [ngModelOptions]="{standalone:true}">
+          @for (choice of choices; track choice.key) {
+            <option [value]="choice.key">{{ choice.label }}{{ choice.validation.valid ? '' : ' · DSL inválida' }}</option>
+          }
+        </select>
+      </label>
+      @if (selectedChoice; as choice) {
+        <p class="effect-simulator__source">Origem: <strong>{{ sourceLabel(choice) }}</strong></p>
+        <p class="effect-simulator__readiness" [class.effect-simulator__readiness--blocked]="!choice.validation.valid || !capability?.mechanicallyExecutable" aria-live="polite">
+          {{ executionStatus }}
+        </p>
+        @if (!choice.validation.valid) {
+          <ul class="effect-simulator__diagnostics" role="alert">
+            @for (diagnostic of choice.validation.diagnostics; track diagnostic.path + diagnostic.code) {
+              <li>{{ diagnostic.message }} @if (advanced) { <small>{{ diagnostic.path }} · {{ diagnostic.code }}</small> }</li>
+            }
+          </ul>
+        } @else if (capability && !capability.mechanicallyExecutable) {
+          <p class="effect-simulator__help">A DSL é válida. O motor mantém este efeito bloqueado porque uma ou mais capacidades ainda não têm consumidor seguro.</p>
+        }
+      }
+    </div>
+
+    @if (selectedChoice) {
+      <div class="effect-simulator__scenario" aria-labelledby="simulation-scenario-title">
+        <h4 id="simulation-scenario-title">Cenário isolado</h4>
+        <div class="effect-simulator__grid">
+          <label for="simulation-type">Teste
+            <select id="simulation-type" [(ngModel)]="testType" [ngModelOptions]="{standalone:true}">
+              <option value="ability">Teste de atributo</option>
+              @if (advanced) { <option value="saving-throw">Salvaguarda</option> }
+            </select>
+          </label>
+          <label for="simulation-ability">Atributo
+            <select id="simulation-ability" [(ngModel)]="ability" [ngModelOptions]="{standalone:true}">
+              @for (item of abilities; track item) { <option [value]="item">{{ abilityLabels[item] }}</option> }
+            </select>
+          </label>
+          <label for="simulation-score">Valor de {{ abilityLabels[ability] }}
+            <input id="simulation-score" type="number" min="1" max="30" step="1" [ngModel]="scoreValue"
+              (ngModelChange)="setScore(ability, $event)" [ngModelOptions]="{standalone:true}" />
+          </label>
+          <label for="simulation-dc">Classe de dificuldade
+            <input id="simulation-dc" type="number" min="1" max="40" step="1" [(ngModel)]="difficultyClass" [ngModelOptions]="{standalone:true}" />
+          </label>
+          <label for="simulation-d20">D20 controlado
+            <input id="simulation-d20" type="number" min="1" max="20" step="1" [(ngModel)]="d20" [ngModelOptions]="{standalone:true}" />
+            <small>O mesmo resultado é fornecido à execução sem efeito e à execução com efeito.</small>
+          </label>
+        </div>
+
+        @if (advanced) {
+          <details class="effect-simulator__advanced" open>
+            <summary>Snapshot e relógio do fixture</summary>
+            <div class="effect-simulator__grid">
+              <label for="simulation-level">Nível do fixture
+                <input id="simulation-level" type="number" min="1" max="20" step="1" [(ngModel)]="level" [ngModelOptions]="{standalone:true}" />
+              </label>
+              <label for="simulation-applications">Aplicações para testar stacking
+                <input id="simulation-applications" type="number" min="1" max="10" step="1" [(ngModel)]="activationCount" [ngModelOptions]="{standalone:true}" />
+              </label>
+              <label for="simulation-activation-turn">Turno ao ativar no fixture
+                <input id="simulation-activation-turn" type="number" min="0" step="1" [(ngModel)]="activationTurn" [ngModelOptions]="{standalone:true}" />
+              </label>
+              <label for="simulation-test-turn">Turno do teste
+                <input id="simulation-test-turn" type="number" min="0" [attr.min]="activationTurn" step="1" [(ngModel)]="testTurn" [ngModelOptions]="{standalone:true}" />
+              </label>
+              <label for="simulation-activation-minute">Minuto ao ativar no fixture
+                <input id="simulation-activation-minute" type="number" min="0" step="1" [(ngModel)]="activationMinute" [ngModelOptions]="{standalone:true}" />
+              </label>
+              <label for="simulation-test-minute">Minuto do teste
+                <input id="simulation-test-minute" type="number" min="0" [attr.min]="activationMinute" step="1" [(ngModel)]="testMinute" [ngModelOptions]="{standalone:true}" />
+              </label>
+            </div>
+
+            <div class="effect-simulator__snapshot">
+              <h5>Atributos no snapshot</h5>
+              <div class="effect-simulator__score-grid">
+                @for (item of abilities; track item) {
+                  <label [for]="'simulation-score-' + item">{{ abilityLabels[item] }}
+                    <input [id]="'simulation-score-' + item" type="number" min="1" max="30" step="1" [ngModel]="scores[item]"
+                      (ngModelChange)="setScore(item, $event)" [ngModelOptions]="{standalone:true}" />
+                  </label>
+                }
+              </div>
+            </div>
+
+            <div class="effect-simulator__snapshot">
+              <h5>Condições presentes</h5>
+              <div class="effect-simulator__condition-grid">
+                @for (condition of conditionOptions; track condition) {
+                  <label [for]="'simulation-condition-' + condition">
+                    <input [id]="'simulation-condition-' + condition" type="checkbox" [checked]="isConditionSelected(condition)"
+                      (change)="setCondition(condition, $any($event.target).checked)" />
+                    {{ conditionLabels[condition] }}
+                  </label>
+                }
+              </div>
+            </div>
+
+            @if (resourcePreconditions.length) {
+              <div class="effect-simulator__snapshot">
+                <h5>Recursos disponíveis no snapshot</h5>
+                <div class="effect-simulator__grid">
+                  @for (resource of resourcePreconditions; track resource.resourceId) {
+                    <label [for]="'simulation-resource-' + resource.resourceId">{{ resource.resourceId }} · mínimo exigido {{ resource.minimum }}
+                      <input [id]="'simulation-resource-' + resource.resourceId" type="number" min="0" max="100" step="1"
+                        [ngModel]="resourceValues[resource.resourceId] ?? 0" (ngModelChange)="setResource(resource.resourceId, $event)"
+                        [ngModelOptions]="{standalone:true}" />
+                    </label>
+                  }
+                </div>
+              </div>
+            }
+          </details>
+        }
+
+        @if (selectedEffect) {
+          <dl class="effect-simulator__declared">
+            <div><dt>Custo declarado</dt><dd>{{ costLabel(selectedEffect) }}</dd></div>
+            <div><dt>Duração declarada</dt><dd>{{ durationLabel(selectedEffect) }}</dd></div>
+            <div><dt>Acumulação declarada</dt><dd>{{ stackingLabel(selectedEffect) }}</dd></div>
+          </dl>
+        }
+      </div>
+
+      <div class="effect-simulator__actions">
+        <button class="effect-simulator__run" type="button" (click)="simulate()">Simular com estes valores</button>
+        <button class="effect-simulator__clear" type="button" (click)="clearSimulation()" [disabled]="!simulation">Limpar resultado</button>
+      </div>
+      @if (error) { <p class="effect-simulator__error" role="alert">{{ error }}</p> }
+
+      @if (simulation; as result) {
+        <section class="effect-simulator__result" aria-labelledby="simulation-result-title" aria-live="polite">
+          <h4 id="simulation-result-title">Resultado da simulação</h4>
+          @if (result.status === 'invalid') {
+            <p class="effect-simulator__result-status effect-simulator__result-status--blocked">A DSL não é estruturalmente válida; nenhum teste foi executado.</p>
+            <ul class="effect-simulator__diagnostics">
+              @for (diagnostic of result.structuralDiagnostics; track diagnostic.path + diagnostic.code) {
+                <li>{{ diagnostic.message }} @if (advanced) { <small>{{ diagnostic.path }} · {{ diagnostic.code }}</small> }</li>
+              }
+            </ul>
+          } @else if (result.status === 'blocked') {
+            <p class="effect-simulator__result-status effect-simulator__result-status--blocked">
+              {{ result.structurallyValid && !result.mechanicallyExecutable ? 'Estruturalmente válido, mas não executável pelo runtime atual.' : 'O cenário excedeu um limite seguro do runtime.' }}
+            </p>
+            <ul class="effect-simulator__diagnostics">
+              @for (diagnostic of result.diagnostics; track diagnostic.code + diagnostic.message) {
+                <li>{{ diagnostic.message }} @if (advanced) { <small>{{ diagnostic.code }}</small> }</li>
+              }
+            </ul>
+          } @else {
+            <p class="effect-simulator__result-status">Teste concluído no sandbox. Nenhum pacote foi ativado e nenhum dado real foi salvo.</p>
+            <div class="effect-simulator__result-grid">
+              <article>
+                <h5>Antes · sem efeito</h5>
+                <p><strong>{{ result.before?.total }}</strong> contra CD {{ result.before?.difficultyClass?.value }} · {{ result.before?.success ? 'sucesso' : 'falha' }}</p>
+                <small>D20 controlado: {{ result.before?.dice?.used }}</small>
+              </article>
+              <article>
+                <h5>Depois · com efeito</h5>
+                <p><strong>{{ result.after?.total }}</strong> contra CD {{ result.after?.difficultyClass?.value }} · {{ result.after?.success ? 'sucesso' : 'falha' }}</p>
+                <small>Variação: {{ (result.after?.total ?? 0) - (result.before?.total ?? 0) >= 0 ? '+' : '' }}{{ (result.after?.total ?? 0) - (result.before?.total ?? 0) }}</small>
+              </article>
+            </div>
+
+            <div class="effect-simulator__explanation">
+              <div>
+                <h5>Pré-condições</h5>
+                @if (result.preconditions.length) {
+                  <ul>
+                    @for (item of result.preconditions; track $index) {
+                      <li><strong>{{ item.matched ? 'Atendida' : 'Não atendida' }}:</strong> {{ preconditionLabel(item.condition) }}
+                        @for (diagnostic of item.diagnostics; track diagnostic.code + diagnostic.path) { <small>{{ diagnostic.message }}</small> }
+                      </li>
+                    }
+                  </ul>
+                } @else { <p>Nenhuma pré-condição declarada.</p> }
+              </div>
+              <div>
+                <h5>Modificadores e origem</h5>
+                @if (result.after?.modifiers?.length) {
+                  <ul>
+                    @for (modifier of result.after?.modifiers ?? []; track $index) {
+                      <li>{{ modifier.kind === 'circumstantial' ? 'Modificador Homebrew' : modifier.kind }} {{ modifier.amount >= 0 ? '+' : '' }}{{ modifier.amount }}
+                        @for (source of modifier.sources; track source.id) { <small>{{ source.name }}</small> }
+                      </li>
+                    }
+                  </ul>
+                } @else { <p>Nenhum modificador foi aplicado.</p> }
+              </div>
+              <div>
+                <h5>Custos e acumulação</h5>
+                <p>Custo: {{ selectedEffect ? costLabel(selectedEffect) : 'indisponível' }}.</p>
+                <p>{{ result.requestedApplications }} aplicação(ões) pedidas; {{ result.activeBeforeCheck }} ativa(s) no teste e {{ result.activeAfterCheck }} restante(s) depois.</p>
+                @if (result.consumedApplicationIds.length) { <p>Consumidas ou expiradas: {{ result.consumedApplicationIds.join(', ') }}.</p> }
+              </div>
+              <div>
+                <h5>Duração e expiração</h5>
+                <p>{{ selectedEffect ? durationLabel(selectedEffect) : 'Indisponível' }}.</p>
+                @if (result.expiries.length) {
+                  <ul>@for (expiry of result.expiries; track $index) { <li>{{ expiryLabel(expiry) }}</li> }</ul>
+                } @else { <p>O runtime não manteve aplicações ativas após o teste.</p> }
+              </div>
+            </div>
+          }
+        </section>
+      }
+    }
+  }
+</section>

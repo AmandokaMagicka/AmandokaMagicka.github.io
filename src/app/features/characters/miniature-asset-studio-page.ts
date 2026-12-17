@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, ElementRef, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MiniatureCatalog, MiniatureCatalogComponent, MiniaturePoint, getMiniatureComponents } from '../../../engine/characters/miniature-catalog';
+import { MiniatureCompositionIssue } from '../../../engine/characters/miniature-composition';
 import { CharacterMiniatureAppearance, createCharacterMiniatureAppearance } from '../../../engine/characters/miniature-appearance';
 import { emptyMiniatureAssetStudioConfig, MINIATURE_ANATOMICAL_ANCHOR_NAMES, MiniatureAssetAdjustment, MiniatureAssetStudioConfig, applyMiniatureAssetStudioConfig } from '../../../engine/characters/miniature-asset-studio';
 import { restoreDefaultMiniatureAppearance, selectMiniatureComponent } from '../../../engine/characters/miniature-personalization';
@@ -11,6 +12,8 @@ import { ArtPoint, clearConnectedColor, selectConnectedColor, solveArtRegistrati
 import { MiniatureFacialVectorPrototypeComponent } from './miniature-facial-vector-prototype';
 
 const SPECIES = 'species.human';
+type NormalizerCategory = 'eyes' | 'eyebrows' | 'nose' | 'mouth';
+type NormalizerDraftLayer = { category: NormalizerCategory; artwork: HTMLCanvasElement; mask?: HTMLCanvasElement };
 
 @Component({
   standalone: true,
@@ -75,6 +78,7 @@ const SPECIES = 'species.human';
               </div>
             </div></div>
             <p class="stage-note">Arraste uma camada selecionada ou um ponto anatômico. O zoom altera apenas a prévia.</p>
+            @if (compositionIssues.length) { <section class="studio-issues" role="status" aria-label="Validação da composição"><h3>Pendências desta composição</h3><ul>@for (issue of compositionIssues; track $index) { <li>{{ issue.message }}</li> }</ul></section> }
             <div class="anchor-values"><select [(ngModel)]="newAnchorId"><option value="">Adicionar ponto anatômico…</option>@for (name of missingAnatomicalAnchors; track name) { <option [value]="name">{{ name }}</option> }</select><button type="button" [disabled]="!newAnchorId" (click)="placingAnchor = true; activeAnchor = newAnchorId">Posicionar no desenho</button>@if (placingAnchor) { <span>Clique na arte para registrar “{{ newAnchorId }}”.</span> }</div>
             @if (activeAnchor && bodyComponent?.anchors?.[activeAnchor]) { <div class="anchor-values"><strong>{{ activeAnchor }}</strong><label>X <input type="number" min="0" max="1" step="0.001" [ngModel]="bodyComponent.anchors[activeAnchor].x" (ngModelChange)="setAnchorCoordinate('x', $event)" /></label><label>Y <input type="number" min="0" max="1" step="0.001" [ngModel]="bodyComponent.anchors[activeAnchor].y" (ngModelChange)="setAnchorCoordinate('y', $event)" /></label></div> }
             <section class="layers"><h2>Camadas da composição</h2>@for (layer of appearance.layers; track layer.id) { <div class="layer-row" [class.selected]="selectedLayerId === layer.id"><button type="button" class="layer-select" (click)="selectLayer(layer.id)">{{ layer.order }} · {{ component(layer.asset.id)?.name ?? layer.asset.id }}</button><button type="button" [class.active]="isolatedLayerId === layer.id" (click)="isolatedLayerId = isolatedLayerId === layer.id ? '' : layer.id" [attr.aria-label]="isolatedLayerId === layer.id ? 'Mostrar todas as camadas' : 'Isolar camada'">{{ isolatedLayerId === layer.id ? '◉' : '◎' }}</button><button type="button" (click)="toggleVisibility(layer.asset.id)" [attr.aria-label]="isVisible(layer.asset.id) ? 'Ocultar camada' : 'Exibir camada'">{{ isVisible(layer.asset.id) ? '◉' : '○' }}</button></div> } @if (!appearance.layers.length) { <p>Nenhuma arte disponível para pré-visualização nesta combinação.</p> }</section>
@@ -131,7 +135,8 @@ export class MiniatureAssetStudioPage {
   private baseCatalog?: MiniatureCatalog;
   config?: MiniatureAssetStudioConfig;
   appearance: CharacterMiniatureAppearance = createCharacterMiniatureAppearance();
-  readonly categories = ['body', 'skin-tone', 'face', 'eyes', 'eyebrows', 'nose', 'mouth', 'hair', 'beard', 'species-trait', 'clothing', 'armor', 'weapon', 'shield', 'accessory'] as const;
+  compositionIssues: MiniatureCompositionIssue[] = [];
+  readonly categories = ['body', 'skin-tone', 'face', 'eyes', 'eyebrows', 'nose', 'mouth', 'makeup', 'hair', 'beard', 'species-trait', 'clothing', 'armor', 'weapon', 'shield', 'accessory'] as const;
   activeCategory: typeof this.categories[number] = 'body';
   bodyId = '';
   selectedAssetId = '';
@@ -148,6 +153,15 @@ export class MiniatureAssetStudioPage {
   compareBefore = false;
   private comparisonCatalog?: MiniatureCatalog;
   private comparisonAppearance?: CharacterMiniatureAppearance;
+  private previewAppearanceCache?: {
+    appearance: CharacterMiniatureAppearance;
+    showNormalizer: boolean;
+    category: NormalizerCategory;
+    hasTransform: boolean;
+    drafts: NormalizerDraftLayer[];
+    isolatedLayerId: string;
+    value: CharacterMiniatureAppearance;
+  };
   isolatedLayerId = '';
   panX = 0;
   panY = 0;
@@ -171,7 +185,7 @@ export class MiniatureAssetStudioPage {
   private history: MiniatureAssetStudioConfig[] = [];
   private historyIndex = -1;
   normalizerOpen = false;
-  normalizerCategory: 'eyes' | 'eyebrows' | 'nose' | 'mouth' = 'mouth';
+  normalizerCategory: NormalizerCategory = 'mouth';
   normalizerImage?: HTMLImageElement;
   normalizerCanvasWidth = 0;
   normalizerCanvasHeight = 0;
@@ -192,7 +206,7 @@ export class MiniatureAssetStudioPage {
   normalizerCustomLipColor = '#c92843';
   normalizerColorMask?: HTMLCanvasElement;
   normalizerShowInComposition = false;
-  normalizerDraftLayers: Array<{ category: 'eyes' | 'eyebrows' | 'nose' | 'mouth'; artwork: HTMLCanvasElement; mask?: HTMLCanvasElement }> = [];
+  normalizerDraftLayers: NormalizerDraftLayer[] = [];
   private normalizerPointerActive = false;
   private normalizerLastPoint?: ArtPoint;
   private normalizerCropStart?: ArtPoint;
@@ -204,14 +218,26 @@ export class MiniatureAssetStudioPage {
   get previewCatalog(): MiniatureCatalog { return this.compareBefore ? this.comparisonCatalog ?? this.baseCatalog! : this.maskEditorActive ? this.maskPreviewCatalog ?? this.catalog! : this.catalog!; }
   get previewAppearance(): CharacterMiniatureAppearance {
     const appearance = this.compareBefore ? this.comparisonAppearance ?? this.appearance : this.appearance;
+    const hasTransform = !!this.normalizerTransform;
+    const cached = this.previewAppearanceCache;
+    if (cached && cached.appearance === appearance && cached.showNormalizer === this.normalizerShowInComposition
+      && cached.category === this.normalizerCategory && cached.hasTransform === hasTransform
+      && cached.drafts === this.normalizerDraftLayers && cached.isolatedLayerId === this.isolatedLayerId) return cached.value;
     let layers = appearance.layers;
     if (this.normalizerShowInComposition) {
       const categories = new Set(this.normalizerDraftLayers.map((draft) => draft.category));
-      if (this.normalizerTransform) categories.add(this.normalizerCategory);
-      layers = layers.filter((layer) => !categories.has(layer.component as typeof this.normalizerCategory));
+      if (hasTransform) categories.add(this.normalizerCategory);
+      const filtered = layers.filter((layer) => !categories.has(layer.component as NormalizerCategory));
+      if (filtered.length !== layers.length) layers = filtered;
     }
-    if (this.isolatedLayerId) layers = layers.filter((layer) => layer.id === this.isolatedLayerId);
-    return layers === appearance.layers ? appearance : { ...appearance, layers };
+    if (this.isolatedLayerId) {
+      const filtered = layers.filter((layer) => layer.id === this.isolatedLayerId);
+      if (filtered.length !== layers.length) layers = filtered;
+    }
+    const value = layers === appearance.layers ? appearance : { ...appearance, layers };
+    this.previewAppearanceCache = { appearance, showNormalizer: this.normalizerShowInComposition, category: this.normalizerCategory,
+      hasTransform, drafts: this.normalizerDraftLayers, isolatedLayerId: this.isolatedLayerId, value };
+    return value;
   }
   get selectedAsset(): MiniatureCatalogComponent | undefined { return this.catalog ? getMiniatureComponents(this.catalog).find((item) => item.id === this.selectedAssetId) : undefined; }
   get selectedLayer(): CharacterMiniatureAppearance['layers'][number] | undefined { return this.appearance.layers.find((layer) => layer.id === this.selectedLayerId); }
@@ -276,7 +302,7 @@ export class MiniatureAssetStudioPage {
   get canUndo(): boolean { return this.historyIndex > 0; }
   get canRedo(): boolean { return this.historyIndex < this.history.length - 1; }
 
-  categoryLabel(category: string): string { return ({ 'skin-tone': 'Pele', face: 'Cabeça', eyes: 'Olhos', eyebrows: 'Sobrancelhas', nose: 'Nariz', mouth: 'Boca', hair: 'Cabelo', beard: 'Barba', 'species-trait': 'Traços de espécie', clothing: 'Roupas', armor: 'Armadura', weapon: 'Armas', shield: 'Escudos', accessory: 'Acessórios', body: 'Corpo' } as Record<string, string>)[category] ?? category; }
+  categoryLabel(category: string): string { return ({ 'skin-tone': 'Pele', face: 'Cabeça', eyes: 'Olhos', eyebrows: 'Sobrancelhas', nose: 'Nariz', mouth: 'Boca', makeup: 'Maquiagem', hair: 'Cabelo', beard: 'Barba', 'species-trait': 'Traços de espécie', clothing: 'Roupas', armor: 'Armadura', weapon: 'Armas', shield: 'Escudos', accessory: 'Acessórios', body: 'Corpo' } as Record<string, string>)[category] ?? category; }
   component(id: string): MiniatureCatalogComponent | undefined { return this.catalog ? getMiniatureComponents(this.catalog).find((item) => item.id === id) : undefined; }
   isFacialCategory(category: string): boolean { return ['face', 'eyes', 'eyebrows', 'nose', 'mouth', 'beard', 'hair'].includes(category); }
   thumbnailTransformOrigin(category: string): string {
@@ -300,6 +326,7 @@ export class MiniatureAssetStudioPage {
         assets.map((asset) => ({ ...asset, bodyOcclusionMask: undefined, ...(asset.studioMasksByBody ? { studioMasksByBody: Object.fromEntries(Object.entries(asset.studioMasksByBody).map(([bodyId, masks]) => [bodyId, { ...masks, bodyOcclusionMask: undefined }])) } : {}) }))])) as MiniatureCatalog['categories'] };
       this.comparisonAppearance = { ...this.appearance, layers: this.appearance.layers.map((layer) => ({ ...layer, colors: undefined })) };
     }
+    this.refreshCompositionIssues();
     this.refreshMaskOverlay();
   }
   async changeBody(id: string): Promise<void> {
@@ -315,6 +342,7 @@ export class MiniatureAssetStudioPage {
     if (!this.bodyComponent?.anchors[this.normalizerTargetAnchorB] || this.normalizerTargetAnchorB === this.normalizerTargetAnchorA) {
       this.normalizerTargetAnchorB = this.bodyAnchorNames.find((name) => name !== this.normalizerTargetAnchorA) ?? '';
     }
+    this.refreshCompositionIssues();
     this.redrawNormalizer();
   }
   selectAsset(asset: MiniatureCatalogComponent): void {
@@ -323,6 +351,7 @@ export class MiniatureAssetStudioPage {
     try {
       this.appearance = selectMiniatureComponent(this.appearance, this.catalog!, asset.id, SPECIES, asset.side);
       this.selectedLayerId = this.appearance.layers.find((layer) => layer.asset.id === asset.id)?.id ?? '';
+      this.refreshCompositionIssues();
     } catch (error) { this.error = error instanceof Error ? error.message : 'Asset incompatível com esta composição.'; }
   }
   selectLayer(id: string): void { this.selectedLayerId = id; this.selectedAssetId = this.selectedLayer?.asset.id ?? ''; this.activeCategory = this.selectedLayer?.component ?? this.activeCategory; }
@@ -356,7 +385,13 @@ export class MiniatureAssetStudioPage {
     const input = event.currentTarget as HTMLInputElement; const file = input.files?.[0];
     if (!file) return;
     try {
+      if (!file.size || file.size > 16 * 1024 * 1024) throw new Error('A imagem-fonte precisa ter até 16 MB.');
+      if (file.type && !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) throw new Error('Use um arquivo PNG, JPEG ou WebP.');
       const image = await loadStudioImage(await readStudioFile(file));
+      if (!image.naturalWidth || !image.naturalHeight || image.naturalWidth > 4096 || image.naturalHeight > 4096
+        || image.naturalWidth * image.naturalHeight > 16 * 1024 * 1024) {
+        throw new Error('A imagem-fonte deve ter até 4096 × 4096 px e 16 megapixels.');
+      }
       this.normalizerImage = image; this.normalizerCanvasWidth = image.naturalWidth; this.normalizerCanvasHeight = image.naturalHeight;
       this.normalizerWorkingCanvas = undefined; this.normalizerCrop = undefined; this.normalizerSourceA = undefined; this.normalizerSourceB = undefined; this.normalizerColorMask = undefined;
       this.normalizerScaleMultiplier = 1; this.normalizerRotationOffset = 0; this.normalizerOffsetX = 0; this.normalizerOffsetY = 0;
@@ -369,7 +404,7 @@ export class MiniatureAssetStudioPage {
     this.normalizerShowInComposition = !this.normalizerShowInComposition;
     this.changeDetector.markForCheck(); window.setTimeout(() => this.redrawNormalizer(), 0);
   }
-  setNormalizerCategory(category: 'eyes' | 'eyebrows' | 'nose' | 'mouth'): void {
+  setNormalizerCategory(category: NormalizerCategory): void {
     this.normalizerCategory = category;
     const preferred: Record<typeof category, [string, string]> = {
       eyes: ['eyes', 'nose'], eyebrows: ['eyebrows', 'eyes'], nose: ['nose', 'mouth'], mouth: ['mouth', 'chin'],
@@ -382,18 +417,19 @@ export class MiniatureAssetStudioPage {
   saveNormalizerDraftLayer(): void {
     const source = this.normalizerWorkingCanvas; const transform = this.normalizerTransform;
     if (!source || !transform) return;
+    if (!canvasHasTransparentPixels(source)) { this.error = 'A camada precisa conter transparência real. Remova o fundo ou importe um PNG com alfa antes de adicioná-la à prévia.'; return; }
     const artwork = this.renderRegisteredArtwork(false); if (!artwork) return;
     const image = cloneCanvas(artwork); const mask = this.createNormalizedMask();
     this.normalizerDraftLayers = [...this.normalizerDraftLayers.filter((draft) => draft.category !== this.normalizerCategory),
       { category: this.normalizerCategory, artwork: image, ...(mask ? { mask } : {}) }];
     this.normalizerShowInComposition = true;
     this.error = `Camada ${this.normalizerCategory} adicionada à composição experimental desta sessão. Ela continua fora do catálogo.`;
-    this.changeDetector.markForCheck(); this.redrawNormalizer();
+    this.changeDetector.markForCheck(); window.setTimeout(() => this.redrawNormalizer(), 0);
   }
-  removeNormalizerDraftLayer(category: 'eyes' | 'eyebrows' | 'nose' | 'mouth'): void {
+  removeNormalizerDraftLayer(category: NormalizerCategory): void {
     this.normalizerDraftLayers = this.normalizerDraftLayers.filter((draft) => draft.category !== category);
     if (!this.normalizerDraftLayers.length) this.normalizerShowInComposition = false;
-    this.changeDetector.markForCheck(); this.redrawNormalizer();
+    this.changeDetector.markForCheck(); window.setTimeout(() => this.redrawNormalizer(), 0);
   }
   applyFacialCrop(): void {
     if (!this.normalizerImage || !this.normalizerCrop) return;
@@ -498,6 +534,9 @@ export class MiniatureAssetStudioPage {
     this.renderRegisteredArtwork(true);
   }
   exportRegisteredArtwork(): void {
+    if (this.normalizerWorkingCanvas && !canvasHasTransparentPixels(this.normalizerWorkingCanvas)) {
+      this.error = 'A camada precisa conter transparência real. Remova o fundo ou importe um PNG com alfa antes de exportar.'; return;
+    }
     const canvas = this.renderRegisteredArtwork(false); if (canvas) this.downloadCanvas(canvas, `facial-${this.normalizerCategory}-registered-1024.png`);
     this.renderRegisteredArtwork(true);
   }
@@ -536,7 +575,7 @@ export class MiniatureAssetStudioPage {
       -transform.scale * Math.sin(transform.rotation), transform.scale * Math.cos(transform.rotation), transform.translateX, transform.translateY);
     context.drawImage(mask, 0, 0); return canvas;
   }
-  private tintedDraftArtwork(draft: { category: 'eyes' | 'eyebrows' | 'nose' | 'mouth'; artwork: HTMLCanvasElement; mask?: HTMLCanvasElement }): HTMLCanvasElement {
+  private tintedDraftArtwork(draft: NormalizerDraftLayer): HTMLCanvasElement {
     const color = draft.category === 'mouth' && this.normalizerLipColor !== 'natural' ? this.normalizerLipColor : '';
     return color && draft.mask ? tintCanvasByMask(draft.artwork, draft.mask, color) : draft.artwork;
   }
@@ -592,6 +631,8 @@ export class MiniatureAssetStudioPage {
     const input = event.target as HTMLInputElement; const file = input.files?.[0];
     if (!file || !this.maskEditorActive) return;
     try {
+      if (!file.size || file.size > 16 * 1024 * 1024 || !file.name.toLowerCase().endsWith('.png')
+        || file.type && file.type !== 'image/png') throw new Error('Importe um PNG de máscara com até 16 MB.');
       const source = await readStudioFile(file); const image = await loadStudioImage(source);
       if (image.naturalWidth !== 1024 || image.naturalHeight !== 1024) throw new Error('Imported masks must be 1024 × 1024 PNG files.');
       this.pushMaskUndo(); this.ensureMaskCanvas();
@@ -716,8 +757,9 @@ export class MiniatureAssetStudioPage {
     const byBody = this.config.assets[id] ??= {}; byBody[this.bodyId] = { ...this.currentAdjustment(id), ...patch };
     this.refreshCatalog(); if (record) this.recordHistory();
   }
-  private refreshCatalog(): void { if (this.baseCatalog && this.config) { this.catalog = applyMiniatureAssetStudioConfig(this.baseCatalog, this.config); this.updateMaskPreviewCatalog(); } }
+  private refreshCatalog(): void { if (this.baseCatalog && this.config) { this.catalog = applyMiniatureAssetStudioConfig(this.baseCatalog, this.config); this.updateMaskPreviewCatalog(); this.refreshCompositionIssues(); } }
   private composedPreview() { return composeCharacterMiniature(this.previewAppearance, this.previewCatalog, this.speciesId, this.bodyTypeId); }
+  private refreshCompositionIssues(): void { this.compositionIssues = this.composedPreview().issues; }
   private ensureMaskCanvas(): HTMLCanvasElement {
     if (!this.maskCanvas) { this.maskCanvas = document.createElement('canvas'); this.maskCanvas.width = 1024; this.maskCanvas.height = 1024; }
     return this.maskCanvas;
@@ -792,6 +834,13 @@ export class MiniatureAssetStudioPage {
     if (this.portrait) { nx = .5 + (nx - .5) / 2.2; ny = .12 + (ny - .12) / 2.2; }
     return { x: clamp(nx, 0, 1), y: clamp(ny, 0, 1) };
   }
+}
+function canvasHasTransparentPixels(canvas: HTMLCanvasElement): boolean {
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!context) return false;
+  const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+  for (let index = 3; index < pixels.length; index += 4) if (pixels[index] < 255) return true;
+  return false;
 }
 function clamp(value: number, min: number, max: number): number { return Math.max(min, Math.min(max, value)); }
 function hexRgb(hex: string): { r: number; g: number; b: number } {

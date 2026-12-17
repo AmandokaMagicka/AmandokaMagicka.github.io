@@ -1,4 +1,5 @@
-<div class="app-shell">
+<div class="app-shell" [attr.data-experience-mode]="accounts.experienceMode">
+  <a class="skip-link" href="#main-content">Pular para o conteúdo principal</a>
   @if (activeNickname && notifications.current(); as notification) {
     <aside class="achievement-toast" [attr.data-rarity]="notification.definition.rarity" role="status" aria-live="polite" (mouseenter)="notifications.pause()" (mouseleave)="notifications.resume()" (focusin)="notifications.pause()" (focusout)="notifications.resume()">
       <app-achievement-medallion [achievementId]="notification.definition.id" [name]="notification.definition.name" [rarity]="notification.definition.rarity" [large]="true" />
@@ -10,12 +11,19 @@
   <header class="site-header">
     <a class="brand" routerLink="/">
       <img class="brand-mark" [appLazyImage]="'assets/brand/arcane-emblem.png'" [webpSrc]="'assets/brand/arcane-emblem.webp'" appImageLoading="eager" alt="" aria-hidden="true" />
-      <span class="brand-copy"><strong>Amandoka</strong><small>MAGICKA</small></span>
+      <img class="brand-lettering" src="assets/brand/amandoka-lettering.png" alt="" aria-hidden="true" />
+      <span class="brand-copy brand-accessible-name"><strong>Amandoka</strong><small>MAGICKA</small></span>
     </a>
-    <nav class="primary-nav" aria-label="Navegação principal">
+    <nav class="primary-nav" [class.authenticated]="!!activeNickname" aria-label="Navegação principal">
       <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" aria-label="Início" title="Início"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg><span class="nav-tooltip">Início</span></a>
       <a routerLink="/dados" routerLinkActive="active" aria-label="Dados e rolagens" title="Dados e rolagens"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="m12 2v6m9-1-5 3m5 7-5-3m-4 8v-6m-9-1 5-3M3 7l5 3"/><circle cx="12" cy="12" r="1.2"/></svg><span class="nav-tooltip">Dados e rolagens</span></a>
-      <a routerLink="/legado" routerLinkActive="active" aria-label="Seu Legado" title="Seu Legado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 14 8l6-3-3 6 5 3-6 2-1 6-4-5-5 3 1-6-5-3 6-2z"/><circle cx="12" cy="12" r="2"/></svg><span class="nav-tooltip">Seu Legado</span></a>
+      @if (activeNickname) {
+        <a routerLink="/personagens" routerLinkActive="active" aria-label="Personagens" title="Personagens"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 21v-1a6 6 0 0 1 12 0v1"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 15a5 5 0 0 1 4 5v1"/></svg><span class="nav-tooltip">Personagens</span></a>
+        <a routerLink="/aventuras" routerLinkActive="active" aria-label="Aventuras" title="Aventuras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3.5h10l5 5V21H4z"/><path d="M14 3.5V9h5M7.5 13h8M7.5 16.5h6"/><path d="m8 7 1 1 2-2"/></svg><span class="nav-tooltip">Aventuras</span></a>
+        <a routerLink="/mapas" routerLinkActive="active" aria-label="Mapas" title="Mapas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15m6-12v15"/><path d="M12 8a2 2 0 1 0 0 4c0-1.4 2-2 2-3.2A2 2 0 0 0 12 8z"/></svg><span class="nav-tooltip">Mapas</span></a>
+      } @else {
+        <a routerLink="/legado" routerLinkActive="active" aria-label="Seu Legado" title="Seu Legado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 14 8l6-3-3 6 5 3-6 2-1 6-4-5-5 3 1-6-5-3 6-2z"/><circle cx="12" cy="12" r="2"/></svg><span class="nav-tooltip">Seu Legado</span></a>
+      }
     </nav>    @if (activeNickname; as nickname) {
       <div class="user-header">
         <button class="notification-button" type="button" aria-label="Notificações" title="Notificações"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>@if (notifications.current()) { <span class="notification-count" aria-label="1 notificação não lida">1</span> }</button>
@@ -26,8 +34,8 @@
           @if (userMenuOpen) {
             <nav class="user-menu-panel" aria-label="Menu do usuário"><div class="account-menu-identity"><img [src]="headerPhotoUrl() || 'assets/avatar-neutral.svg'" alt=""/><span><strong>{{ nickname }}</strong>@if (profiles.activeProfile?.creatorIdentity === 'creator') { <small class="creator-header-badge">Criadora</small> }</span></div>
               <a routerLink="/perfil" (click)="closeUserMenu()">Meu perfil</a>
-              <a routerLink="/personagens" (click)="closeUserMenu()">Meus personagens</a>
               <a routerLink="/personagens/criar" (click)="closeUserMenu()">Criar personagem</a>
+              <a routerLink="/pacotes" (click)="closeUserMenu()">Pacotes Homebrew</a>
               <a routerLink="/perfil" [queryParams]="{mode:'edit'}" (click)="closeUserMenu()">Editar perfil</a>
               <a routerLink="/perfil" [queryParams]="{tab:'achievements'}" (click)="closeUserMenu()">Conquistas</a>
               <a routerLink="/perfil" [queryParams]="{tab:'settings'}" (click)="closeUserMenu()">Configurações</a>
@@ -43,16 +51,18 @@
 
   @if (sessionError) { <p class="auth-error session-error" role="alert">{{ sessionError }}</p> }
 
+  @if (accounts.signedIn && !accounts.hasExperienceModePreference) { <app-experience-mode-selector presentation="onboarding" /> }
+
   @if (authMode) {
     <div class="auth-backdrop" (click)="closeAuth()" (keydown.escape)="closeAuth()">
       <section class="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title" (click)="$event.stopPropagation()">
         <button class="auth-close" type="button" aria-label="Fechar" (click)="closeAuth()">×</button>
         <p class="auth-eyebrow">AMANDOKA MAGICKA</p>
         <h1 id="auth-title">{{ authMode === 'register' ? 'Criar uma conta' : 'Entrar' }}</h1>
-        <p class="auth-description">{{ authMode === 'register' ? 'Crie seu acesso local e personalize seu perfil em seguida.' : 'Entre para continuar sua jornada neste dispositivo.' }}</p>
-        <div class="auth-tabs" role="tablist" aria-label="Acesso à conta">
-          <button type="button" role="tab" [attr.aria-selected]="authMode === 'login'" [class.active]="authMode === 'login'" (click)="setAuthMode('login')">Entrar</button>
-          <button type="button" role="tab" [attr.aria-selected]="authMode === 'register'" [class.active]="authMode === 'register'" (click)="setAuthMode('register')">Cadastrar</button>
+        <p class="auth-description">{{ authMode === 'register' ? 'Crie uma conta local e comece por um personagem. Personalizar o perfil é opcional.' : 'Entre para continuar sua jornada neste navegador.' }}</p>
+        <div class="auth-tabs" role="group" aria-label="Acesso à conta">
+          <button type="button" [attr.aria-pressed]="authMode === 'login'" [class.active]="authMode === 'login'" (click)="setAuthMode('login')">Entrar</button>
+          <button type="button" [attr.aria-pressed]="authMode === 'register'" [class.active]="authMode === 'register'" (click)="setAuthMode('register')">Cadastrar</button>
         </div>
         <form (ngSubmit)="submitAuth()">
           <label for="account-nickname">Nickname</label>
@@ -76,12 +86,12 @@
           <button class="auth-submit" type="submit" [disabled]="authBusy || (authMode === 'register' ? !registrationValid : !authNickname.trim() || !authPassword)">{{ authBusy ? 'Criando conta…' : authMode === 'register' ? 'Cadastrar' : 'Entrar' }} @if (authBusy) { <span class="loading-spinner" aria-hidden="true"></span> }</button>
         </form>
         <p class="auth-switch">{{ authMode === 'register' ? 'Já tem uma conta?' : 'Ainda não tem uma conta?' }} <button type="button" (click)="toggleAuthMode()">{{ authMode === 'register' ? 'Entrar' : 'Criar conta' }}</button></p>
-        <small class="auth-local-note">Acesso local de teste. Ele não autentica em um servidor.</small>
+        <small class="auth-local-note">Conta local deste navegador. Os dados não são sincronizados entre dispositivos.</small>
       </section>
     </div>
   }
 
-  <main class="main-area">
+  <main class="main-area" id="main-content" tabindex="-1" aria-label="Conteúdo principal">
     <div class="page-content"><router-outlet /></div>
     <footer class="app-footer"><span>Um universo de RPG para descobrir.</span><a routerLink="/perfil">Sua identidade mística</a></footer>
   </main>

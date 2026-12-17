@@ -118,6 +118,13 @@ describe('F04-A character domain model', () => {
     expect(() => validateCharacter({ ...draft, species: ref('species', 'species.unknown') }, index)).toThrow('Referência inexistente');
   });
 
+  it('validates and preserves rest bookkeeping as part of the character record', () => {
+    const progress = { elapsedMinutes: 60, abilityReductions: [], hitPointMaximumReductions: [], lastLongRestCompletedAt: null, appliedRestIds: [] };
+    const saved = { ...playableDraft(), restProgress: progress };
+    expect(validateCharacter(JSON.parse(JSON.stringify(saved)), index).restProgress).toEqual(progress);
+    expect(() => validateCharacter({ ...saved, restProgress: null } as unknown, index)).toThrow('Progresso de descanso');
+  });
+
   it('derives expertise from proficiency grants and records catalog compatibility', () => {
     const draft = playableDraft();
     draft.proficiencies.push({ id: 'arcana', kind: 'skill', target: 'arcana', rank: 'expertise', source: { id: 'feature', name: 'Característica' } },

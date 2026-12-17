@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 280" fill="none">
+  <defs><linearGradient id="bud" x1="44" y1="50" x2="132" y2="178"><stop stop-color="#DCA0C5"/><stop offset=".5" stop-color="#8054BD"/><stop offset="1" stop-color="#392354"/></linearGradient><linearGradient id="stem" x1="20" y1="120" x2="152" y2="250"><stop stop-color="#D5B982"/><stop offset="1" stop-color="#8054BD"/></linearGradient></defs>
+  <path d="M87 264c17-47 8-86-10-125-13-29-16-56-2-89 11-27 28-43 53-51-21 19-27 41-20 62 6 20 21 29 40 35-26 5-42 20-43 42-2 23 10 44 23 63" stroke="#C6A570" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M79 226c-23 4-42 0-58-17 19-14 39-18 60-11m11-52c-21-12-31-28-32-52 22 3 39 14 50 34m28 42c22 1 39 11 52 31-22 11-43 10-63-3" fill="#392354" fill-opacity=".62" stroke="url(#stem)" stroke-width="1.7" stroke-linejoin="round"/>
+  <path d="M89 210c-21 4-39 3-57-1m37-40c-12-15-22-31-29-50m78 82c17 4 33 12 48 25" stroke="#E6CF9E" stroke-width=".9" stroke-linecap="round"/>
+  <path d="m63 170-15-2 11 12m30 22-12 14 17-1m47-38 16-4-11 14" fill="#8E284A" stroke="#C6A570" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M91 132c-28-22-37-50-19-70 17-20 44-15 51 8 4 16-5 39-32 62Z" fill="url(#bud)" stroke="#D7B77D" stroke-width="1.7"/>
+  <path d="M91 132c-17-31-11-57 8-65 20-8 36 8 27 30-5 13-19 25-35 35Z" fill="#D76B9E" fill-opacity=".55" stroke="#F0D9A5" stroke-width="1.2"/>
+  <path d="M91 132c-35-5-52-24-43-43 10-20 34-19 47 1 8 13 8 27-4 42Z" fill="#8054BD" fill-opacity=".55" stroke="#D7B77D" stroke-width="1.2"/>
+  <path d="M70 137c8 13 22 19 39 18 16-1 28-8 36-21-26 4-49 3-75 3Z" fill="#392354" stroke="#C6A570" stroke-width="1.6"/>
+  <path d="M87 132c1-12 5-22 13-31m-28 24c9-1 17 1 24 7m19 5c7-9 16-14 26-17" stroke="#F1DCA9" stroke-width=".9" stroke-linecap="round"/>
+  <circle cx="92" cy="133" r="5" fill="#E9C98B"/><path d="M85 156c-2 14-4 26-2 39" stroke="#D76B9E" stroke-width="1.3" stroke-linecap="round"/>
+  <g fill="#EBD39D"><circle cx="121" cy="38" r="2"/><circle cx="40" cy="213" r="1.6"/><circle cx="143" cy="231" r="1.6"/></g>
+</svg>

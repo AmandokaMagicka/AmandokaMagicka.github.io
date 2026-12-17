@@ -55,10 +55,20 @@ describe('character miniature component catalog', () => {
   it('validates the checked-in static catalog against the available species references', () => {
     const catalog = validateMiniatureCatalog(rawMiniatureCatalog as unknown, { speciesIds });
     expect(Object.keys(catalog.categories)).toEqual([...MINIATURE_COMPONENT_TYPES]);
-    expect(getMiniatureComponents(catalog)).toHaveLength(22);
+    expect(getMiniatureComponents(catalog)).toHaveLength(25);
     expect(getMiniatureComponents(catalog, 'body').filter((component) => component.artworkStatus === 'available').map((component) => component.id))
       .toEqual(['miniature.body.humanoid-masculine', 'miniature.body.humanoid-feminine', 'miniature.body.humanoid-androgynous']);
-    expect(catalog.availableImagePaths).toHaveLength(42);
+    expect(catalog.availableImagePaths).toHaveLength(48);
+    const existingEye = catalog.categories.eyes.find((item) => item.id === 'miniature.eyes.angular-serious');
+    const f5dEyes = catalog.categories.eyes.find((item) => item.id === 'miniature.eyes.f5d.masculine-structural');
+    const f5dMouth = catalog.categories.mouth.find((item) => item.id === 'miniature.mouth.f5d.masculine-natural');
+    const f5dEyeliner = catalog.categories.makeup.find((item) => item.id === 'miniature.makeup.f5d.masculine-eyeliner');
+    expect(f5dEyes?.asset.path).not.toBe(existingEye?.asset.path);
+    expect(f5dEyes?.colorMasks?.['iris']).toBe('assets/miniatures/components/masks/f5d/iris-masculine.png');
+    expect(f5dMouth?.colorMasks?.['lipstick']).toBe('assets/miniatures/components/masks/f5d/lipstick-masculine.png');
+    expect(f5dEyeliner?.colorMasks?.['liner']).toBe('assets/miniatures/components/masks/f5d/eyeliner-masculine.png');
+    expect(f5dEyes?.headFits?.['miniature.body.humanoid-masculine']).not.toHaveProperty('assetPath');
+    expect(catalog.categories.eyes.some((item) => item.id === 'miniature.eyes.angular-serious')).toBe(true);
     expect(catalog.categories.eyes.find((item) => item.id === 'miniature.eyes.angular-serious')?.colorSlotModes).toEqual({ iris: 'shaded-iris' });
     const calibratedBodies = catalog.categories.body.filter((body) => body.artworkStatus === 'available');
     const iris = catalog.categories.eyes.find((item) => item.id === 'miniature.eyes.angular-serious');
@@ -82,11 +92,28 @@ describe('character miniature component catalog', () => {
       expect(Object.keys(body.anchors)).toEqual(expect.arrayContaining(requiredVisibleAnchors));
     }
     for (const category of ['eyes', 'eyebrows', 'nose', 'mouth', 'hair'] as const) {
-      for (const component of catalog.categories[category].filter((item) => item.artworkStatus === 'available')) {
+      for (const component of catalog.categories[category].filter((item) => item.artworkStatus === 'available' && !item.id.includes('.f5d.'))) {
         for (const body of bodyBases) expect(component.headFits?.[body.id]).toBeDefined();
       }
     }
     expect(bodyBases.every((body) => body.anchors['ear-right'] === undefined)).toBe(true);
+  });
+
+  it('registers F5D facial options as independent masculine-only raster components', () => {
+    const catalog = validateMiniatureCatalog(rawMiniatureCatalog as unknown, { speciesIds });
+    const maleId = 'miniature.body.humanoid-masculine';
+    for (const component of [
+      catalog.categories.eyes.find((item) => item.id === 'miniature.eyes.f5d.masculine-structural')!,
+      catalog.categories.mouth.find((item) => item.id === 'miniature.mouth.f5d.masculine-natural')!,
+      catalog.categories.makeup.find((item) => item.id === 'miniature.makeup.f5d.masculine-eyeliner')!,
+    ]) {
+      expect(component.headFits).toEqual({ [maleId]: expect.objectContaining({ scale: 1, offsetX: 0, offsetY: 0 }) });
+      expect(component.dimensions).toEqual({ width: 1024, height: 1024 });
+      expect(component.compatibility.requiresComponentIds).toEqual([maleId]);
+    }
+    expect(catalog.categories.eyes.find((item) => item.id === 'miniature.eyes.f5d.masculine-structural')?.headFits?.[maleId]).not.toHaveProperty('assetPath');
+    expect(catalog.categories.mouth.find((item) => item.id === 'miniature.mouth.f5d.masculine-natural')?.headFits?.[maleId]).not.toHaveProperty('assetPath');
+    expect(catalog.categories.makeup).toHaveLength(1);
   });
 
   it('keeps both body bases and the facial layers selectable in the real catalog', () => {
@@ -124,9 +151,9 @@ describe('character miniature component catalog', () => {
     expect(isMiniatureSelectionCompatible(withoutFemale, ['miniature.body.humanoid-feminine', hair.id], 'species.human', 'humanoid-standard')).toBe(false);
   });
 
-  it('validates and organizes all fifteen categories with stable data-only entries', () => {
+  it('validates and organizes all sixteen categories with stable data-only entries', () => {
     const catalog = validateMiniatureCatalog(validCatalog(), { speciesIds });
-    expect(Object.keys(catalog.categories)).toHaveLength(15);
+    expect(Object.keys(catalog.categories)).toHaveLength(16);
     expect(getMiniatureComponents(catalog, 'hair').map((item) => item.id)).toEqual(['hair.short']);
     expect(getMiniatureComponents(catalog)).toHaveLength(4);
     expect(getMiniatureComponents(catalog).every((item) => item.asset.path.endsWith('.png')
@@ -136,6 +163,7 @@ describe('character miniature component catalog', () => {
 
   it('checks species, body type, required components, and explicit incompatible pairs', () => {
     const catalog = validateMiniatureCatalog(validCatalog(), { speciesIds });
+    for (const items of Object.values(catalog.categories)) for (const component of items) component.artworkStatus = 'available';
     expect(isMiniatureSelectionCompatible(catalog, ['body.standard', 'face.neutral', 'hair.short'], 'species.human', 'humanoid-standard')).toBe(true);
     expect(isMiniatureSelectionCompatible(catalog, ['body.standard', 'face.neutral', 'trait.dragon'], 'species.human', 'humanoid-standard')).toBe(false);
     expect(isMiniatureSelectionCompatible(catalog, ['body.standard', 'trait.dragon'], 'species.dragonborn', 'humanoid-standard')).toBe(true);

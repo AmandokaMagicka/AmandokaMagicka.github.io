@@ -1,0 +1,15 @@
+.tarot-card-art { position:relative; }
+.tarot-card-art::after {
+  position:absolute;
+  inset:-24% -60%;
+  content:"";
+  pointer-events:none;
+  background:linear-gradient(112deg,transparent 42%,rgba(238,229,220,.55) 49%,rgba(198,165,112,.32) 52%,transparent 59%);
+  opacity:0;
+  transform:translateX(-52%);
+}
+.tarot-card:hover .tarot-card-art::after { animation:tarot-inscription-glint .8s ease-out both; }
+@media(prefers-reduced-motion:reduce) {
+  .tarot-card:hover { transform:none; }
+  .tarot-card:hover .tarot-card-art::after { animation:none; }
+}

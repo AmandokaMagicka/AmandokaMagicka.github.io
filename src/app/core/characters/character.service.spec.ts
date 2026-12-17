@@ -4,7 +4,9 @@ import { createAbilityScoreSet } from '../../../engine/rules/abilities';
 import { createHitPointTrack } from '../../../engine/rules/hit-points-armor';
 import { CatalogDataService } from '../services/catalog-data.service';
 import { LocalStorageService } from '../storage/local-storage.service';
+import { EXCLUSIVE_DATA_LOCK_PROVIDER } from '../storage/exclusive-data-lock';
 import { LocalAccountService } from '../profile/local-account.service';
+import { localAccountScope } from '../profile/local-account-scope';
 import { CHARACTER_CLOCK, CHARACTER_ID_GENERATOR, CharacterService, CharacterServiceError, characterStoreKeyForAccount } from './character.service';
 import { rollCharacterAbilityScores, selectCharacterAbilityDistributionMethod } from '../../../engine/characters/ability-distribution';
 import { MINIATURE_COMPONENT_TYPES } from '../../../engine/characters/miniature-appearance';
@@ -12,6 +14,7 @@ import { MINIATURE_CATALOG_FORMAT_VERSION, MINIATURE_CANVAS_SIZE, MiniatureCatal
 import { MiniatureCatalogService } from './miniature-catalog.service';
 import { restoreDefaultMiniatureAppearance, selectMiniatureComponent } from '../../../engine/characters/miniature-personalization';
 import { setCharacterEquipmentSlot, clearCharacterEquipmentSlot } from '../../../engine/characters/starting-equipment';
+import { RecoverableMigrationJournal } from '../../../engine/storage/recoverable-migration-journal';
 
 const manifest = { formatVersion: 1, sourceVersion: 'SRD 5.2.1', catalogs: {} };
 const catalog = (category: string, ids: string[]) => ({ formatVersion: 1, category: category as never,
@@ -93,6 +96,7 @@ describe('CharacterService (F04-A)', () => {
     loadCatalogBundle = vi.fn().mockResolvedValue(catalogIndex);
     TestBed.configureTestingModule({ providers: [
       LocalStorageService,
+      { provide: EXCLUSIVE_DATA_LOCK_PROVIDER, useValue: { supportsCrossContext: true, request: async (_name: string, task: () => unknown) => task() } },
       { provide: LocalAccountService, useValue: { get signedIn() { return signedIn; }, get account() { return signedIn ? account : null; } } },
       { provide: CatalogDataService, useValue: { loadBundle: loadCatalogBundle } },
       { provide: MiniatureCatalogService, useValue: { load: async () => visualCatalog } },
@@ -129,6 +133,14 @@ describe('CharacterService (F04-A)', () => {
     expect(saved.id).toBe(draft.id);
     expect(saved.name).toBe('Ficha incompleta');
     expect(await service.getById(draft.id)).toMatchObject({ id: draft.id, name: 'Ficha incompleta', status: 'draft' });
+  });
+
+  it('refuses to autosave a stale creator snapshot over a newer draft version', async () => {
+    const draft = await service.createDraft('Mira');
+    const newer = await service.updateProgress(draft.id, { name: 'Mira · versão recente' });
+    await expect(service.saveDraftProgressIfCurrent({ ...draft, name: 'Mira · versão antiga' }, draft.updatedAt, localAccountScope(account)!))
+      .rejects.toMatchObject({ code: 'concurrent-change' });
+    expect(await service.getById(draft.id)).toMatchObject({ id: draft.id, name: newer.name, updatedAt: newer.updatedAt });
   });
 
   it('exports a character as JSON and imports it as a separate validated record for the active account', async () => {
@@ -243,7 +255,7 @@ describe('CharacterService (F04-A)', () => {
     expect(human.miniatureAppearance?.layers.map((layer) => layer.asset.id)).toContain('visual.trait.human');
     const withoutSpecies = await service.update(draft.id, { species: undefined });
     expect(withoutSpecies.miniatureAppearance?.layers.map((layer) => layer.asset.id)).toEqual([
-      'visual.body.standard', 'visual.skin.base', 'visual.face.default',
+      'visual.body.standard', 'visual.skin.base', 'visual.face.default', 'visual.trait.human',
     ]);
     expect({ abilities: withoutSpecies.abilities, hitPoints: withoutSpecies.hitPoints, resources: withoutSpecies.resources }).toEqual(beforeMechanics);
   });
@@ -324,11 +336,56 @@ describe('CharacterService (F04-A)', () => {
     vi.restoreAllMocks();
   });
 
-  it('migrates an older store in place while retaining legacy fields', async () => {
-    storage.set(characterStoreKeyForAccount(account.nickname, account.createdAt), { records: [{ id: 'legacy', name: 'Legacy', note: 'preserved' }] });
+  it('requires an explicit reviewed journal migration for an older store', async () => {
+    const key = characterStoreKeyForAccount(account.nickname, account.createdAt);
+    storage.set(key, { records: [{ id: 'legacy', name: 'Legacy', note: 'preserved' }] });
+    const originalBytes = localStorage.getItem(key);
+    expect(await service.list()).toMatchObject([{ id: 'legacy', status: 'draft', note: 'preserved' }]);
+    expect(localStorage.getItem(key)).toBe(originalBytes);
+    await expect(service.createDraft('Novo rascunho')).rejects.toMatchObject({ code: 'migration-required' });
+    expect(localStorage.getItem(key)).toBe(originalBytes);
+
+    const preview = await service.previewLegacyStoreMigration();
+    expect(preview.status).toBe('ready');
+    if (preview.status !== 'ready') return;
+    expect(preview.sourceFormat).toBe('legacy-unversioned');
+    expect(preview.characterCount).toBe(1);
+    expect(preview.originalBytes).toBe(originalBytes);
+    expect(localStorage.getItem(key)).toBe(originalBytes);
+    expect((await service.applyLegacyStoreMigration(preview.previewId)).status).toBe('rejected');
+    expect(localStorage.getItem(key)).toBe(originalBytes);
+
+    expect((await service.applyLegacyStoreMigration(preview.previewId, { acknowledgeCharacterChanges: true })).status).toBe('committed');
     const [record] = await service.list();
     expect(record).toMatchObject({ id: 'legacy', status: 'draft', note: 'preserved' });
-    expect(storage.get<{ formatVersion: number }>(characterStoreKeyForAccount(account.nickname, account.createdAt))?.formatVersion).toBe(1);
+    expect(storage.get<{ formatVersion: number }>(key)?.formatVersion).toBe(1);
+    const journalEntry = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index))
+      .find((candidate) => candidate?.startsWith('amandoka-magicka.migration-journal.'));
+    expect(JSON.parse(localStorage.getItem(journalEntry ?? '') ?? '{}').operations[0].beforeRaw).toBe(originalBytes);
+  });
+
+  it('discovers and resumes an interrupted character-store migration after reload', async () => {
+    const key = characterStoreKeyForAccount(account.nickname, account.createdAt);
+    storage.set(key, { records: [{ id: 'legacy-resume', name: 'Legacy', note: 'preserved' }] });
+    const preview = await service.previewLegacyStoreMigration();
+    expect(preview.status).toBe('ready');
+    if (preview.status !== 'ready') return;
+    const journal = new RecoverableMigrationJournal(localStorage);
+    expect(journal.begin(preview.plan).status).toBe('prepared');
+    const journalKey = `amandoka-magicka.migration-journal.${preview.accountScope.length}.${preview.accountScope}.${preview.transactionId}`;
+    const originalSetItem = Storage.prototype.setItem;
+    const interruption = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, storageKey: string, value: string) {
+      if (storageKey === journalKey && JSON.parse(value).status === 'applying') throw new Error('interrupted-before-checkpoint');
+      originalSetItem.call(this, storageKey, value);
+    });
+    expect(journal.step(preview.accountScope, preview.transactionId).status).toBe('storage-failed');
+    interruption.mockRestore();
+    expect(localStorage.getItem(key)).not.toBe(preview.originalBytes);
+    expect(service.inspectLegacyStoreMigrations().journals).toMatchObject([{ transactionId: preview.transactionId, status: 'prepared' }]);
+
+    expect((await service.recoverLegacyStoreMigration(preview.transactionId, 'resume')).status).toBe('committed');
+    expect((await service.list()).map(({ id }) => id)).toEqual(['legacy-resume']);
+    expect(storage.get<{ formatVersion: number }>(key)?.formatVersion).toBe(1);
   });
 
   it('persists background, feat, and language catalog references with grant provenance', async () => {

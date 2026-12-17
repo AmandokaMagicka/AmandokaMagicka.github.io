@@ -1,0 +1,17 @@
+{
+  "format": "amandoka-magicka.content-pack",
+  "schemaVersion": 1,
+  "kind": "content",
+  "id": "urn:amandoka:content-pack:11111111-1111-4111-8111-111111111112",
+  "version": "1.0.0",
+  "name": "Espécies da Aurora",
+  "authors": ["Autoria local"],
+  "rulesCompatibility": { "systemId": "dnd-2024", "rulesVersion": "SRD 5.2.1", "engineApi": { "minimum": 1, "maximumExclusive": 2 } },
+  "dependencies": [],
+  "records": [{
+    "id": "aurora-born", "revision": 1, "category": "species", "name": "Nascido da Aurora",
+    "description": "Um povo marcado pela luz do amanhecer.",
+    "mechanics": { "size": "Medium", "speed": 30, "traits": [{ "name": "Visão crepuscular", "description": "Enxerga melhor na penumbra." }] },
+    "references": [], "behavior": "descriptive", "effects": []
+  }]
+}

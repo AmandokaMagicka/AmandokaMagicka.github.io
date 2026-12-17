@@ -1,0 +1,576 @@
+<section class="effect-editor" aria-labelledby="effect-editor-title">
+  <div class="effect-editor__heading">
+    <div>
+      <p class="effect-editor__eyebrow">DSL DE EFEITOS · VERSÃO 1</p>
+      <h2 id="effect-editor-title">Efeitos reutilizáveis</h2>
+      <p>Crie declarações tipadas e associe-as a registros deste pacote. Nenhum código ou JSON é necessário.</p>
+    </div>
+    <span class="effect-editor__execution">Prévia mecânica disponível</span>
+  </div>
+
+  <p class="effect-editor__notice">O simulador usa um fixture descartável e o motor V04-05. Ele não ativa pacotes nem grava personagens, campanhas ou aventuras. A aplicação real exige vínculo autorizado e uma capacidade suportada pelo runtime.</p>
+
+  @if (packDiagnostics.length) {
+    <section class="effect-editor__diagnostics" aria-labelledby="effect-diagnostics-title" role="alert">
+      <h3 id="effect-diagnostics-title">Efeitos que precisam de correção</h3>
+      <p>Corrija ou remova estas declarações antes de validar, salvar ou exportar o pacote.</p>
+      <ul>
+        @for (diagnostic of packDiagnostics.slice(0, 20); track diagnostic.path + diagnostic.code + diagnostic.message) {
+          <li>
+            <strong>{{ diagnostic.recordName }}{{ diagnostic.effectId ? ' · ' + diagnostic.effectId : '' }}</strong>
+            <span>{{ diagnostic.message }}</span>
+            @if (advanced) { <small>{{ diagnostic.path }} · {{ diagnostic.code }}</small> }
+          </li>
+        }
+      </ul>
+      @if (packDiagnostics.length > 20) { <p>Mais {{ packDiagnostics.length - 20 }} diagnóstico(s) no pacote.</p> }
+    </section>
+  }
+
+  @if (message) { <p class="effect-editor__message" role="status">{{ message }}</p> }
+  @if (error) { <p class="effect-editor__error" role="alert">{{ error }}</p> }
+
+  @if (!records.length) {
+    <div class="effect-editor__empty">
+      <h3>Crie um registro para começar</h3>
+      <p>Os efeitos ficam em um registro personalizado, no campo próprio <code>mechanics.homebrewEffects</code>. O campo legado de efeitos permanece intacto.</p>
+    </div>
+  } @else {
+    <div class="effect-editor__record-picker">
+      <label for="effect-record">Registro que receberá os efeitos
+        <select id="effect-record" [(ngModel)]="selectedRecordId" [ngModelOptions]="{standalone:true}" (ngModelChange)="draft = null; error = ''; message = ''">
+          <option value="">Escolha um registro</option>
+          @for (record of records; track record.id) {
+            <option [value]="record.id">{{ recordLabel(record) }}</option>
+          }
+        </select>
+      </label>
+      @if (selectedRecord) {
+        <p>Origem: <strong>{{ pack.name }} · {{ pack.version }}</strong> / <strong>{{ selectedRecord.name }} · revisão {{ selectedRecord.revision }}</strong></p>
+      }
+    </div>
+
+    @if (collectionIsMalformed) {
+      <div class="effect-editor__diagnostics" role="alert">
+        <strong>O campo homebrewEffects deste registro não é uma lista.</strong>
+        <p>O valor foi preservado sem interpretação. Remova-o explicitamente para criar uma lista de efeitos.</p>
+        <button class="effect-editor__button effect-editor__button--danger" type="button" (click)="deleteMalformedCollection()">Remover valor incompatível</button>
+      </div>
+    }
+
+    @if (selectedRecord && !collectionIsMalformed) {
+      <div class="effect-editor__toolbar">
+        <button class="effect-editor__button effect-editor__button--primary" type="button" (click)="createEffect()">Criar efeito</button>
+        @if (reusableEffects.length) {
+          <label for="effect-reuse">Reutilizar declaração deste pacote
+            <select id="effect-reuse" [(ngModel)]="reuseChoice" [ngModelOptions]="{standalone:true}">
+              <option value="">Escolha um efeito válido</option>
+              @for (source of reusableEffects; track source.key) { <option [value]="source.key">{{ source.label }}</option> }
+            </select>
+          </label>
+          <button class="effect-editor__button" type="button" (click)="reuseSelectedEffect()" [disabled]="!reuseChoice">Criar cópia neste registro</button>
+        }
+      </div>
+
+      @if (effectEntries.length) {
+        <div class="effect-editor__list" aria-label="Efeitos deste registro">
+          @for (entry of effectEntries; track entry.index) {
+            <article class="effect-card">
+              <div class="effect-card__topline">
+                <h3>{{ entry.effect?.id ?? 'Efeito sem identificador' }}</h3>
+                <span [class.effect-card__valid]="entry.effect" [class.effect-card__invalid]="!entry.effect">{{ entryStatus(entry) }}</span>
+              </div>
+              <p class="effect-card__summary">{{ entry.summary }}</p>
+              <details class="effect-card__details">
+                <summary>Origem, versão e referências</summary>
+                <dl>
+                  <div><dt>Pacote</dt><dd>{{ pack.name }} · {{ pack.version }}</dd></div>
+                  <div><dt>Registro</dt><dd>{{ selectedRecord.name }} · revisão {{ selectedRecord.revision }}</dd></div>
+                  <div><dt>DSL</dt><dd>{{ entry.effect?.format ?? 'amandoka-magicka.effect-dsl' }} · versão {{ entry.effect?.schemaVersion ?? 'não reconhecida' }}</dd></div>
+                </dl>
+                @if (entry.effect; as validEffect) {
+                  @if (effectReferenceDescriptions(validEffect).length) {
+                    <p><strong>Referências qualificadas</strong></p>
+                    <ul class="effect-card__references">
+                      @for (reference of effectReferenceDescriptions(validEffect); track $index) { <li>{{ reference }}</li> }
+                    </ul>
+                  } @else { <p>Sem referências qualificadas.</p> }
+                }
+                @if (advanced) { <p class="effect-card__technical">Registro local: {{ selectedRecord.id }} · efeito: {{ entry.effect?.id ?? 'inválido' }}</p> }
+                <p class="effect-card__execution">Válido estruturalmente não significa executável. A aplicação real exige vínculo autorizado e suporte do runtime; use a simulação isolada para conferir a capacidade.</p>
+                @if (entry.diagnostics.length) {
+                  <ul class="effect-card__errors">
+                    @for (diagnostic of entry.diagnostics; track diagnostic.code + diagnostic.path) {
+                      <li>{{ diagnostic.message }} @if (advanced) { <small>{{ diagnostic.path }} · {{ diagnostic.code }}</small> }</li>
+                    }
+                  </ul>
+                }
+              </details>
+              <div class="effect-card__actions">
+                <button class="effect-editor__button" type="button" (click)="editEffect(entry)" [disabled]="!entry.effect">Editar</button>
+                <button class="effect-editor__button" type="button" (click)="duplicateEffect(entry)" [disabled]="!entry.effect">Duplicar para este registro</button>
+                <button class="effect-editor__button effect-editor__button--danger" type="button" (click)="removeEffect(entry.index)">Remover</button>
+              </div>
+            </article>
+          }
+        </div>
+      } @else {
+        <p class="effect-editor__empty-inline">Este registro ainda não tem efeitos DSL. As operações legadas são mantidas em outro campo.</p>
+      }
+    }
+  }
+
+  @if (draft; as item) {
+    <section class="effect-form" aria-labelledby="effect-form-title">
+      <div class="effect-form__heading">
+        <div>
+          <p class="effect-editor__eyebrow">{{ item.originalIndex === null ? 'NOVA DECLARAÇÃO' : 'EDITAR DECLARAÇÃO' }}</p>
+          <h3 id="effect-form-title">{{ item.originalIndex === null ? 'Configurar efeito' : 'Editar efeito' }}</h3>
+        </div>
+        <span class="effect-form__version">DSL v{{ item.effect.schemaVersion }}</span>
+      </div>
+
+      <div class="effect-form__grid">
+        <label for="effect-id">Identificador local
+          <input id="effect-id" [ngModel]="item.effect.id" (ngModelChange)="setEffectId($event)" [ngModelOptions]="{standalone:true}" maxlength="64" pattern="[a-z0-9][a-z0-9._-]{0,63}" autocomplete="off" />
+          <small>Minúsculas, números, ponto, hífen ou sublinhado.</small>
+        </label>
+        <label for="effect-trigger">Quando acontece
+          <select id="effect-trigger" [ngModel]="item.effect.trigger" (ngModelChange)="setTrigger($event)" [ngModelOptions]="{standalone:true}">
+            @for (trigger of triggers; track trigger) { <option [value]="trigger">{{ triggerLabel(trigger) }}</option> }
+          </select>
+        </label>
+        <label for="effect-target">Quem é afetado
+          <select id="effect-target" [ngModel]="item.effect.target" (ngModelChange)="setTarget($event)" [ngModelOptions]="{standalone:true}">
+            @for (target of targets; track target) { <option [value]="target">{{ targetLabel(target) }}</option> }
+          </select>
+        </label>
+      </div>
+
+      <fieldset class="effect-form__group">
+        <legend>Pré-condições <span>{{ preconditionCountLabel() }}</span></legend>
+        <p class="effect-form__help">Todas precisam ser verdadeiras. “Resultado de teste” só pode ser usado no gatilho Teste de d20.</p>
+        @for (condition of item.effect.preconditions; track $index) {
+          <div class="effect-form__item">
+            <div class="effect-form__grid">
+              <label [for]="'effect-precondition-kind-' + $index">Condição
+                <select [id]="'effect-precondition-kind-' + $index" [ngModel]="condition.kind" (ngModelChange)="setPreconditionKind($index, $event)" [ngModelOptions]="{standalone:true}">
+                  @for (kind of preconditionKinds; track kind) {
+                    <option [value]="kind">{{ kind === 'has-condition' ? 'Possui condição' : kind === 'level-at-least' ? 'Nível mínimo' : kind === 'ability-score-at-least' ? 'Atributo mínimo' : kind === 'resource-at-least' ? 'Recurso mínimo' : 'Resultado de teste' }}</option>
+                  }
+                </select>
+              </label>
+              @if (condition.kind !== 'test-outcome') {
+                <label [for]="'effect-precondition-target-' + $index">Consultar
+                  <select [id]="'effect-precondition-target-' + $index" [ngModel]="preconditionField($index, 'target')" (ngModelChange)="setPreconditionTarget($index, $event)" [ngModelOptions]="{standalone:true}">
+                    @for (target of preconditionTargetOptions(); track target) { <option [value]="target">{{ targetLabel(target) }}</option> }
+                  </select>
+                </label>
+              }
+              @if (condition.kind === 'has-condition') {
+                <label [for]="'effect-precondition-condition-' + $index">Condição presente
+                  <select [id]="'effect-precondition-condition-' + $index" [ngModel]="preconditionField($index, 'conditionId')" (ngModelChange)="setPreconditionField($index, 'conditionId', $event)" [ngModelOptions]="{standalone:true}">
+                    @for (conditionId of conditions; track conditionId) { <option [value]="conditionId">{{ conditionLabel(conditionId) }}</option> }
+                  </select>
+                </label>
+              }
+              @if (condition.kind === 'level-at-least' || condition.kind === 'ability-score-at-least' || condition.kind === 'resource-at-least') {
+                @if (condition.kind === 'ability-score-at-least') {
+                  <label [for]="'effect-precondition-ability-' + $index">Atributo
+                    <select [id]="'effect-precondition-ability-' + $index" [ngModel]="preconditionField($index, 'ability')" (ngModelChange)="setPreconditionField($index, 'ability', $event)" [ngModelOptions]="{standalone:true}">
+                      @for (ability of abilities; track ability) { <option [value]="ability">{{ abilityLabel(ability) }}</option> }
+                    </select>
+                  </label>
+                }
+                @if (condition.kind === 'resource-at-least') {
+                  <label [for]="'effect-precondition-resource-' + $index">ID local do recurso
+                    <input [id]="'effect-precondition-resource-' + $index" [ngModel]="preconditionField($index, 'resourceId')" (ngModelChange)="setPreconditionField($index, 'resourceId', $event)" [ngModelOptions]="{standalone:true}" maxlength="64" pattern="[a-z0-9][a-z0-9._-]{0,63}" />
+                  </label>
+                }
+                <label [for]="'effect-precondition-value-' + $index">Valor mínimo
+                  <input [id]="'effect-precondition-value-' + $index" type="number" [min]="condition.kind === 'resource-at-least' ? 0 : 1" [max]="condition.kind === 'level-at-least' ? 20 : condition.kind === 'ability-score-at-least' ? 30 : 100" step="1" [ngModel]="preconditionField($index, 'value')" (ngModelChange)="setPreconditionField($index, 'value', $event)" [ngModelOptions]="{standalone:true}" />
+                </label>
+              }
+              @if (condition.kind === 'test-outcome') {
+                <label [for]="'effect-precondition-outcome-' + $index">Resultado
+                  <select [id]="'effect-precondition-outcome-' + $index" [ngModel]="preconditionField($index, 'outcome')" (ngModelChange)="setPreconditionField($index, 'outcome', $event)" [ngModelOptions]="{standalone:true}">
+                    <option value="success">Sucesso</option><option value="failure">Falha</option>
+                  </select>
+                </label>
+              }
+            </div>
+            <button class="effect-editor__button effect-editor__button--danger" type="button" (click)="removePrecondition($index)">Remover pré-condição</button>
+          </div>
+        }
+        @if (!item.effect.preconditions.length) { <p class="effect-form__empty">Nenhuma pré-condição.</p> }
+        <button class="effect-editor__button" type="button" (click)="addPrecondition()" [disabled]="item.effect.preconditions.length >= 8">Adicionar pré-condição</button>
+      </fieldset>
+
+      <fieldset class="effect-form__group">
+        <legend>Operações <span>{{ operationCountLabel() }}</span></legend>
+        <p class="effect-form__help">Cada operação é declarativa. Escolha uma opção compatível com o gatilho; a validação aponta combinações não aceitas.</p>
+        @for (operation of item.effect.operations; track $index) {
+          <div class="effect-form__item effect-form__operation">
+            <div class="effect-form__item-heading">
+              <strong>Operação {{ $index + 1 }}</strong>
+              <button class="effect-editor__button effect-editor__button--danger" type="button" (click)="removeOperation($index)">Remover operação</button>
+            </div>
+            <label [for]="'effect-operation-kind-' + $index">Tipo de operação
+              <select [id]="'effect-operation-kind-' + $index" [ngModel]="operation.op" (ngModelChange)="setOperationKind($index, $event)" [ngModelOptions]="{standalone:true}">
+                @for (kind of operationChoices($index); track kind) { <option [value]="kind">{{ operationLabel(kind) }}</option> }
+              </select>
+            </label>
+
+            @switch (operation.op) {
+              @case ('modifier') {
+                <div class="effect-form__grid">
+                  <label [for]="'effect-operation-target-' + $index">Modifica
+                    <select [id]="'effect-operation-target-' + $index" [ngModel]="operationField($index, 'target')" (ngModelChange)="setOperationField($index, 'target', $event)" [ngModelOptions]="{standalone:true}">
+                      <option value="ability-score">Atributo</option><option value="armor-class">Classe de Armadura</option><option value="hit-points-maximum">Pontos de vida máximos</option><option value="speed">Deslocamento</option><option value="test-roll">Rolagem de teste</option>
+                    </select>
+                  </label>
+                  @if (operationField($index, 'target') === 'ability-score') {
+                    <label [for]="'effect-operation-ability-' + $index">Atributo
+                      <select [id]="'effect-operation-ability-' + $index" [ngModel]="operationField($index, 'ability')" (ngModelChange)="setOperationField($index, 'ability', $event)" [ngModelOptions]="{standalone:true}">
+                        @for (ability of abilities; track ability) { <option [value]="ability">{{ abilityLabel(ability) }}</option> }
+                      </select>
+                    </label>
+                  }
+                  <label [for]="'effect-operation-amount-' + $index">Valor (−30 a 30)
+                    <input [id]="'effect-operation-amount-' + $index" type="number" min="-30" max="30" step="1" [ngModel]="operationField($index, 'amount')" (ngModelChange)="setOperationField($index, 'amount', $event)" [ngModelOptions]="{standalone:true}" />
+                  </label>
+                </div>
+              }
+              @case ('proficiency') {
+                <div class="effect-form__grid">
+                  <label [for]="'effect-operation-proficiency-kind-' + $index">Categoria
+                    <select [id]="'effect-operation-proficiency-kind-' + $index" [ngModel]="operationField($index, 'kind')" (ngModelChange)="setOperationField($index, 'kind', $event)" [ngModelOptions]="{standalone:true}">
+                      <option value="skill">Perícia</option><option value="tool">Ferramenta</option><option value="weapon">Arma</option><option value="armor">Armadura</option><option value="saving-throw">Teste de resistência</option>
+                    </select>
+                  </label>
+                  <label [for]="'effect-operation-degree-' + $index">Grau
+                    <select [id]="'effect-operation-degree-' + $index" [ngModel]="operationField($index, 'degree')" (ngModelChange)="setOperationField($index, 'degree', $event)" [ngModelOptions]="{standalone:true}">
+                      <option value="proficient">Proficiente</option><option value="expertise">Especialização</option>
+                    </select>
+                  </label>
+                  @if (operationField($index, 'kind') === 'saving-throw') {
+                    <label [for]="'effect-operation-proficiency-ability-' + $index">Atributo
+                      <select [id]="'effect-operation-proficiency-ability-' + $index" [ngModel]="operationField($index, 'ability')" (ngModelChange)="setOperationField($index, 'ability', $event)" [ngModelOptions]="{standalone:true}">
+                        @for (ability of abilities; track ability) { <option [value]="ability">{{ abilityLabel(ability) }}</option> }
+                      </select>
+                    </label>
+                  } @else {
+                    <label class="effect-form__wide" [for]="'effect-operation-proficiency-reference-' + $index">Registro de proficiência
+                      <select [id]="'effect-operation-proficiency-reference-' + $index" [ngModel]="referenceKey(operationField($index, 'reference'))" (ngModelChange)="setOperationReference($index, 'reference', $event)" [ngModelOptions]="{standalone:true}">
+                        <option value="">Escolha um registro</option>
+                        @if (hasReferenceKey(operationField($index, 'reference')) && !hasReferenceOption($index, 'reference')) { <option [value]="referenceKey(operationField($index, 'reference'))">Preservar referência indisponível</option> }
+                        @for (option of referenceOptionsForOperation($index, 'reference'); track option.key) { <option [value]="option.key">{{ option.label }}</option> }
+                      </select>
+                      <small>Obrigatório para esta categoria. A lista inclui este pacote e releases exatas declaradas como dependência.</small>
+                    </label>
+                  }
+                </div>
+              }
+              @case ('test') {
+                <div class="effect-form__grid">
+                  <label [for]="'effect-operation-test-kind-' + $index">Teste
+                    <select [id]="'effect-operation-test-kind-' + $index" [ngModel]="operationField($index, 'kind')" (ngModelChange)="setOperationField($index, 'kind', $event)" [ngModelOptions]="{standalone:true}">
+                      <option value="ability-check">Teste de atributo</option><option value="skill-check">Teste de perícia</option><option value="saving-throw">Teste de resistência</option>
+                    </select>
+                  </label>
+                  <label [for]="'effect-operation-test-ability-' + $index">Atributo
+                    <select [id]="'effect-operation-test-ability-' + $index" [ngModel]="operationField($index, 'ability')" (ngModelChange)="setOperationField($index, 'ability', $event)" [ngModelOptions]="{standalone:true}">
+                      @for (ability of abilities; track ability) { <option [value]="ability">{{ abilityLabel(ability) }}</option> }
+                    </select>
+                  </label>
+                  <label [for]="'effect-operation-test-dc-' + $index">Classe de Dificuldade
+                    <input [id]="'effect-operation-test-dc-' + $index" type="number" min="1" max="40" step="1" [ngModel]="operationField($index, 'dc')" (ngModelChange)="setOperationField($index, 'dc', $event)" [ngModelOptions]="{standalone:true}" />
+                  </label>
+                  @if (operationField($index, 'kind') === 'skill-check') {
+                    <label class="effect-form__wide" [for]="'effect-operation-test-skill-' + $index">Perícia
+                      <select [id]="'effect-operation-test-skill-' + $index" [ngModel]="referenceKey(operationField($index, 'skill'))" (ngModelChange)="setOperationReference($index, 'skill', $event)" [ngModelOptions]="{standalone:true}">
+                        <option value="">Escolha uma perícia</option>
+                        @if (hasReferenceKey(operationField($index, 'skill')) && !hasReferenceOption($index, 'skill')) { <option [value]="referenceKey(operationField($index, 'skill'))">Preservar referência indisponível</option> }
+                        @for (option of referenceOptionsForOperation($index, 'skill'); track option.key) { <option [value]="option.key">{{ option.label }}</option> }
+                      </select>
+                    </label>
+                  }
+                  <label [for]="'effect-operation-test-target-' + $index">Alvo do teste
+                    <select [id]="'effect-operation-test-target-' + $index" [ngModel]="operationField($index, 'target')" (ngModelChange)="setOperationField($index, 'target', $event)" [ngModelOptions]="{standalone:true}">
+                      @for (target of operationTargetOptions(); track target) { <option [value]="target">{{ targetLabel(target) }}</option> }
+                    </select>
+                  </label>
+                </div>
+              }
+              @case ('damage') {
+                <div class="effect-form__grid">
+                  <label [for]="'effect-operation-damage-count-' + $index">Quantidade de dados
+                    <input [id]="'effect-operation-damage-count-' + $index" type="number" min="1" max="20" step="1" [ngModel]="nestedOperationField($index, 'dice', 'count')" (ngModelChange)="setNestedOperationField($index, 'dice', 'count', $event)" [ngModelOptions]="{standalone:true}" />
+                  </label>
+                  <label [for]="'effect-operation-damage-faces-' + $index">Faces do dado
+                    <select [id]="'effect-operation-damage-faces-' + $index" [ngModel]="nestedOperationField($index, 'dice', 'faces')" (ngModelChange)="setNestedOperationField($index, 'dice', 'faces', $event)" [ngModelOptions]="{standalone:true}">
+                      @for (faces of [4, 6, 8, 10, 12, 20]; track faces) { <option [ngValue]="faces">d{{ faces }}</option> }
+                    </select>
+                  </label>
+                  <label [for]="'effect-operation-damage-bonus-' + $index">Bônus
+                    <input [id]="'effect-operation-damage-bonus-' + $index" type="number" min="-30" max="30" step="1" [ngModel]="nestedOperationField($index, 'dice', 'bonus')" (ngModelChange)="setNestedOperationField($index, 'dice', 'bonus', $event)" [ngModelOptions]="{standalone:true}" />
+                  </label>
+                  <label [for]="'effect-operation-damage-type-' + $index">Tipo de dano
+                    <select [id]="'effect-operation-damage-type-' + $index" [ngModel]="operationField($index, 'damageType')" (ngModelChange)="setOperationField($index, 'damageType', $event)" [ngModelOptions]="{standalone:true}">
+                      @for (type of damageTypes; track type) { <option [value]="type">{{ type }}</option> }
+                    </select>
+                  </label>
+                  <label [for]="'effect-operation-damage-target-' + $index">Alvo do dano
+                    <select [id]="'effect-operation-damage-target-' + $index" [ngModel]="operationField($index, 'target')" (ngModelChange)="setOperationField($index, 'target', $event)" [ngModelOptions]="{standalone:true}">
+                      @for (target of operationTargetOptions(); track target) { <option [value]="target">{{ targetLabel(target) }}</option> }
+                    </select>
+                  </label>
+                </div>
+              }
+              @case ('healing') {
+                <div class="effect-form__grid">
+                  <label [for]="'effect-operation-healing-count-' + $index">Quantidade de dados
+                    <input [id]="'effect-operation-healing-count-' + $index" type="number" min="1" max="20" step="1" [ngModel]="nestedOperationField($index, 'dice', 'count')" (ngModelChange)="setNestedOperationField($index, 'dice', 'count', $event)" [ngModelOptions]="{standalone:true}" />
+                  </label>
+                  <label [for]="'effect-operation-healing-faces-' + $index">Faces do dado
+                    <select [id]="'effect-operation-healing-faces-' + $index" [ngModel]="nestedOperationField($index, 'dice', 'faces')" (ngModelChange)="setNestedOperationField($index, 'dice', 'faces', $event)" [ngModelOptions]="{standalone:true}">
+                      @for (faces of [4, 6, 8, 10, 12, 20]; track faces) { <option [ngValue]="faces">d{{ faces }}</option> }
+                    </select>
+                  </label>
+                  <label [for]="'effect-operation-healing-bonus-' + $index">Bônus
+                    <input [id]="'effect-operation-healing-bonus-' + $index" type="number" min="-30" max="30" step="1" [ngModel]="nestedOperationField($index, 'dice', 'bonus')" (ngModelChange)="setNestedOperationField($index, 'dice', 'bonus', $event)" [ngModelOptions]="{standalone:true}" />
+                  </label>
+                  <label [for]="'effect-operation-healing-target-' + $index">Alvo da cura
+                    <select [id]="'effect-operation-healing-target-' + $index" [ngModel]="operationField($index, 'target')" (ngModelChange)="setOperationField($index, 'target', $event)" [ngModelOptions]="{standalone:true}">
+                      @for (target of operationTargetOptions(); track target) { <option [value]="target">{{ targetLabel(target) }}</option> }
+                    </select>
+                  </label>
+                </div>
+              }
+              @case ('resource') {
+                <div class="effect-form__grid">
+                  <label [for]="'effect-operation-resource-id-' + $index">ID local do recurso
+                    <input [id]="'effect-operation-resource-id-' + $index" [ngModel]="operationField($index, 'resourceId')" (ngModelChange)="setOperationField($index, 'resourceId', $event)" [ngModelOptions]="{standalone:true}" maxlength="64" pattern="[a-z0-9][a-z0-9._-]{0,63}" />
+                  </label>
+                  <label [for]="'effect-operation-resource-max-' + $index">Limite
+                    <input [id]="'effect-operation-resource-max-' + $index" type="number" min="0" max="100" step="1" [ngModel]="operationField($index, 'maximum')" (ngModelChange)="setOperationField($index, 'maximum', $event)" [ngModelOptions]="{standalone:true}" />
+                  </label>
+                  <fieldset class="effect-form__checks effect-form__wide">
+                    <legend>Recupera em</legend>
+                    @for (period of recoveryPeriods; track period) {
+                      <label><input type="checkbox" [checked]="resourceRecovers(indexOfOperation(operation), period)" (change)="toggleResourceRecovery(indexOfOperation(operation), period, $any($event.target).checked)" />{{ period === 'short-rest' ? 'Descanso curto' : 'Descanso longo' }}</label>
+                    }
+                  </fieldset>
+                </div>
+              }
+              @case ('recovery') {
+                <div class="effect-form__grid">
+                  <label [for]="'effect-operation-recovery-id-' + $index">ID local do recurso
+                    <input [id]="'effect-operation-recovery-id-' + $index" [ngModel]="operationField($index, 'resourceId')" (ngModelChange)="setOperationField($index, 'resourceId', $event)" [ngModelOptions]="{standalone:true}" maxlength="64" pattern="[a-z0-9][a-z0-9._-]{0,63}" />
+                  </label>
+                  <label [for]="'effect-operation-recovery-amount-' + $index">Quantidade recuperada
+                    <input [id]="'effect-operation-recovery-amount-' + $index" type="number" min="1" max="100" step="1" [ngModel]="operationField($index, 'amount')" (ngModelChange)="setOperationField($index, 'amount', $event)" [ngModelOptions]="{standalone:true}" />
+                  </label>
+                  <label [for]="'effect-operation-recovery-rest-' + $index">Momento
+                    <select [id]="'effect-operation-recovery-rest-' + $index" [ngModel]="operationField($index, 'rest')" (ngModelChange)="setOperationField($index, 'rest', $event)" [ngModelOptions]="{standalone:true}">
+                      <option value="short-rest">Descanso curto</option><option value="long-rest">Descanso longo</option>
+                    </select>
+                  </label>
+                </div>
+              }
+              @case ('condition') {
+                <div class="effect-form__grid">
+                  <label [for]="'effect-operation-condition-' + $index">Condição
+                    <select [id]="'effect-operation-condition-' + $index" [ngModel]="operationField($index, 'conditionId')" (ngModelChange)="setOperationField($index, 'conditionId', $event)" [ngModelOptions]="{standalone:true}">
+                      @for (conditionId of conditions; track conditionId) { <option [value]="conditionId">{{ conditionLabel(conditionId) }}</option> }
+                    </select>
+                  </label>
+                  <label [for]="'effect-operation-condition-target-' + $index">Alvo
+                    <select [id]="'effect-operation-condition-target-' + $index" [ngModel]="operationField($index, 'target')" (ngModelChange)="setOperationField($index, 'target', $event)" [ngModelOptions]="{standalone:true}">
+                      @for (target of operationTargetOptions(); track target) { <option [value]="target">{{ targetLabel(target) }}</option> }
+                    </select>
+                  </label>
+                  <label [for]="'effect-operation-condition-unit-' + $index">Unidade de duração
+                    <select [id]="'effect-operation-condition-unit-' + $index" [ngModel]="nestedOperationField($index, 'duration', 'unit')" (ngModelChange)="setNestedOperationField($index, 'duration', 'unit', $event)" [ngModelOptions]="{standalone:true}">
+                      <option value="rounds">Rodadas</option><option value="minutes">Minutos</option><option value="hours">Horas</option>
+                    </select>
+                  </label>
+                  <label [for]="'effect-operation-condition-value-' + $index">Quantidade
+                    <input [id]="'effect-operation-condition-value-' + $index" type="number" min="1" max="10000" step="1" [ngModel]="nestedOperationField($index, 'duration', 'value')" (ngModelChange)="setNestedOperationField($index, 'duration', 'value', $event)" [ngModelOptions]="{standalone:true}" />
+                  </label>
+                </div>
+              }
+              @case ('requirement') {
+                <div class="effect-form__grid">
+                  <label [for]="'effect-operation-requirement-kind-' + $index">Requisito
+                    <select [id]="'effect-operation-requirement-kind-' + $index" [ngModel]="operationField($index, 'kind')" (ngModelChange)="setOperationField($index, 'kind', $event)" [ngModelOptions]="{standalone:true}">
+                      <option value="level">Nível</option><option value="ability-score">Atributo</option><option value="proficiency">Proficiência</option><option value="class">Classe</option>
+                    </select>
+                  </label>
+                  <label [for]="'effect-operation-requirement-minimum-' + $index">Mínimo
+                    <input [id]="'effect-operation-requirement-minimum-' + $index" type="number" min="0" max="30" step="1" [ngModel]="operationField($index, 'minimum')" (ngModelChange)="setOperationField($index, 'minimum', $event)" [ngModelOptions]="{standalone:true}" />
+                  </label>
+                  @if (operationField($index, 'kind') === 'ability-score') {
+                    <label [for]="'effect-operation-requirement-ability-' + $index">Atributo
+                      <select [id]="'effect-operation-requirement-ability-' + $index" [ngModel]="operationField($index, 'ability')" (ngModelChange)="setOperationField($index, 'ability', $event)" [ngModelOptions]="{standalone:true}">
+                        @for (ability of abilities; track ability) { <option [value]="ability">{{ abilityLabel(ability) }}</option> }
+                      </select>
+                    </label>
+                  }
+                  @if (operationField($index, 'kind') === 'class' || operationField($index, 'kind') === 'proficiency') {
+                    <label class="effect-form__wide" [for]="'effect-operation-requirement-reference-' + $index">Registro referenciado
+                      <select [id]="'effect-operation-requirement-reference-' + $index" [ngModel]="referenceKey(operationField($index, 'reference'))" (ngModelChange)="setOperationReference($index, 'reference', $event)" [ngModelOptions]="{standalone:true}">
+                        <option value="">Escolha um registro</option>
+                        @if (hasReferenceKey(operationField($index, 'reference')) && !hasReferenceOption($index, 'reference')) { <option [value]="referenceKey(operationField($index, 'reference'))">Preservar referência indisponível</option> }
+                        @for (option of referenceOptionsForOperation($index, 'reference'); track option.key) { <option [value]="option.key">{{ option.label }}</option> }
+                      </select>
+                    </label>
+                  }
+                </div>
+              }
+              @case ('choice') {
+                <div class="effect-form__grid">
+                  <label [for]="'effect-operation-choice-id-' + $index">ID da escolha
+                    <input [id]="'effect-operation-choice-id-' + $index" [ngModel]="operationField($index, 'choiceId')" (ngModelChange)="setOperationField($index, 'choiceId', $event)" [ngModelOptions]="{standalone:true}" maxlength="64" pattern="[a-z0-9][a-z0-9._-]{0,63}" />
+                  </label>
+                  <label [for]="'effect-operation-choice-min-' + $index">Mínimo de escolhas
+                    <input [id]="'effect-operation-choice-min-' + $index" type="number" min="0" max="20" step="1" [ngModel]="operationField($index, 'minimum')" (ngModelChange)="setOperationField($index, 'minimum', $event)" [ngModelOptions]="{standalone:true}" />
+                  </label>
+                  <label [for]="'effect-operation-choice-max-' + $index">Máximo de escolhas
+                    <input [id]="'effect-operation-choice-max-' + $index" type="number" min="1" max="20" step="1" [ngModel]="operationField($index, 'maximum')" (ngModelChange)="setOperationField($index, 'maximum', $event)" [ngModelOptions]="{standalone:true}" />
+                  </label>
+                </div>
+                <div class="effect-form__references">
+                  <strong>Opções de referência</strong>
+                  @for (reference of operationReferences($index, 'options'); track $index) {
+                    <label [for]="'effect-operation-choice-ref-' + indexOfOperation(operation) + '-' + $index">Opção {{ $index + 1 }}
+                      <select [id]="'effect-operation-choice-ref-' + indexOfOperation(operation) + '-' + $index" [ngModel]="referenceKey(reference)" (ngModelChange)="setOperationReferenceAt(indexOfOperation(operation), 'options', $index, $event)" [ngModelOptions]="{standalone:true}">
+                        <option value="">Escolha um registro</option>
+                        @if (hasReferenceKey(reference) && !hasReferenceOptionValue(reference)) { <option [value]="referenceKey(reference)">Preservar referência indisponível</option> }
+                        @for (option of referenceOptions; track option.key) { <option [value]="option.key">{{ option.label }}</option> }
+                      </select>
+                    </label>
+                    <button class="effect-editor__button effect-editor__button--danger" type="button" (click)="removeOperationReference(indexOfOperation(operation), 'options', $index)">Remover opção</button>
+                  }
+                  <button class="effect-editor__button" type="button" (click)="addOperationReference(indexOfOperation(operation), 'options')">Adicionar opção</button>
+                </div>
+              }
+              @case ('progression') {
+                <label [for]="'effect-operation-progression-level-' + $index">Nível
+                  <input [id]="'effect-operation-progression-level-' + $index" type="number" min="1" max="20" step="1" [ngModel]="operationField($index, 'level')" (ngModelChange)="setOperationField($index, 'level', $event)" [ngModelOptions]="{standalone:true}" />
+                </label>
+                <div class="effect-form__references">
+                  <strong>Registros concedidos</strong>
+                  @for (reference of operationReferences($index, 'grants'); track $index) {
+                    <label [for]="'effect-operation-progression-ref-' + indexOfOperation(operation) + '-' + $index">Concessão {{ $index + 1 }}
+                      <select [id]="'effect-operation-progression-ref-' + indexOfOperation(operation) + '-' + $index" [ngModel]="referenceKey(reference)" (ngModelChange)="setOperationReferenceAt(indexOfOperation(operation), 'grants', $index, $event)" [ngModelOptions]="{standalone:true}">
+                        <option value="">Escolha um registro</option>
+                        @if (hasReferenceKey(reference) && !hasReferenceOptionValue(reference)) { <option [value]="referenceKey(reference)">Preservar referência indisponível</option> }
+                        @for (option of referenceOptions; track option.key) { <option [value]="option.key">{{ option.label }}</option> }
+                      </select>
+                    </label>
+                    <button class="effect-editor__button effect-editor__button--danger" type="button" (click)="removeOperationReference(indexOfOperation(operation), 'grants', $index)">Remover concessão</button>
+                  }
+                  <button class="effect-editor__button" type="button" (click)="addOperationReference(indexOfOperation(operation), 'grants')">Adicionar registro</button>
+                </div>
+              }
+              @case ('action') {
+                <div class="effect-form__grid">
+                  <label [for]="'effect-operation-action-cost-' + $index">Custo de ação
+                    <select [id]="'effect-operation-action-cost-' + $index" [ngModel]="operationField($index, 'actionCost')" (ngModelChange)="setOperationField($index, 'actionCost', $event)" [ngModelOptions]="{standalone:true}">
+                      <option value="free">Livre</option><option value="action">Ação</option><option value="bonus-action">Ação bônus</option><option value="reaction">Reação</option>
+                    </select>
+                  </label>
+                  <label [for]="'effect-operation-action-target-' + $index">Alvo
+                    <select [id]="'effect-operation-action-target-' + $index" [ngModel]="operationField($index, 'target')" (ngModelChange)="setOperationField($index, 'target', $event)" [ngModelOptions]="{standalone:true}">
+                      @for (target of operationTargetOptions(); track target) { <option [value]="target">{{ targetLabel(target) }}</option> }
+                    </select>
+                  </label>
+                  <label class="effect-form__wide" [for]="'effect-operation-action-description-' + $index">Descrição
+                    <textarea [id]="'effect-operation-action-description-' + $index" rows="2" maxlength="1000" [ngModel]="operationField($index, 'description')" (ngModelChange)="setOperationField($index, 'description', $event)" [ngModelOptions]="{standalone:true}"></textarea>
+                  </label>
+                </div>
+              }
+            }
+          </div>
+        }
+        <button class="effect-editor__button" type="button" (click)="addOperation()" [disabled]="item.effect.operations.length >= 8">Adicionar operação</button>
+      </fieldset>
+
+      <details class="effect-form__group effect-form__advanced" [open]="advanced">
+        <summary>Duração, custos e acumulação</summary>
+        <div class="effect-form__grid effect-form__details-grid">
+          <label for="effect-duration-kind">Duração
+            <select id="effect-duration-kind" [ngModel]="durationKind()" (ngModelChange)="setDurationKind($event)" [ngModelOptions]="{standalone:true}">
+              <option value="instant">Instantânea</option><option value="turns">Rodadas</option><option value="minutes">Minutos</option><option value="hours">Horas</option><option value="until-rest">Até um descanso</option><option value="indefinite">Indefinida</option>
+            </select>
+          </label>
+          @if (durationKind() === 'turns' || durationKind() === 'minutes' || durationKind() === 'hours') {
+            <label for="effect-duration-value">Quantidade
+              <input id="effect-duration-value" type="number" min="1" max="10000" step="1" [ngModel]="durationValue()" (ngModelChange)="setDurationValue($event)" [ngModelOptions]="{standalone:true}" />
+            </label>
+          }
+          @if (durationKind() === 'until-rest') {
+            <label for="effect-duration-rest">Encerra após
+              <select id="effect-duration-rest" [ngModel]="durationRest()" (ngModelChange)="setDurationRest($event)" [ngModelOptions]="{standalone:true}"><option value="short">Descanso curto</option><option value="long">Descanso longo</option></select>
+            </label>
+          }
+          <label for="effect-cost-action">Custo de ação
+            <select id="effect-cost-action" [ngModel]="item.effect.cost.action" (ngModelChange)="setCostAction($event)" [ngModelOptions]="{standalone:true}">
+              <option value="free">Livre</option><option value="action">Ação</option><option value="bonus-action">Ação bônus</option><option value="reaction">Reação</option>
+            </select>
+          </label>
+          <label for="effect-stacking-policy">Acumulação
+            <select id="effect-stacking-policy" [ngModel]="item.effect.stacking.policy" (ngModelChange)="setStackingPolicy($event)" [ngModelOptions]="{standalone:true}">
+              <option value="replace">Substituir</option><option value="refresh">Atualizar duração</option><option value="independent">Acúmulos independentes</option><option value="highest">Manter o maior modificador</option>
+            </select>
+          </label>
+          @if (item.effect.stacking.policy === 'independent') {
+            <label for="effect-max-stacks">Máximo de acúmulos
+              <input id="effect-max-stacks" type="number" min="1" max="10" step="1" [ngModel]="item.effect.stacking.maxStacks" (ngModelChange)="setMaxStacks($event)" [ngModelOptions]="{standalone:true}" />
+            </label>
+          }
+        </div>
+        <div class="effect-form__resources">
+          <div class="effect-form__item-heading"><strong>Custos de recursos</strong><button class="effect-editor__button" type="button" (click)="addResourceCost()" [disabled]="!canAddResourceCost()">Adicionar custo</button></div>
+          @for (resource of item.effect.cost.resources; track $index) {
+            <div class="effect-form__grid effect-form__resource-row">
+              <label [for]="'effect-cost-resource-id-' + $index">ID local do recurso
+                <input [id]="'effect-cost-resource-id-' + $index" [ngModel]="resource.resourceId" (ngModelChange)="setResourceCost($index, 'resourceId', $event)" [ngModelOptions]="{standalone:true}" maxlength="64" pattern="[a-z0-9][a-z0-9._-]{0,63}" />
+              </label>
+              <label [for]="'effect-cost-resource-amount-' + $index">Quantidade
+                <input [id]="'effect-cost-resource-amount-' + $index" type="number" min="1" max="100" step="1" [ngModel]="resource.amount" (ngModelChange)="setResourceCost($index, 'amount', $event)" [ngModelOptions]="{standalone:true}" />
+              </label>
+              <button class="effect-editor__button effect-editor__button--danger" type="button" (click)="removeResourceCost($index)">Remover custo</button>
+            </div>
+          }
+          @if (!item.effect.cost.resources.length) { <p class="effect-form__empty">Nenhum recurso consumido.</p> }
+        </div>
+        @if (advanced) { <p class="effect-form__technical">{{ item.effect.format }} · schemaVersion {{ item.effect.schemaVersion }} · {{ selectedRecord?.id }} / {{ item.effect.id }}</p> }
+      </details>
+
+      <section class="effect-form__summary" aria-labelledby="effect-summary-title">
+        <h4 id="effect-summary-title">Resumo do comportamento declarado</h4>
+        <p>{{ summary(item.effect) }}</p>
+        <p>Validade estrutural: {{ validateDraft().valid ? 'válido' : 'precisa de correção' }}. A prévia é isolada; o uso real depende de autorização e suporte do runtime.</p>
+      </section>
+
+      @if (!validateDraft().valid && validateDraft().diagnostics.length) {
+        <div class="effect-form__diagnostics" role="alert" aria-live="polite">
+          <h4>Revise estes campos</h4>
+          <ul>
+            @for (diagnostic of validateDraft().diagnostics; track diagnostic.code + diagnostic.path + diagnostic.message) {
+              <li>{{ diagnostic.message }} @if (advanced) { <small>{{ diagnostic.path }} · {{ diagnostic.code }}</small> }</li>
+            }
+          </ul>
+        </div>
+      }
+
+      <div class="effect-form__actions">
+        <button class="effect-editor__button effect-editor__button--primary" type="button" (click)="saveEffect()" [disabled]="!validateDraft().valid">{{ item.originalIndex === null ? 'Adicionar efeito ao registro' : 'Salvar alterações do efeito' }}</button>
+        <button class="effect-editor__button" type="button" (click)="cancelDraft()">Cancelar</button>
+      </div>
+    </section>
+  }
+  <app-effect-simulator [pack]="pack" [advanced]="advanced" />
+</section>

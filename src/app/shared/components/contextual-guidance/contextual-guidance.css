@@ -1,0 +1,44 @@
+:host { display:block; }
+.contextual-guidance {
+  margin: .8rem 0 1rem;
+  padding: .8rem 1rem;
+  border: 1px solid rgba(212,180,119,.24);
+  border-radius: 10px;
+  background: linear-gradient(120deg, rgba(42,32,55,.72), rgba(20,17,26,.82));
+  color: var(--old-ivory, #eee5dc);
+}
+.guidance-heading { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+.guidance-heading h2 { margin:0; font:500 1rem/1.3 var(--font-display, Georgia, serif); }
+.guidance-label { margin:0 0 .25rem; color:var(--aged-gold, #c6a570); font-size:.62rem; font-weight:700; letter-spacing:.12em; }
+.guidance-summary,.guidance-body p { margin:.3rem 0 0; color:var(--text-muted, #c3bbc7); font-size:.82rem; line-height:1.55; }
+.guidance-toggle,.guidance-link {
+  min-height:44px;
+  padding:.35rem .65rem;
+  border:1px solid rgba(212,180,119,.32);
+  border-radius:6px;
+  background:rgba(16,14,20,.72);
+  color:var(--old-ivory, #eee5dc);
+  font:inherit;
+  font-size:.78rem;
+  cursor:pointer;
+}
+.guidance-toggle { flex:0 0 auto; }
+.guidance-body { margin-top:.65rem; padding-top:.65rem; border-top:1px solid rgba(212,180,119,.15); }
+.guidance-body .guidance-link { margin-top:.6rem; }
+.guidance-link { color:var(--aged-gold, #d4b477); }
+.guidance-storage-message { margin:.5rem 0 0; color:#e0c996; font-size:.75rem; line-height:1.45; }
+.contextual-guidance--dismissed { display:flex; align-items:center; justify-content:space-between; gap:.75rem; padding:.55rem .8rem; }
+.contextual-guidance--dismissed p { margin:0; color:var(--text-muted, #c3bbc7); font-size:.75rem; }
+.contextual-guidance button:focus-visible { outline:2px solid var(--aged-gold, #d4b477); outline-offset:3px; }
+@media (max-width: 560px) {
+  .guidance-heading { align-items:flex-start; flex-direction:column; }
+  .guidance-toggle { align-self:flex-start; }
+  .contextual-guidance--dismissed { align-items:flex-start; flex-direction:column; }
+}
+  .guidance-heading h2{font-size:1.1rem}
+.guidance-label{font-size:.78rem;color:#e3c783}
+.guidance-summary,.guidance-body p{font-size:.96rem;line-height:1.6;color:#e0d9e5}
+.guidance-toggle,.guidance-link{font-size:.92rem}
+.guidance-link{color:#f2d996}
+.guidance-storage-message,.contextual-guidance--dismissed p{font-size:.9rem;line-height:1.5;color:#e0d9e5}
+.contextual-guidance :is(button,a):focus-visible{outline:3px solid #fff0b9;outline-offset:3px}

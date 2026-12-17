@@ -3,6 +3,7 @@ import { BehaviorSubject } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 import { CharacterRecord } from '../../../engine/characters/character';
 import { CharacterService } from '../../core/characters/character.service';
+import { CharacterDraftProgressService } from '../../core/characters/character-draft-progress.service';
 import { CharacterCreatorPage } from './character-creator-page';
 import { LocalAccountService } from '../../core/profile/local-account.service';
 import { characterCreatorSessionGuard } from './character-creator.guard';
@@ -29,7 +30,7 @@ describe('Character creator route access', () => {
 
 describe('CharacterCreatorPage', () => {
   let drafts: CharacterRecord[];
-  let service: { list: ReturnType<typeof vi.fn>; createDraft: ReturnType<typeof vi.fn>; save: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn>; updateProgress: ReturnType<typeof vi.fn>; complete: ReturnType<typeof vi.fn> };
+  let service: { list: ReturnType<typeof vi.fn>; createDraft: ReturnType<typeof vi.fn>; getById: ReturnType<typeof vi.fn>; saveDraftProgressIfCurrent: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn>; updateProgress: ReturnType<typeof vi.fn>; complete: ReturnType<typeof vi.fn> };
   let navigation: ReturnType<typeof vi.fn>;
   let queryParams: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 
@@ -37,8 +38,13 @@ describe('CharacterCreatorPage', () => {
     drafts = [draft];
     service = {
       list: vi.fn().mockImplementation(async () => drafts),
-      createDraft: vi.fn().mockImplementation(async (name: string) => ({ ...draft, id: 'new-draft', name })),
-      save: vi.fn().mockImplementation(async (record: CharacterRecord) => record),
+      createDraft: vi.fn().mockImplementation(async (name: string) => {
+        const created = { ...draft, id: 'new-draft', name, updatedAt: '2026-12-15T12:00:00.000Z' } as CharacterRecord;
+        drafts = [...drafts, created];
+        return created;
+      }),
+      getById: vi.fn().mockImplementation(async (id: string) => drafts.find((record) => record.id === id) ?? null),
+      saveDraftProgressIfCurrent: vi.fn().mockImplementation(async (record: CharacterRecord) => record),
       update: vi.fn().mockImplementation(async (_id: string, changes: Partial<CharacterRecord>) => ({ ...draft, ...changes })),
       updateProgress: vi.fn().mockImplementation(async (_id: string, changes: Partial<CharacterRecord>) => ({ ...draft, ...changes })),
       complete: vi.fn(),
@@ -51,6 +57,9 @@ describe('CharacterCreatorPage', () => {
         { provide: CharacterService, useValue: service },
         { provide: CatalogDataService, useValue: { loadBundle: vi.fn().mockResolvedValue({ manifest: { sourceVersion: 'test' }, catalogs: new Map() }) } },
         { provide: MiniatureCatalogService, useValue: { load: vi.fn().mockRejectedValue(new Error('catalog fixture unavailable')) } },
+        { provide: LocalAccountService, useValue: { account: { nickname: 'Tester', createdAt: '2026-12-15T12:00:00.000Z' }, experienceMode: 'standard', onSessionChange: () => () => undefined } },
+        { provide: CharacterDraftProgressService,
+          useValue: { read: vi.fn().mockReturnValue({ status: 'missing' }), write: vi.fn().mockReturnValue('saved'), clear: vi.fn().mockReturnValue('saved') } },
         { provide: ActivatedRoute, useValue: { queryParamMap: queryParams.asObservable(), snapshot: { queryParamMap: convertToParamMap({}) } } },
         { provide: Router, useValue: { navigate: navigation } },
       ],
@@ -67,6 +76,8 @@ describe('CharacterCreatorPage', () => {
     expect(fixture.componentInstance.drafts).toEqual([draft]);
     expect(element.querySelector('.draft-list')?.textContent).toContain('Mira');
     element.querySelector<HTMLButtonElement>('.resume-action')?.click();
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 0));
     fixture.detectChanges();
     expect(element.querySelector('.wizard-shell')).not.toBeNull();
     expect(element.querySelectorAll('.step-tab')).toHaveLength(9);
@@ -85,10 +96,10 @@ describe('CharacterCreatorPage', () => {
     await page.goToStep(2);
     fixture.detectChanges();
     expect(page.activeStep).toBe(2);
-    expect(service.save).toHaveBeenCalledWith(expect.objectContaining({ id: 'new-draft' }));
+    expect(service.saveDraftProgressIfCurrent).toHaveBeenCalledWith(expect.objectContaining({ id: 'new-draft' }), expect.any(String), expect.any(String));
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Espécie e classe');
     await page.saveDraft();
-    expect(service.save).toHaveBeenCalledWith(expect.objectContaining({ id: 'new-draft' }));
+    expect(service.saveDraftProgressIfCurrent).toHaveBeenCalledWith(expect.objectContaining({ id: 'new-draft' }), expect.any(String), expect.any(String));
     expect(page.saveMessage).toContain('Personagem salvo');
     expect(navigation).toHaveBeenCalledWith(['/personagens']);
   });
@@ -120,7 +131,7 @@ describe('CharacterCreatorPage', () => {
     const appearance = { version: 1, layers: [] };
     page.appearanceEditor = { appearance, error: '' } as never;
     await page.goToStep(1);
-    expect(service.save).toHaveBeenCalledWith(expect.objectContaining({ miniatureAppearance: appearance }));
+    expect(service.saveDraftProgressIfCurrent).toHaveBeenCalledWith(expect.objectContaining({ miniatureAppearance: appearance }), expect.any(String), expect.any(String));
     expect(page.activeStep).toBe(1);
   });
 
@@ -159,7 +170,7 @@ describe('CharacterCreatorPage', () => {
 
     expect(page.nameDraft).toBe('Ranger Regression');
     await page.goToStep(2);
-    expect(service.save).toHaveBeenCalledWith(expect.objectContaining({ name: 'Ranger Regression', identity: expect.objectContaining({ age: 28 }) }));
+    expect(service.saveDraftProgressIfCurrent).toHaveBeenCalledWith(expect.objectContaining({ name: 'Ranger Regression', identity: expect.objectContaining({ age: 28 }) }), expect.any(String), expect.any(String));
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).querySelector('#creator-title')?.textContent).toContain('Ranger Regression');
   });
@@ -209,7 +220,7 @@ describe('CharacterCreatorPage', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Salvar personagem e finalizar');
     await page.completeCharacter();
 
-    expect(service.save).toHaveBeenCalledWith(expect.objectContaining({ id: draft.id }));
+    expect(service.saveDraftProgressIfCurrent).toHaveBeenCalledWith(expect.objectContaining({ id: draft.id }), expect.any(String), expect.any(String));
     expect(service.complete).not.toHaveBeenCalled();
     expect(navigation).toHaveBeenCalledWith(['/personagens']);
   });

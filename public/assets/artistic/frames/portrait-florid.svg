@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 440" fill="none">
+  <defs>
+    <linearGradient id="metal" x1="22" y1="25" x2="318" y2="418"><stop stop-color="#F0DAA6"/><stop offset=".48" stop-color="#C6A570"/><stop offset="1" stop-color="#8054BD"/></linearGradient>
+    <linearGradient id="glass" x1="142" y1="8" x2="199" y2="76"><stop stop-color="#D76B9E"/><stop offset="1" stop-color="#8054BD"/></linearGradient>
+    <linearGradient id="petal" x1="4" y1="4" x2="78" y2="74"><stop stop-color="#EBA6C4"/><stop offset=".5" stop-color="#8054BD"/><stop offset="1" stop-color="#392354"/></linearGradient>
+    <symbol id="rose-corner" viewBox="0 0 80 80">
+      <path d="M5 76c20-7 27-20 34-39 6-17 18-27 36-32-13 12-17 24-12 36-10-7-19-6-26 3-8 9-11 21-13 33" stroke="#D4B77D" stroke-width="2" stroke-linecap="round"/>
+      <path d="M18 61C6 58 1 50 3 38c12 2 19 8 21 19m20-37C42 8 45 1 55-4c5 10 5 19-1 28m3 21c10-8 20-9 29-2-7 10-17 13-28 8" fill="#392354" stroke="#C6A570" stroke-width="1.3" stroke-linejoin="round"/>
+      <path d="M20 58 7 43m38-22c-1-9 1-16 7-23m9 40 19-5" stroke="#E9D29D" stroke-width=".8"/>
+      <path d="m27 46-9-5 11 1m22-24 1-10 5 8m10 30 9 3-10 2" fill="#8E284A" stroke="#C6A570" stroke-width="1"/>
+      <path d="M42 30c-10-11-7-21 1-23 8-2 13 4 9 11 6-7 14-6 16 1 2 7-4 12-13 12 9 3 10 11 4 15-6 4-12 0-13-8-3 8-10 10-14 4-4-6 0-12 10-12Z" fill="url(#petal)" stroke="#EBD49E" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M42 30c-2-7 1-12 6-14m-7 14c-7-2-10-6-10-11m12 12c5 1 8 4 9 9m-9-9c-5 4-7 8-5 13" stroke="#F2DCA8" stroke-width=".8" stroke-linecap="round"/>
+      <circle cx="43" cy="30" r="3.2" fill="#F2DCA8" stroke="#8E284A" stroke-width=".8"/>
+      <g fill="#EBD49E"><circle cx="63" cy="16" r="1.5"/><circle cx="15" cy="57" r="1.3"/></g>
+    </symbol>
+  </defs>
+  <path d="M42 28h256l-13 18v348l13 18H42l13-18V46L42 28Z" stroke="url(#metal)" stroke-width="2.2"/>
+  <path d="M50 38h240v364H50V38Z" stroke="#8054BD" stroke-width="1.1"/><path d="M61 50h218v340H61V50Z" stroke="#C6A570" stroke-opacity=".46" stroke-width=".8" stroke-dasharray="2 5"/>
+  <g stroke="url(#metal)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M42 28c24 3 36 19 29 37-6 15-22 21-38 14 10-5 17-13 18-22-11 7-22 6-31-4 3-13 10-22 22-25Zm256 0c-24 3-36 19-29 37 6 15 22 21 38 14-10-5-17-13-18-22 11 7 22 6 31-4-3-13-10-22-22-25ZM42 412c24-3 36-19 29-37-6-15-22-21-38-14 10 5 17 13 18 22-11-7-22-6-31 4 3 13 10 22 22 25Zm256 0c-24-3-36-19-29-37 6-15 22-21 38-14-10 5-17 13-18 22 11-7 22-6 31 4-3 13-10 22-22 25Z" fill="#392354" fill-opacity=".48" stroke-width="1.6"/>
+    <path d="M47 34c17 8 25 20 24 36m222-36c-17 8-25 20-24 36M47 406c17-8 25-20 24-36m222 36c-17-8-25-20-24-36" stroke-width="1.1"/>
+    <path d="M56 74c-13 11-17 25-11 41 14-7 20-20 11-41Zm228 0c13 11 17 25 11 41-14-7-20-20-11-41ZM56 366c-13-11-17-25-11-41 14 7 20 20 11 41Zm228 0c13-11 17-25 11-41-14 7-20 20-11 41Z" fill="#8054BD" fill-opacity=".54" stroke-width="1.1"/>
+    <path d="M170 11c-15 18-15 34 0 49 15-15 15-31 0-49Zm0 418c15-18 15-34 0-49-15 15-15 31 0 49Z" fill="url(#glass)" stroke-width="1.6"/>
+    <path d="M156 47c4 12 9 20 14 25 5-5 10-13 14-25m-28 346c4-12 9-20 14-25 5 5 10 13 14 25" stroke-width="1.1"/>
+    <path d="M73 97c15 9 20 21 13 34-9 17-27 15-35 2 15-1 22-9 22-20-10 8-19 8-28 0 4-10 13-16 28-16Zm194 0c-15 9-20 21-13 34 9 17 27 15 35 2-15-1-22-9-22-20 10 8 19 8 28 0-4-10-13-16-28-16ZM73 343c15-9 20-21 13-34-9-17-27-15-35-2 15 1 22 9 22 20-10-8-19-8-28 0 4 10 13 16 28 16Zm194 0c-15-9-20-21-13-34 9-17 27-15 35-2-15 1-22 9-22 20 10-8 19-8 28 0-4 10-13 16-28 16Z" stroke-width="1.4"/>
+  </g>
+  <g fill="#EBD49E"><circle cx="170" cy="68" r="3"/><circle cx="170" cy="372" r="3"/><circle cx="66" cy="220" r="2"/><circle cx="274" cy="220" r="2"/></g>
+  <use href="#rose-corner" x="17" y="15" width="92" height="92"/>
+  <use href="#rose-corner" x="231" y="15" width="92" height="92" transform="translate(554 0) scale(-1 1)"/>
+  <use href="#rose-corner" x="17" y="333" width="92" height="92" transform="translate(0 758) scale(1 -1)"/>
+  <use href="#rose-corner" x="231" y="333" width="92" height="92" transform="translate(554 758) scale(-1 -1)"/>
+</svg>

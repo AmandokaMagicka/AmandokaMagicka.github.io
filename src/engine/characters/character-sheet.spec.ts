@@ -4,7 +4,9 @@ import { createAbilityScoreSet } from '../rules/abilities';
 import { applyCondition, createConditionState } from '../rules/conditions';
 import { createHitPointTrack } from '../rules/hit-points-armor';
 import { projectCharacterSheet, resolveCharacterSheetCheck, applyCharacterSheetDamage,
-  applyCharacterSheetHealing, applyCharacterSheetTemporaryHitPoints, spendCharacterSheetSpellSlot } from './character-sheet';
+  applyCharacterSheetHealing, applyCharacterSheetTemporaryHitPoints, performCharacterSheetRest,
+  removeCharacterSheetCondition, rollCharacterSheetAttack, rollCharacterSheetDamage, rollCharacterSheetInitiative,
+  spendCharacterSheetResource, spendCharacterSheetSpellSlot } from './character-sheet';
 
 const manifest: CatalogManifest = { formatVersion: 1, sourceVersion: 'SRD 5.2.1', catalogs: {} };
 function file(category: CatalogCategory, entries: Array<{ id: string; name: string; mechanics?: Record<string, unknown> }>): CatalogFile {
@@ -88,6 +90,20 @@ describe('F06-A character sheet projection and actions', () => {
     expect(result.success).toBe(false);
   });
 
+  it('projects initiative and resolves targetless attack rolls through the condition and combat engines', () => {
+    const source = character();
+    const sheet = projectCharacterSheet(source, index);
+    expect(sheet.initiativeModifier).toBe(2);
+    expect(sheet.attacks.map((attack) => attack.id)).toContain('unarmed-strike');
+    const faces = [0.8, 0.1];
+    const attack = rollCharacterSheetAttack(source, index, 'unarmed-strike', 'normal', () => faces.shift()!);
+    expect(attack).toMatchObject({ rolls: [17, 3], mode: 'disadvantage', modifier: 4, total: 7,
+      conditionSources: ['poisoned: Veneno da aranha'] });
+    expect(rollCharacterSheetInitiative(source, index, () => 0.8)).toMatchObject({ mode: 'disadvantage', modifier: 2, total: 19 });
+    expect(rollCharacterSheetDamage(source, index, 'unarmed-strike')).toMatchObject({ total: 3,
+      components: [{ expression: '3', damageType: 'bludgeoning', rolls: [], total: 3 }] });
+  });
+
   it('does not invent a type, source, or casting ability for legacy spell references', () => {
     const sheet = projectCharacterSheet(character({ spells: [{ category: 'spells', id: 'spells.light' }], spellSelections: [] }), index);
     expect(sheet.spells[0]).toEqual({ id: 'spells.light', name: 'Luz', kind: 'Tipo não registrado', source: 'Origem não registrada' });
@@ -103,6 +119,24 @@ describe('F06-A character sheet projection and actions', () => {
     const temporary = applyCharacterSheetTemporaryHitPoints(healed.character, 5, 'take-new');
     expect(temporary.hitPoints?.temporary).toBe(5);
     expect(spendCharacterSheetSpellSlot(temporary, 1).resources[0].current).toBe(1);
+  });
+
+  it('spends class resources, removes one condition source, and persists rest progress with rest benefits', () => {
+    const source = character({ resources: [
+      { id: 'spell-slot:standard:1', name: 'Espaço de 1º círculo', source: { id: 'spellcasting', name: 'Conjuração' },
+        current: 2, maximum: 3, recovery: { longRest: 'all', source: { id: 'rest', name: 'Descanso longo' } } },
+      { id: 'class-resource:test:second-wind', name: 'Second Wind', source: { id: 'class:test:second-wind', name: 'Guerreiro' },
+        current: 1, maximum: 1, recovery: { shortRest: 1, longRest: 'all', source: { id: 'class:test:second-wind', name: 'Guerreiro' } } },
+    ] });
+    expect(spendCharacterSheetResource(source, 'class-resource:test:second-wind').resources[1].current).toBe(0);
+    expect(() => spendCharacterSheetResource(source, 'spell-slot:standard:1')).toThrow('não pode ser gasto');
+    expect(removeCharacterSheetCondition(source, 'poison-source-1').conditions.applications).toEqual([]);
+    const hurt = applyCharacterSheetDamage(source, 4).character;
+    const rested = performCharacterSheetRest(hurt, 'long', 'long-rest-test', { minutesBefore: 1000, random: () => 0.9 });
+    expect(rested.character.hitPoints).toMatchObject({ current: 11, maximum: 11 });
+    expect(rested.character.resources.map((resource) => resource.current)).toEqual([3, 1]);
+    expect(rested.character.restProgress).toMatchObject({ elapsedMinutes: 1480, lastLongRestCompletedAt: 1480, appliedRestIds: ['long-rest-test'] });
+    expect(JSON.parse(JSON.stringify(rested.character))).toEqual(rested.character);
   });
 
   it('uses condition-derived resistance and immunity for typed damage', () => {

@@ -34,8 +34,8 @@ describe('App', () => {
     const rendered = fixture.nativeElement as HTMLElement;
     expect(rendered.querySelector('.brand-copy strong')?.textContent).toContain('Amandoka');
     expect(rendered.querySelector('.brand')?.textContent).toContain('MAGICKA');
-    expect(rendered.querySelector('.identity-card')?.textContent).toContain('Sua identidade mística');
-    expect(rendered.querySelector('.identity-card')?.textContent).toContain('Criar minha conta');
+    expect(rendered.querySelector('.identity-card')?.textContent).toContain('Entre na aventura');
+    expect(rendered.querySelector('.identity-card')?.textContent).toContain('Criar conta local');
     expect(rendered.querySelector('h1')?.textContent).toContain('A sua jornada');
   });
 
@@ -47,7 +47,7 @@ describe('App', () => {
     fixture.detectChanges();
 
     const rendered = fixture.nativeElement as HTMLElement;
-    expect(rendered.querySelector('.hero-actions')?.textContent).toContain('Criar minha conta');
+    expect(rendered.querySelector('.hero-actions')?.textContent).toContain('Criar conta local');
     expect(rendered.querySelector('.hero-actions .quiet-link')?.textContent).toContain('Rolar os dados');
     rendered.querySelector<HTMLButtonElement>('.hero-actions .primary-link')?.click();
     fixture.detectChanges();
@@ -66,6 +66,90 @@ describe('App', () => {
     expect(rendered.querySelector('.personal-home h1')?.textContent).toContain('Incomplete');
     expect(rendered.querySelector('.personal-secondary-action')?.getAttribute('href')).toBe('/dados');
     expect(rendered.querySelector('.home-hero')).toBeNull();
+  });
+
+  it('offers the non-blocking account mode choice and persists an advanced selection', async () => {
+    seedConnectedAccount('ModeUser');
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const rendered = fixture.nativeElement as HTMLElement;
+    expect(rendered.querySelector('.experience-mode-selector.onboarding')?.textContent).toContain('Recomendado para começar');
+    expect(rendered.querySelector('.personal-home h1')?.textContent).toContain('ModeUser');
+
+    rendered.querySelector<HTMLInputElement>('.experience-mode-selector.onboarding input[value="advanced"]')?.click();
+    fixture.detectChanges();
+    const accounts = TestBed.inject(LocalAccountService);
+    expect(accounts.experienceMode).toBe('advanced');
+    expect(accounts.hasExperienceModePreference).toBe(true);
+    expect(rendered.querySelector('.experience-mode-selector.onboarding')).toBeNull();
+    expect(rendered.querySelector('.app-shell')?.getAttribute('data-experience-mode')).toBe('advanced');
+  });
+
+  it('recommends standard mode immediately after registering a new account', async () => {
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const accounts = TestBed.inject(LocalAccountService);
+    await accounts.register('NewModeUser', 'a long test passphrase');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const rendered = fixture.nativeElement as HTMLElement;
+    expect(accounts.experienceMode).toBe('standard');
+    expect(accounts.hasExperienceModePreference).toBe(false);
+    expect(rendered.querySelector('.experience-mode-selector.onboarding')?.textContent).toContain('Recomendado para começar');
+    expect(rendered.querySelector<HTMLInputElement>('.experience-mode-selector.onboarding input[value="standard"]')?.checked).toBe(true);
+  });
+
+  it('takes a new registration to a usable dashboard without requiring a profile', async () => {
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.componentInstance.openProfileMode('create');
+    fixture.componentInstance.authNickname = 'FirstSteps';
+    fixture.componentInstance.authPassword = 'a long test passphrase';
+    fixture.componentInstance.authConfirm = 'a long test passphrase';
+
+    await fixture.componentInstance.submitAuth();
+    await router.navigateByUrl('/');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const rendered = fixture.nativeElement as HTMLElement;
+    const deadline = Date.now() + 2_000;
+    while (!rendered.querySelector('.personal-primary-action') && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      fixture.detectChanges();
+    }
+    expect(router.url).toBe('/');
+    expect(TestBed.inject(LocalAccountService).signedIn).toBe(true);
+    expect(TestBed.inject(LocalProfileService).profile).toBeNull();
+    expect(rendered.querySelector('.personal-home h1')?.textContent).toContain('FirstSteps');
+    expect(rendered.querySelector('.personal-home')?.textContent).toContain('o perfil continua opcional');
+    expect(rendered.querySelector('.personal-secondary-action[href="/personagens/criar"]')).not.toBeNull();
+  });
+
+  it('accepts only safe local return paths for protected journeys', async () => {
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/?returnTo=%2Fpersonagens%2Fcriar');
+    const inspectReturnTo = fixture.componentInstance as unknown as { safeReturnTo(): string | null };
+    expect(inspectReturnTo.safeReturnTo()).toBe('/personagens/criar');
+
+    await router.navigateByUrl('/?returnTo=%2Fpersonagens%2Fid%252Fother%2Ftabuleiro');
+    expect(inspectReturnTo.safeReturnTo()).toBeNull();
+    await router.navigateByUrl('/?returnTo=%2F%2Fevil.example%2Fpersonagens');
+    expect(inspectReturnTo.safeReturnTo()).toBeNull();
   });
 
   it('removes profile creation calls for a connected account with a completed profile', async () => {
@@ -109,6 +193,8 @@ describe('App', () => {
     expect(rendered.textContent).not.toContain('Morgana');
     expect(rendered.querySelector('.guest-actions')?.textContent).toContain('Entrar');
     expect(rendered.querySelector('.guest-actions')?.textContent).toContain('Criar conta');
+    expect(rendered.querySelector('.primary-nav a[routerLink="/legado"]')?.getAttribute('aria-label')).toBe('Seu Legado');
+    expect(rendered.querySelector('.primary-nav a[routerLink="/personagens"]')).toBeNull();
     expect(rendered.querySelector('.primary-nav a[routerLink="/perfil"]')).toBeNull();
     expect(rendered.querySelector('.notification-button')).toBeNull();
     expect(rendered.querySelector('.achievement-toast')).toBeNull();
@@ -152,6 +238,12 @@ describe('App', () => {
     fixture.detectChanges();
     const rendered = fixture.nativeElement as HTMLElement;
     expect(rendered.querySelector('.guest-actions')).toBeNull();
+    const charactersLink = rendered.querySelector<HTMLAnchorElement>('.primary-nav a[routerLink="/personagens"]');
+    expect(charactersLink?.getAttribute('aria-label')).toBe('Personagens');
+    expect(charactersLink?.title).toBe('Personagens');
+    expect(charactersLink?.querySelector('.nav-tooltip')?.textContent).toBe('Personagens');
+    expect(charactersLink?.querySelector('svg circle')).not.toBeNull();
+    expect(rendered.querySelector('.primary-nav a[routerLink="/legado"]')).toBeNull();
     expect(rendered.querySelector('.notification-button')).not.toBeNull();
     expect(rendered.querySelector('.user-menu-trigger')?.textContent).not.toContain('Olá');
     expect(rendered.querySelector('.user-menu-trigger')?.textContent).toContain('Morgana');
@@ -162,6 +254,8 @@ describe('App', () => {
     fixture.detectChanges();
     expect(rendered.querySelector('.user-menu-panel')?.textContent).toContain('Morgana');
     expect(rendered.querySelector('.user-menu-panel')?.textContent).toContain('Meu perfil');
+    expect(rendered.querySelector('.user-menu-panel a[routerLink="/personagens"]')).toBeNull();
+    expect(rendered.querySelector('.user-menu-panel')?.textContent).not.toContain('Meus personagens');
     for (const item of ['Editar perfil', 'Conquistas', 'Configurações', 'Sair']) {
       expect(rendered.querySelector('.user-menu-panel')?.textContent).toContain(item);
     }
@@ -183,7 +277,32 @@ describe('App', () => {
     expect(TestBed.inject(LocalStorageService).get('amandoka-magicka.local-profile.morgana')).toEqual(saved);
     expect(rendered.querySelector('.guest-actions')?.textContent).toContain('Entrar');
     expect(rendered.querySelector('.guest-actions')?.textContent).toContain('Criar conta');
+    expect(rendered.querySelector('.primary-nav a[routerLink="/legado"]')).not.toBeNull();
+    expect(rendered.querySelector('.primary-nav a[routerLink="/personagens"]')).toBeNull();
     expect(rendered.querySelector('.user-menu')).toBeNull();
+  });
+
+  it('switches the primary destination immediately when the account logs in and out', async () => {
+    const accounts = TestBed.inject(LocalAccountService);
+    const password = 'valid navigation password';
+    await accounts.register('NavUser', password);
+    accounts.signOut();
+
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const rendered = fixture.nativeElement as HTMLElement;
+    expect(rendered.querySelector('.primary-nav a[routerLink="/legado"]')).not.toBeNull();
+
+    await accounts.login('NavUser', password);
+    fixture.detectChanges();
+    expect(rendered.querySelector('.primary-nav a[routerLink="/personagens"]')).not.toBeNull();
+    expect(rendered.querySelector('.primary-nav a[routerLink="/legado"]')).toBeNull();
+
+    fixture.componentInstance.logout();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(rendered.querySelector('.primary-nav a[routerLink="/legado"]')).not.toBeNull();
+    expect(rendered.querySelector('.primary-nav a[routerLink="/personagens"]')).toBeNull();
   });
 
   it('keeps the account visible and explains how to recover when logout persistence fails', async () => {

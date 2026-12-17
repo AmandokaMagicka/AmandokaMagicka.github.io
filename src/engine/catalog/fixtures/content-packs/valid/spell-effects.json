@@ -1,0 +1,20 @@
+{
+  "format": "amandoka-magicka.content-pack",
+  "schemaVersion": 1,
+  "kind": "content",
+  "id": "urn:amandoka:content-pack:11111111-1111-4111-8111-111111111115",
+  "version": "1.0.0",
+  "name": "Magias de Exemplo",
+  "authors": ["Autoria local"],
+  "rulesCompatibility": { "systemId": "dnd-2024", "rulesVersion": "SRD 5.2.1", "engineApi": { "minimum": 1, "maximumExclusive": 2 } },
+  "dependencies": [],
+  "records": [{
+    "id": "embering-ray", "revision": 1, "category": "spells", "name": "Raio de Brasa",
+    "mechanics": { "level": 1, "school": "Evocation", "range": "60 feet", "castingTime": "Action" },
+    "references": [], "behavior": "declarative",
+    "effects": [
+      { "op": "test", "kind": "ability-check", "ability": "intelligence", "dc": 12, "target": "chosen-creature" },
+      { "op": "damage", "dice": { "count": 2, "faces": 6, "bonus": 0 }, "damageType": "fire", "target": "chosen-creature" }
+    ]
+  }]
+}

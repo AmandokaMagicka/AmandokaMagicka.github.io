@@ -213,15 +213,22 @@ export function isMiniatureSelectionCompatible(
   const uniqueIds = new Set(componentIds);
   if (uniqueIds.size !== componentIds.length || !catalog.bodyTypes.some((bodyType) => bodyType.id === bodyTypeId)) return false;
   const selected = [...uniqueIds].map((id) => components.get(id));
-  if (selected.some((component) => !component || component.availability !== 'available')) return false;
+  if (selected.some((component) => !component || component.availability !== 'available' || component.artworkStatus !== 'available')) return false;
   const items = selected as MiniatureCatalogComponent[];
   const body = items.find((component) => component.category === 'body');
   for (const component of items) {
     const { speciesIds, bodyTypeIds, requiresComponentIds } = component.compatibility;
     if ((!speciesIds.includes('*') && !speciesIds.includes(speciesId)) || !bodyTypeIds.includes(bodyTypeId)
       || requiresComponentIds.some((requiredId) => !uniqueIds.has(requiredId))
-      || body && component.headFits && !component.headFits[body.id]) return false;
+      || body && component.category !== 'body' && component.headFits && !component.headFits[body.id]
+      || body && component.category !== 'body' && !component.headFits?.[body.id]
+        && !catalog.standardAnchors.some((name) => component.anchors[name] && body.anchors[name])) return false;
+    if (body) {
+      const adjustment = component.studioAdjustments?.[body.id];
+      if (adjustment?.compatible === false || adjustment?.visible === false) return false;
+    }
   }
+  if (items.filter((component) => component.category === 'body').length > 1) return false;
   return catalog.incompatibilities.every(({ componentIds: pair }) => !(uniqueIds.has(pair[0]) && uniqueIds.has(pair[1])));
 }
 

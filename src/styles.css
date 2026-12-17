@@ -3,6 +3,7 @@
 @import './app/app.css';
 @import './app/features/dice/dice-page.css';
 @import './app/features/home/home-hero-brand.css';
+@import './app/shared/styles/page-header-actions.css';
 
 .page-content:has(.character-creator-page.sheet-stage),.page-content:has(app-character-sheet-overview) { width:100%; max-width:none; padding-inline:clamp(.55rem,1.5vw,1.35rem); }
 .page-content .character-creator-page.sheet-stage{width:100%;max-width:none!important;margin-inline:0;gap:.55rem}
@@ -28,7 +29,7 @@
   --crimson: var(--arcane-wine);
   --line: rgba(221, 211, 190, .14);
   --text-muted: #b1adba;
-  --text-faint: #85818f;
+  --text-faint: #99919d;
   --color-magic: var(--ritual-amethyst);
   --font-display: 'Libre Baskerville', Georgia, serif;
   --font-body: 'DM Sans', 'Segoe UI', sans-serif;
@@ -43,7 +44,13 @@
 body { margin: 0; min-width: 320px; min-height: 100vh; background: radial-gradient(ellipse at 85% 5%, rgba(110,74,142,.11), transparent 36%), var(--charcoal); }
 button, a { font: inherit; }
 ::selection { background: rgba(110, 74, 142, .65); color: var(--ivory); }
-:focus-visible { outline: 2px solid var(--aged-gold); outline-offset: 3px; }
+:focus-visible { outline: 2px solid #f0d18b; outline-offset: 3px; box-shadow:0 0 0 4px #0d0b13; }
+.visually-hidden { position:absolute!important; width:1px!important; height:1px!important; padding:0!important; margin:-1px!important; overflow:hidden!important; clip:rect(0,0,0,0)!important; clip-path:inset(50%)!important; white-space:nowrap!important; border:0!important; }
+html { scroll-padding-block-start: 5.5rem; }
+
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
+}
 
 /* Unified occult-celestial surface language. */
 :root { --astral-black: #0D0B13; --deep-amethyst: #352344; --gold-light: #D4B477; --obsidian: #121116; --night-stone: #1C1B23; }

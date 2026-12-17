@@ -1,0 +1,49 @@
+<section class="authoring-library" aria-labelledby="maps-title">
+  <app-page-header headingId="maps-title" eyebrow="FERRAMENTAS DE AUTORIA" title="Mapas" description="Crie tabuleiros reutilizáveis e associe-os a qualquer cena de aventura.">
+    <button class="page-header__action page-header__action--primary" type="button" (click)="createMap()">Criar mapa <span aria-hidden="true">＋</span></button>
+    <button class="page-header__action page-header__action--secondary" type="button" (click)="importPicker.click()" [disabled]="busy">Importar JSON</button>
+  </app-page-header>
+  <app-contextual-guidance topicId="map-library-recovery" title="Continuar um mapa" summary="Mapas personalizados ficam salvos nesta conta local e podem ser reabertos para edição." body="Abra Editar mapa para continuar do conteúdo salvo. A grade usa células de cinco pés e pode ser associada a uma aventura. A pré-visualização do mapa mostra a disposição visual; ela não inicia uma cena, movimento ou combate. Mapas oficiais são somente leitura e podem ser duplicados para edição." />
+  <input #importPicker class="visually-hidden" type="file" accept="application/json,.json" (change)="importFile($event)" aria-label="Escolher exportação de mapa" />
+  @if (error) { <p class="authoring-message error" role="alert">{{ error }}</p> }
+  @if (message) { <p class="authoring-message success" role="status">{{ message }}</p> }
+
+  <section class="library-tools" aria-label="Pesquisar mapas">
+    <label class="search-field"><span aria-hidden="true">⌕</span><input type="search" [(ngModel)]="search" placeholder="Pesquisar mapas" aria-label="Pesquisar mapas" /></label>
+    <label class="filter-field"><span>Exibir</span><select [(ngModel)]="filter" aria-label="Filtrar mapas"><option value="all">Todos os mapas</option><option value="custom">Meus mapas</option><option value="official">Mapas oficiais</option></select></label>
+    <span class="result-count">{{ filteredMaps.length }} mapas</span>
+  </section>
+
+  @if (!filteredMaps.length) {
+    <section class="library-empty"><h2>Nenhum mapa encontrado</h2><p>Crie um mapa ou ajuste a busca para ver outros resultados.</p><button class="quiet-action" type="button" (click)="search=''; filter='all'">Limpar filtros</button></section>
+  } @else {
+    <section class="map-library-grid" aria-label="Biblioteca de mapas">
+      @for (map of filteredMaps; track map.id) {
+        <article class="map-library-card" [class.official-card]="map.readOnly">
+          <div class="map-thumb" [style.background-image]="map.backgroundImage ? 'url(' + map.backgroundImage + ')' : null" aria-hidden="true">
+            <div class="thumb-grid" [style.grid-template-columns]="'repeat(' + map.scene.columns + ', 1fr)'" [style.grid-template-rows]="'repeat(' + map.scene.rows + ', 1fr)'">
+              @for (tile of map.scene.terrain; track $index) { <span class="thumb-terrain" [attr.data-kind]="tile.kind" [style.grid-column]="tile.column + 1" [style.grid-row]="tile.row + 1"></span> }
+              @for (obstacle of map.scene.obstacles; track $index) { <span class="thumb-obstacle" [style.grid-column]="obstacle.column + 1" [style.grid-row]="obstacle.row + 1"></span> }
+              @for (entity of map.scene.entities; track entity.id) { <span class="thumb-entity" [attr.data-kind]="entity.kind" [style.left.%]="entity.position.column / map.scene.columns * 100" [style.top.%]="entity.position.row / map.scene.rows * 100"></span> }
+              @for (object of map.scene.objects; track object.id) { <span class="thumb-object" [style.left.%]="(object.position.column + .5) / map.scene.columns * 100" [style.top.%]="(object.position.row + .5) / map.scene.rows * 100">✧</span> }
+            </div>
+          </div>
+          <div class="map-card-content">
+            <header><span class="content-badge" [class.official-badge]="map.readOnly">{{ map.readOnly ? 'Oficial · somente leitura' : 'Mapa personalizado' }}</span><small>{{ map.scene.columns }} × {{ map.scene.rows }}</small></header>
+            <h2>{{ map.scene.name }}</h2>
+            <p>{{ map.scene.description || 'Cena em grade de 5 pés por célula.' }}</p>
+            @if (!map.readOnly) { <p class="map-use">Rascunho salvo · retomável nesta conta local</p> }
+            @if (map.usedBy.length) { <p class="map-use">Associado a: {{ map.usedBy.join(', ') }}</p> }
+            <div class="map-card-actions">
+              @if (map.readOnly) { <button class="primary-action" type="button" (click)="duplicate(map)">Duplicar para editar</button> }
+              @else { <button class="primary-action" type="button" (click)="edit(map)">Editar mapa</button> }
+              <button class="quiet-action" type="button" (click)="duplicate(map)">Duplicar</button>
+              <button class="quiet-action" type="button" (click)="export(map)">Exportar</button>
+              @if (!map.readOnly) { <button class="danger-action" type="button" [disabled]="map.usedBy.length > 0" [attr.title]="map.usedBy.length ? 'Desassocie este mapa das aventuras antes de excluí-lo.' : null" (click)="delete(map)">Excluir</button> }
+            </div>
+          </div>
+        </article>
+      }
+    </section>
+  }
+</section>

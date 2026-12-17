@@ -152,7 +152,7 @@ export function composeCharacterMiniature(
   }
 
   const baseBody = [...ready].find((candidate) => candidate.component.category === 'body');
-  const selectedSkinColor = baseBody?.appearanceLayer.colors?.['skin'];
+  const selectedSkinColor = baseBody?.appearanceLayer.colors?.['skin'] ?? baseBody?.component.colorSlots?.['skin'];
   const orderedCandidates = [...ready].sort((a, b) => a.appearanceLayer.order - b.appearanceLayer.order
     || a.appearanceLayer.id.localeCompare(b.appearanceLayer.id));
   for (const candidate of orderedCandidates) {
@@ -164,7 +164,12 @@ export function composeCharacterMiniature(
       continue;
     }
     const studio = baseBody && component.studioAdjustments?.[baseBody.component.id];
-    if (studio?.visible === false || studio?.compatible === false) continue;
+    if (studio?.visible === false) continue;
+    if (studio?.compatible === false) {
+      composition.issues.push({ code: 'incompatible', message: `${component.name} está marcado como incompatível com esta base no Estúdio.`,
+        layerId: appearanceLayer.id, componentId: component.id });
+      continue;
+    }
     const automaticFit = baseBody ? resolveSimilarityFit(component, baseBody.component, catalog) : undefined;
     const width = (component.dimensions.width / composition.width) * 100 * (automaticFit?.scale ?? headFit?.scale ?? component.scale ?? 1) * (studio?.scale ?? 1);
     const height = (component.dimensions.height / composition.height) * 100 * (automaticFit?.scale ?? headFit?.scale ?? component.scale ?? 1) * (studio?.scale ?? 1);
@@ -212,13 +217,22 @@ export function composeCharacterMiniature(
       })
       : [];
     const bodyColorMasks = baseBody && component.studioMasksByBody?.[baseBody.component.id]?.colorMasks;
+    const makeupColorMatchesSkin = component.category === 'makeup' && selectedSkinColor
+      && colors['liner']?.toLowerCase() === selectedSkinColor.toLowerCase();
     composition.layers.push({ layerId: appearanceLayer.id, componentId: component.id, component: component.category,
       source: headFit?.assetPath ?? component.asset.path, sourceWidth: component.dimensions.width, sourceHeight: component.dimensions.height,
-      order: studio?.order ?? appearanceLayer.order, left, top, width, height, rotation: studio?.rotation ?? automaticFit?.rotation ?? 0, opacity: studio?.opacity ?? 1, sourceColors,
+      order: studio?.order ?? appearanceLayer.order, left, top, width, height, rotation: studio?.rotation ?? automaticFit?.rotation ?? 0,
+      opacity: makeupColorMatchesSkin ? 0 : studio?.opacity ?? 1, sourceColors,
       colorSlotModes: component.colorSlotModes ?? {}, colorMasks: bodyColorMasks ? { ...component.colorMasks, ...bodyColorMasks } : component.colorMasks,
       occlusionMask: bodyOcclusionMasks.length === 1 ? bodyOcclusionMasks[0] : undefined,
       occlusionMasks: bodyOcclusionMasks.length ? bodyOcclusionMasks : undefined,
       colors });
+  }
+  const bodyLayer = composition.layers.find((layer) => layer.component === 'body');
+  const facialLayers = composition.layers.filter((layer) => ['face', 'eyes', 'eyebrows', 'nose', 'mouth', 'makeup'].includes(layer.component));
+  if (bodyLayer && facialLayers.length) {
+    const firstFacialOrder = Math.min(...facialLayers.map((layer) => layer.order));
+    bodyLayer.order = Math.min(bodyLayer.order, firstFacialOrder - 1);
   }
   return composition;
 }

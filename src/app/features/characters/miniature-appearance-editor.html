@@ -40,9 +40,15 @@
           <p class="preview-pending" role="status">Arte do corpo pendente no catálogo. A prévia aparecerá quando o recurso estiver disponível.</p>
         }
       </div>
+      @if (compositionIssues.length) {
+        <section class="editor-error" role="status" aria-label="Avisos sobre componentes salvos">
+          <p>Algumas referências foram preservadas, mas não podem ser compostas nesta combinação.</p>
+          <ul>@for (issue of compositionIssues; track $index) { <li>{{ issue.message }}</li> }</ul>
+        </section>
+      }
       <section class="view-controls" aria-label="Visualização"><h3>Visualização</h3><div class="view-mode"><button type="button" [class.active]="!portrait" (click)="portrait = false; zoom = 1">Corpo inteiro</button><button type="button" [class.active]="portrait" (click)="portrait = true; zoom = 1">Retrato</button></div></section>
       <details class="equipped-panel">
-        <summary class="panel-heading"><span class="small-sigil" aria-hidden="true">◇</span><span>Equipado na ficha</span></summary>
+        <summary class="panel-heading"><span>Equipado na ficha</span></summary>
         @if (equipmentRows.length) {
           <ul class="equipped-list">
             @for (item of equipmentRows; track item.slot) {
@@ -101,9 +107,7 @@
           </div>
         }
 
-        @if (activeCategory === 'makeup') {
-          <p class="empty-category">As artes de maquiagem para boca e bochechas estão pendentes de produção e adaptação às bases.</p>
-        } @else if (activeCategory === 'skin-tone') {
+        @if (activeCategory === 'skin-tone') {
           <p class="category-note">A cor preserva o sombreamento muscular da base corporal selecionada.</p>
           @if (skinColorVariants.length) {
             <div class="skin-palette" aria-label="Tons de pele">
@@ -126,23 +130,21 @@
           } @else { <p class="empty-category">Nenhum item desta categoria está equipado.</p> }
         } @else {
           @if (visibleComponents.length) {
-            <div class="catalog-filters" aria-label="Filtrar opções"><button type="button" [class.active]="availabilityFilter === 'all'" (click)="availabilityFilter = 'all'">Todos</button><button type="button" [class.active]="availabilityFilter === 'available'" (click)="availabilityFilter = 'available'">Disponíveis</button><button type="button" [class.active]="availabilityFilter === 'pending'" (click)="availabilityFilter = 'pending'">Pendentes</button></div>
             <label class="component-search">Buscar opção <input type="search" [(ngModel)]="searchQuery" placeholder="Nome ou identificador" /></label>
             <div class="component-options" role="group" [attr.aria-label]="'Opções de ' + categoryLabel(activeCategory)">
               @for (component of visibleComponents; track component.id) {
                 <button type="button" class="component-option" [class.selected]="isSelected(component)"
-                  [disabled]="!compatibleIds.has(component.id)" [attr.aria-pressed]="isSelected(component)"
+                  [attr.aria-pressed]="isSelected(component)"
                   (click)="selectComponent(component)">
-                  @if (component.artworkStatus === 'available') { <span class="thumbnail-frame" [class.detail-thumbnail]="activeCategory !== 'body'"><img class="component-thumbnail" [src]="component.asset.path" [style.transform-origin]="thumbnailTransformOrigin(activeCategory)" alt="" loading="lazy" /></span> }
+                  <span class="thumbnail-frame" [class.detail-thumbnail]="activeCategory !== 'body'"><img class="component-thumbnail" [src]="component.asset.path" [style.transform-origin]="thumbnailTransformOrigin(activeCategory)" alt="" loading="lazy" /></span>
                   <span class="option-name">{{ component.name }}</span>
-                  <span class="option-status" [class.pending]="component.artworkStatus === 'pending' || component.availability === 'pending'"
-                    [class.ready]="componentStatus(component) === 'Disponível'">{{ componentStatus(component) }}</span>
+                  <span class="option-status ready">Disponível</span>
                 </button>
               }
             </div>
           } @else {
-            @if (searchQuery || availabilityFilter !== 'all') { <label class="component-search">Buscar opção <input type="search" [(ngModel)]="searchQuery" placeholder="Nome ou identificador" /></label><button type="button" class="history-button" (click)="availabilityFilter = 'all'; searchQuery = ''">Limpar filtros</button> }
-            <p class="empty-category">Nenhuma opção encontrada nesta categoria.</p>
+            @if (searchQuery) { <label class="component-search">Buscar opção <input type="search" [(ngModel)]="searchQuery" placeholder="Nome ou identificador" /></label><button type="button" class="history-button" (click)="searchQuery = ''">Limpar busca</button> }
+            <p class="empty-category">{{ emptyCategoryMessage }}</p>
           }
           @if (activeCategory === 'body') {
             <section class="color-section" aria-label="Tons de pele"><p class="eyebrow">TOM DE PELE</p>

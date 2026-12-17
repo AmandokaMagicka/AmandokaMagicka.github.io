@@ -4,6 +4,7 @@ import { recolorHeadWithMasks } from '../../../engine/characters/miniature-head-
 
 @Injectable({ providedIn: 'root' })
 export class MiniatureImageProcessorService {
+  private static readonly MAX_COLORIZED_CACHE_ENTRIES = 32;
   private readonly colorizedSources = new Map<string, Promise<string>>();
 
   colorize(
@@ -20,7 +21,9 @@ export class MiniatureImageProcessorService {
     if (cached) return cached;
     const processing = this.createColorizedSource(imagePath, sourceSlots, colors, colorSlotModes, colorMasks, occlusionMask);
     this.colorizedSources.set(key, processing);
-    if (this.colorizedSources.size > 256) this.colorizedSources.delete(this.colorizedSources.keys().next().value!);
+    if (this.colorizedSources.size > MiniatureImageProcessorService.MAX_COLORIZED_CACHE_ENTRIES) {
+      this.colorizedSources.delete(this.colorizedSources.keys().next().value!);
+    }
     void processing.catch(() => { if (this.colorizedSources.get(key) === processing) this.colorizedSources.delete(key); });
     return processing;
   }

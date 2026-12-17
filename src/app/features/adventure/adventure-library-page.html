@@ -1,0 +1,60 @@
+<section class="authoring-library" aria-labelledby="adventures-title">
+  <app-page-header headingId="adventures-title" eyebrow="FERRAMENTAS DE AUTORIA" title="Aventuras" description="Planeje histórias, cenas e objetivos. Seus rascunhos ficam salvos na conta local deste dispositivo.">
+    <button class="page-header__action page-header__action--primary" type="button" (click)="createAdventure()">Criar aventura <span aria-hidden="true">＋</span></button>
+    <button class="page-header__action page-header__action--secondary" type="button" (click)="importPicker.click()" [disabled]="busy">Importar JSON</button>
+  </app-page-header>
+  <app-contextual-guidance topicId="adventure-library-continuity" title="Continuar uma aventura" summary="A campanha oficial pode ser retomada; o progresso fica salvo localmente nesta conta e neste dispositivo." body="Escolha um personagem concluído. Se ele já estiver em uma campanha, Retomar abre o último checkpoint validado. Os rascunhos personalizados podem ser editados e exportados, mas suas mecânicas ainda não são executadas pelo jogo. Se o navegador não puder ler um save, a mensagem indicará que os dados foram preservados e o que verificar." />
+  <input #importPicker class="visually-hidden" type="file" accept="application/json,.json" (change)="importFile($event)" aria-label="Escolher exportação de aventura" />
+  @if (error) { <p class="authoring-message error" role="alert">{{ error }}</p> }
+  @if (message) { <p class="authoring-message success" role="status">{{ message }}</p> }
+
+  <section class="library-tools" aria-label="Pesquisar aventuras">
+    <label class="search-field"><span aria-hidden="true">⌕</span><input type="search" [(ngModel)]="search" placeholder="Pesquisar aventuras" aria-label="Pesquisar aventuras" /></label>
+    <label class="filter-field"><span>Exibir</span><select [(ngModel)]="filter" aria-label="Filtrar aventuras"><option value="all">Todas</option><option value="custom">Meus rascunhos</option><option value="official">Oficial</option></select></label>
+    <span class="result-count">{{ filteredCards.length }} aventuras</span>
+  </section>
+
+  <section class="adventure-library-grid" aria-label="Biblioteca de aventuras">
+    @for (card of filteredCards; track card.id) {
+      <article class="adventure-library-card" [class.official-card]="card.official">
+        <div class="adventure-cover" [class.cover-placeholder]="!card.adventure?.coverImage" [style.background-image]="card.adventure?.coverImage ? 'url(' + card.adventure.coverImage + ')' : null" aria-hidden="true">
+
+          <span class="content-badge" [class.official-badge]="card.official">{{ card.official ? 'Oficial · somente leitura' : 'Rascunho personalizado' }}</span>
+        </div>
+        <div class="adventure-card-content">
+          <h2>{{ card.title }}</h2>
+          <p>{{ card.description || 'Sem descrição ainda.' }}</p>
+          @if (card.official) {
+            <div class="official-runtime"><strong>Pronta para jogar</strong><span>3 capítulos · 7 objetivos · 2 mapas oficiais</span></div>
+            @if (startableCharacters.length) {
+              <label class="character-picker">Personagem para jogar
+                <select [(ngModel)]="selectedCharacterId" [ngModelOptions]="{standalone:true}" aria-label="Personagem para iniciar O Eco Sem Nome">
+                  <option value="">Selecione um personagem</option>
+                  @for (character of startableCharacters; track character.id) { <option [value]="character.id">{{ character.name }}{{ character.status === 'in-adventure' ? ' · campanha em andamento' : '' }}</option> }
+                </select>
+              </label>
+              @if (selectedCharacterIsActive) { <p class="runtime-note" role="status">Campanha em andamento. Retomar carrega o checkpoint local mais recente deste personagem.</p> }
+              <button class="primary-action full-action" type="button" [disabled]="!selectedCharacterId" (click)="startOfficial()">{{ selectedCharacterIsActive ? 'Retomar aventura' : 'Iniciar aventura' }}</button>
+            } @else {
+              <p class="runtime-note">Conclua um personagem para começar a jogar.</p><a class="primary-action full-action" routerLink="/personagens/criar">Criar personagem</a>
+            }
+            <button class="quiet-action" type="button" (click)="duplicate(card)">Duplicar para editar</button>
+          } @else {
+            @let issues = customIssues(card.adventure!);
+            <div class="custom-runtime" [class.valid-content]="!issues.length"><strong>{{ issues.length ? 'Rascunho precisa de revisão' : 'Pronta para sessão local de teste' }}</strong><span>{{ issues.length ? issues.length + ' apontamento(s)' : 'Cenas, objetos, diálogos e objetivos validados' }}</span><small>Teste narrativo e de mapas; sem combate, magia ou recompensas.</small></div>
+            @if (issues.length) { <p class="card-issue">{{ issues[0] }}</p> }
+            <div class="card-actions">
+              @if (!issues.length) { <button class="primary-action" type="button" (click)="test(card.adventure!)">Abrir sessão de teste</button> }
+              <button class="primary-action" type="button" (click)="edit(card.adventure!)">Editar</button>
+              <button class="quiet-action" type="button" (click)="duplicate(card)">Duplicar</button>
+              <button class="quiet-action" type="button" (click)="export(card.adventure!)">Exportar</button>
+              <button class="danger-action" type="button" (click)="delete(card.adventure!)">Excluir</button>
+            </div>
+          }
+        </div>
+      </article>
+    }
+  </section>
+  @if (!filteredCards.length) { <section class="library-empty"><h2>Nenhuma aventura encontrada</h2><p>Ajuste a busca ou crie um novo rascunho.</p><button class="quiet-action" type="button" (click)="search=''; filter='all'">Limpar filtros</button></section> }
+  <p class="library-footnote">A sessão personalizada revisa cenas, objetos, textos de diálogo e objetivos ligados a mapas locais ou oficiais. Ela não grava campanha nem executa combate, magias, efeitos ou recompensas. Publicação e compartilhamento remoto não estão disponíveis.</p>
+</section>

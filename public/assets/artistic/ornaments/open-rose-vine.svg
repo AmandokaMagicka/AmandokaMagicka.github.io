@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 220" fill="none">
+  <defs><linearGradient id="petal" x1="78" y1="30" x2="174" y2="168"><stop stop-color="#E9A5C6"/><stop offset=".5" stop-color="#8054BD"/><stop offset="1" stop-color="#392354"/></linearGradient><linearGradient id="leaf" x1="45" y1="130" x2="222" y2="196"><stop stop-color="#C6A570"/><stop offset="1" stop-color="#8054BD"/></linearGradient><radialGradient id="heart"><stop stop-color="#F5DDA5"/><stop offset=".45" stop-color="#D76B9E"/><stop offset="1" stop-color="#8E284A"/></radialGradient></defs>
+  <path d="M18 204c51-15 65-41 84-72 18-31 44-50 83-52 24-1 42 7 58 21-32-7-54 0-67 20-11 17-11 31-4 48-22-18-43-20-61-7-20 14-30 36-41 60" stroke="#C6A570" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M42 192c-18-20-27-41-22-65 21 9 35 23 43 44m30-35c-5-27 0-48 20-66 13 21 16 43 8 65m59-56c15-23 34-34 61-31-6 26-22 44-47 53m-97 76c5 20 1 37-14 53-15-17-19-34-12-53" fill="#392354" fill-opacity=".58" stroke="url(#leaf)" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M56 180c-9-16-19-29-35-40m83-23c-2-19-1-36 4-51m63 20c16-13 32-21 51-25M104 205c-3 12-8 24-17 34" stroke="#D6B984" stroke-width=".8" stroke-linecap="round"/>
+  <path d="M73 163 61 149l16 3m31-49-2-18 11 11m77-27 15-13-4 19M97 218l-3 17-9-12" fill="#8E284A" stroke="#C6A570" stroke-width="1.2" stroke-linejoin="round"/>
+  <g stroke="url(#petal)" stroke-width="1.8" stroke-linejoin="round">
+    <path d="M148 101c-18-22-14-45 4-54 20-10 38 6 32 27-4 13-18 22-36 27Z" fill="url(#petal)" fill-opacity=".78"/>
+    <path d="M148 101c-30-4-48-21-39-40 9-19 32-17 42-1 7 12 5 27-3 41Z" fill="#D76B9E" fill-opacity=".62"/>
+    <path d="M148 101c-22 20-46 20-54 2-8-19 8-36 27-31 14 3 23 13 27 29Z" fill="#8054BD" fill-opacity=".72"/>
+    <path d="M148 101c6 29-7 49-27 45-20-3-26-25-11-39 10-10 24-12 38-6Z" fill="#D76B9E" fill-opacity=".72"/>
+    <path d="M148 101c27 11 37 32 22 46-15 14-37 5-39-15-1-14 5-24 17-31Z" fill="url(#petal)" fill-opacity=".72"/>
+    <path d="M148 101c20-22 43-25 54-8 11 18-3 37-23 35-14-1-25-10-31-27Z" fill="#8054BD" fill-opacity=".65"/>
+  </g>
+  <circle cx="148" cy="101" r="11" fill="url(#heart)" stroke="#F0D39B" stroke-width="1.5"/>
+  <path d="M140 99c-7-10-3-20 5-20 7 0 10 8 4 13 8-5 15-2 14 5-1 7-8 9-17 6 8 6 9 14 2 18-7 3-12-2-11-10-5 7-12 7-15 2-3-5 1-11 9-14-8 0-12-5-10-11 3-6 10-6 19 1Z" fill="url(#petal)" fill-opacity=".82" stroke="#F2DCA8" stroke-width=".9" stroke-linejoin="round"/>
+  <path d="M140 99c-7-10-3-20 5-20 7 0 10 8 4 13 8-5 15-2 14 5-1 7-8 9-17 6 8 6 9 14 2 18-7 3-12-2-11-10-5 7-12 7-15 2-3-5 1-11 9-14-8 0-12-5-10-11 3-6 10-6 19 1Z" transform="translate(16 8) scale(.7)" fill="#D76B9E" fill-opacity=".62" stroke="#F2DCA8" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M148 101c-2-9-1-16 3-23m-5 26c-9-5-16-5-24-2m28 2c8-6 15-8 24-7m-27 6c-2 9-1 16 3 24m-9-29c-7-1-12 1-17 5m30-7c7-4 12-5 18-4" stroke="#F7E9CD" stroke-opacity=".82" stroke-width=".8" stroke-linecap="round"/>
+  <path d="M144 100c3-7 9-7 11 0m-11 5c3 5 8 5 11 0" stroke="#F7E9CD" stroke-width=".9" stroke-linecap="round"/>
+  <g fill="#EBD39D"><circle cx="191" cy="43" r="2"/><circle cx="28" cy="126" r="1.8"/><circle cx="221" cy="177" r="1.5"/></g>
+</svg>

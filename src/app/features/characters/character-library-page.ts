@@ -13,17 +13,22 @@ import { CatalogDataService } from '../../core/services/catalog-data.service';
 import { MiniatureCatalogService } from '../../core/characters/miniature-catalog.service';
 import { MiniatureAppearanceEditorComponent } from './miniature-appearance-editor';
 import { MiniatureCompositionComponent } from '../../shared/components/miniature-composition/miniature-composition';
-import { composeCharacterMiniature } from '../../../engine/characters/miniature-composition';
-import { MiniatureImageProcessorService } from '../../core/characters/miniature-image-processor.service';
+import { MiniatureCompositionExportService } from '../../core/characters/miniature-composition-export.service';
 import { AdventureCampaignStorageService, CampaignLoadResult } from '../../core/adventure/adventure-campaign-storage.service';
 import { HOLLOW_BELL_ADVENTURE } from '../../../engine/adventure/adventure-content';
 import { ADVENTURE_BOARD_SCENES } from '../../../engine/adventure/board-scenes';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header';
+import { ContextualGuidanceComponent } from '../../shared/components/contextual-guidance/contextual-guidance';
 
 @Component({
-  selector: 'app-character-library-page', standalone: true, imports: [DatePipe, RouterLink, MiniatureAppearanceEditorComponent, MiniatureCompositionComponent],
+  selector: 'app-character-library-page', standalone: true, imports: [DatePipe, RouterLink, MiniatureAppearanceEditorComponent, MiniatureCompositionComponent, PageHeaderComponent, ContextualGuidanceComponent],
   template: `
-    <main class="character-library" aria-labelledby="library-title">
-      <header class="library-heading"><p class="eyebrow">SUA JORNADA</p><h1 id="library-title">Meus personagens</h1><p>Consulte suas fichas e leve seus personagens com você em arquivos JSON.</p><div class="library-actions"><a class="primary-action" routerLink="/personagens/criar">Criar personagem <span aria-hidden="true">↗</span></a><button class="secondary-action" type="button" (click)="openImport()" [disabled]="busy">Importar JSON</button><input #filePicker class="visually-hidden" type="file" accept="application/json,.json" (change)="importFile($event)" aria-label="Escolher arquivo de personagem JSON" /></div></header>
+    <section class="character-library" aria-labelledby="library-title">
+      <app-page-header headingId="library-title" eyebrow="SUA JORNADA" title="Meus personagens" description="Consulte suas fichas e leve seus personagens com você em arquivos JSON.">
+        <a class="page-header__action page-header__action--primary" routerLink="/personagens/criar">Criar personagem <span aria-hidden="true">↗</span></a>
+        <button class="page-header__action page-header__action--secondary" type="button" (click)="openImport()" [disabled]="busy">Importar JSON</button>
+      </app-page-header>
+      <input #filePicker class="visually-hidden" type="file" accept="application/json,.json" tabindex="-1" (change)="importFile($event)" aria-label="Escolher arquivo de personagem JSON" />
       @if (loading) { <p class="library-message" role="status">Carregando personagens…</p> }
       @if (error) { <p class="library-message error" role="alert">{{ error }}</p> }
       @if (message) { <p class="library-message success" role="status">{{ message }}</p> }
@@ -32,7 +37,7 @@ import { ADVENTURE_BOARD_SCENES } from '../../../engine/adventure/board-scenes';
           [equipmentLabels]="equipmentLabels(editingCharacter)" [saving]="busy"
           (saved)="saveAppearance($event)" (cancelled)="cancelAppearance()" />
       }
-      @if (!loading && !characters.length) { <section class="library-empty"><span aria-hidden="true">✧</span><h2>Sua coleção começa aqui</h2><p>Crie um personagem ou importe uma ficha JSON para vê-la nesta biblioteca.</p></section> }
+      @if (!loading && !characters.length) { <section class="library-empty" aria-labelledby="library-empty-title"><p class="eyebrow">PRÓXIMO PASSO</p><h2 id="library-empty-title">Sua coleção começa aqui</h2><p>A conta local já está pronta. Crie um personagem ou importe uma ficha JSON. O perfil completo não é necessário, e seus dados ficam neste navegador.</p><app-contextual-guidance topicId="characters.library-empty" title="O que é um personagem?" summary="É a ficha que você usa para jogar." body="Na criação guiada, você escolhe uma opção por etapa. Atributos descrevem capacidades, perícias ajudam em tarefas específicas e equipamentos ficam guardados na ficha. Você pode salvar um rascunho e continuar depois." /><div class="library-empty-actions"><a class="primary-action" routerLink="/personagens/criar">Criar seu primeiro personagem</a><button class="secondary-action" type="button" (click)="openImport()" [disabled]="busy">Importar ficha JSON</button></div><p>Depois de concluir a ficha, você poderá iniciar O Eco Sem Nome.</p></section> }
       <section class="character-grid" aria-label="Personagens salvos">
         @for (character of characters; track character.id) {
           <article class="character-card">
@@ -96,7 +101,7 @@ import { ADVENTURE_BOARD_SCENES } from '../../../engine/adventure/board-scenes';
         }
       </section>
       <a class="back-link" routerLink="/perfil">Voltar ao perfil</a>
-    </main>
+    </section>
   `,
   styleUrl: './character-library-page.css',
 })
@@ -105,7 +110,7 @@ export class CharacterLibraryPage implements OnInit {
   private readonly catalogData = inject(CatalogDataService);
   private readonly miniatureCatalogs = inject(MiniatureCatalogService);
   private readonly router = inject(Router);
-  private readonly imageProcessor = inject(MiniatureImageProcessorService);
+  private readonly miniatureExporter = inject(MiniatureCompositionExportService);
   private readonly campaignStorage = inject(AdventureCampaignStorageService);
   private readonly changeDetector = inject(ChangeDetectorRef);
   readonly abilityNames: readonly AbilityName[] = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'];
@@ -260,25 +265,12 @@ export class CharacterLibraryPage implements OnInit {
     this.busy = true; this.error = ''; this.message = '';
     try {
       const appearance = this.miniatureAppearanceFor(character);
-      const composition = composeCharacterMiniature(appearance, this.miniatureCatalog,
-        character.species?.id ?? '__unknown_species__', this.miniatureBodyTypeFor(appearance));
-      if (!composition.layers.length) throw new Error('A miniatura não possui camadas de arte disponíveis para exportação.');
-      const canvas = document.createElement('canvas');
-      canvas.width = composition.width; canvas.height = composition.height;
-      const context = canvas.getContext('2d');
-      if (!context) throw new Error('Não foi possível preparar a imagem PNG.');
-      for (const layer of composition.layers) {
-        const source = await this.imageProcessor.colorize(layer.source, layer.sourceColors, layer.colors, layer.colorSlotModes, layer.colorMasks, layer.occlusionMask);
-        const image = await loadMiniatureImage(source);
-        context.drawImage(image, layer.left * canvas.width, layer.top * canvas.height,
-          layer.width / 100 * canvas.width, layer.height / 100 * canvas.height);
-      }
-      if (withFrame) drawMiniatureFrame(context, canvas.width, canvas.height);
-      const blob = await canvasBlob(canvas);
+      const blob = await this.miniatureExporter.exportAppearance(appearance, this.miniatureCatalog,
+        character.species?.id ?? '__unknown_species__', this.miniatureBodyTypeFor(appearance), withFrame);
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url; anchor.download = `${safeFilename(character.name)}-miniatura${withFrame ? '-com-moldura' : ''}.png`;
-      anchor.click(); URL.revokeObjectURL(url);
+      anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       this.message = `Miniatura PNG de “${character.name}” exportada${withFrame ? ' com moldura' : ''}.`;
     } catch (error) { this.error = errorMessage(error); }
     finally { this.busy = false; this.changeDetector.detectChanges(); }
@@ -304,32 +296,6 @@ export class CharacterLibraryPage implements OnInit {
 
 function safeFilename(value: string): string {
   return value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'personagem';
-}
-
-function loadMiniatureImage(source: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const image = new Image(); image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error('Uma camada da miniatura não pôde ser carregada.'));
-    image.src = source;
-    if (image.complete && image.naturalWidth) resolve(image);
-  });
-}
-
-function canvasBlob(canvas: HTMLCanvasElement): Promise<Blob> {
-  return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Não foi possível gerar o arquivo PNG.')), 'image/png'));
-}
-
-function drawMiniatureFrame(context: CanvasRenderingContext2D, width: number, height: number): void {
-  const inset = Math.min(width, height) * .035;
-  context.save(); context.strokeStyle = '#c6a56a'; context.lineWidth = Math.max(3, Math.min(width, height) * .008);
-  context.shadowColor = '#2b193d'; context.shadowBlur = Math.min(width, height) * .012;
-  context.strokeRect(inset, inset, width - inset * 2, height - inset * 2);
-  const corner = Math.min(width, height) * .035;
-  for (const x of [inset, width - inset]) for (const y of [inset, height - inset]) {
-    context.beginPath(); context.moveTo(x, y + (y === inset ? corner : -corner));
-    context.lineTo(x, y); context.lineTo(x + (x === inset ? corner : -corner), y); context.stroke();
-  }
-  context.restore();
 }
 
 function errorMessage(error: unknown): string { return error instanceof Error ? error.message : 'Não foi possível concluir a operação.'; }

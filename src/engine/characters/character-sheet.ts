@@ -1,16 +1,22 @@
 import { localizedCatalogName } from '../catalog/catalog-localization';
 import { CatalogLocaleBundle, CatalogRecord } from '../catalog/catalog-types';
+import { RandomSource, RollMode, rollDiceExpression } from '../dice/dice-engine';
 import { AbilityName } from '../rules/abilities';
-import { activeConditions, ConditionEffectDomain, ConditionId, CONDITION_EFFECT_CONTRACTS, CONDITION_IDS } from '../rules/conditions';
-import { CheckResolution, DifficultyClass, resolveD20Test, SkillTestRequest, SavingThrowRequest, AbilityTestRequest } from '../rules/checks';
+import { activeConditions, ConditionEffectDomain, ConditionId, CONDITION_EFFECT_CONTRACTS, CONDITION_IDS,
+  createConditionState, deriveConditionMovementEffects, deriveConditionAttackEffects, deriveD20ConditionEffects, expireConditions, removeConditionSource } from '../rules/conditions';
+import { CheckResolution, D20TestRequest, DifficultyClass, resolveD20Test, SkillTestRequest, SavingThrowRequest, AbilityTestRequest } from '../rules/checks';
 import { SkillName } from '../rules/proficiencies';
 import { applyDamageWithConditions, ConditionAwareDamageApplication, DamageType, healHitPoints, HealingApplication, receiveTemporaryHitPoints, TemporaryHitPointChoice } from '../rules/hit-points-armor';
-import { CharacterCatalogIndex, CharacterCatalogReference, CharacterRecord, getCharacterHitDice, getCharacterLevel,
+import { CharacterCatalogIndex, CharacterCatalogReference, CharacterRecord, CharacterRestProgress, getCharacterHitDice, getCharacterLevel,
   getCharacterProficiencyBonus, getCharacterSpellcastingStats } from './character';
 import { deriveCharacterAbilityValues } from './ability-distribution';
 import { getCharacterEquipmentEffects } from './starting-equipment';
 import { SpellSlotKind, spendSpellSlot } from './spell-slots';
+import { RestResult, RestType, createRestState, performRest } from '../rules/rests';
 import { classFeatureContracts } from './class-features';
+import { buildCharacterCombatant } from '../adventure/combat-participants';
+import { applySpecialSpellResourceState } from './special-spells';
+import { CombatAttackDefinition } from '../adventure/combat-state';
 
 export const CHARACTER_ABILITY_LABELS: Readonly<Record<AbilityName, string>> = {
   strength: 'Força', dexterity: 'Destreza', constitution: 'Constituição',
@@ -39,7 +45,7 @@ export interface CharacterSheetCondition {
   label: string;
   derived: boolean;
   exhaustionLevels: number;
-  applications: Array<{ source: string; duration: string }>;
+  applications: Array<{ id: string; source: string; duration: string }>;
   unavailableEffects: string[];
 }
 
@@ -53,6 +59,7 @@ export interface CharacterSheetProjection {
   background: string;
   classes: Array<{ name: string; level: number }>;
   proficiencyBonus: number;
+  initiativeModifier: number;
   abilities: Array<{ id: AbilityName; label: string; score: number; modifier: number }>;
   skills: Array<{ id: string; name: string; ability: AbilityName; modifier: number; proficient: boolean; expertise: boolean }>;
   savingThrows: Array<{ id: AbilityName; label: string; modifier: number; proficient: boolean }>;
@@ -61,6 +68,7 @@ export interface CharacterSheetProjection {
   hitDice: ReturnType<typeof getCharacterHitDice>;
   armorClass: { total: number; formula: string; armorTrainingImpediment: boolean; stealthDisadvantage: boolean };
   movement: Array<{ label: string; feet: number }>;
+  attacks: CombatAttackDefinition[];
   conditions: CharacterSheetCondition[];
   resources: Array<{ id: string; name: string; current: number; maximum: number; source: string; isSpellSlot: boolean }>;
   equipment: Array<{ slot: string; item: string }>;
@@ -68,6 +76,31 @@ export interface CharacterSheetProjection {
   spells: Array<{ id: string; name: string; kind: string; source: string; ability?: AbilityName; freeCasting?: { current: number; maximum: number } }>;
   spellcasting: Array<{ source: string; ability: AbilityName; abilityModifier: number; saveDC: number; attackBonus: number }>;
   classFeatures: Array<{ classId: string; feature: string; status: 'supported' | 'partial' | 'unavailable'; reason: string }>;
+}
+
+export interface CharacterSheetInitiativeRoll {
+  rolls: number[];
+  mode: RollMode;
+  modifier: number;
+  total: number;
+  sources: string[];
+}
+export interface CharacterSheetAttackRoll {
+  attackId: string;
+  attackName: string;
+  rolls: number[];
+  mode: RollMode;
+  modifier: number;
+  total: number;
+  staticDisadvantage: string[];
+  conditionSources: string[];
+}
+export interface CharacterSheetDamageRoll {
+  attackId: string;
+  attackName: string;
+  critical: boolean;
+  components: Array<{ damageType: string; expression: string; rolls: number[]; total: number }>;
+  total: number;
 }
 
 export type CharacterSheetCheck =
@@ -91,6 +124,8 @@ export function projectCharacterSheet(character: CharacterRecord, index: Charact
   };
   const equipmentEffects = getCharacterEquipmentEffects(character, index);
   const armorClass = equipmentEffects.armorClass ?? derived.armorClass;
+  const movementEffects = deriveConditionMovementEffects(character.conditions);
+  const initiativeEffects = deriveD20ConditionEffects(character.conditions, { testType: 'ability', ability: 'dexterity' });
   const active = activeConditions(character.conditions);
   const conditions = CONDITION_IDS.filter((id) => active.has(id)).map((id): CharacterSheetCondition => {
     const applications = character.conditions.applications.filter((item) => item.condition === id);
@@ -101,7 +136,7 @@ export function projectCharacterSheet(character: CharacterRecord, index: Charact
       ? `${CHARACTER_CONDITION_LABELS[id]} (nível ${applications.reduce((sum, item) => sum + (item.exhaustionLevels ?? 0), 0)})`
       : CHARACTER_CONDITION_LABELS[id], derived: applications.length === 0,
     exhaustionLevels: applications.reduce((sum, item) => sum + (item.exhaustionLevels ?? 0), 0),
-    applications: causes.map((item) => ({ source: item.source.name, duration: durationLabel(item.duration) })),
+    applications: causes.map((item) => ({ id: item.id, source: item.source.name, duration: durationLabel(item.duration) })),
     unavailableEffects: applications.length ? [...new Set(CONDITION_EFFECT_CONTRACTS.filter((contract) => contract.condition === id && contract.execution === 'pending')
       .map((contract) => CONDITION_DOMAIN_LABELS[contract.domain]))] : [] };
   });
@@ -116,6 +151,7 @@ export function projectCharacterSheet(character: CharacterRecord, index: Charact
     species: referenceName(character.species), background: referenceName(character.background),
     classes: character.classProgression.map((entry) => ({ name: referenceName({ category: 'classes', id: entry.classId }), level: entry.levels })),
     proficiencyBonus: derived.proficiencyBonus,
+    initiativeModifier: derived.modifiers.dexterity + initiativeEffects.modifiers.reduce((sum, item) => sum + item.amount, 0),
     abilities: Object.entries(derived.scores).map(([id, score]) => ({ id: id as AbilityName, label: CHARACTER_ABILITY_LABELS[id as AbilityName],
       score, modifier: derived.modifiers[id as AbilityName] })),
     skills: derived.skills.map((skill) => {
@@ -132,7 +168,9 @@ export function projectCharacterSheet(character: CharacterRecord, index: Charact
     hitDice: getCharacterHitDice(character),
     armorClass: { total: armorClass.total, formula: armorClass.formula.name,
       armorTrainingImpediment: equipmentEffects.armorTrainingImpediment, stealthDisadvantage: equipmentEffects.stealthDisadvantage },
-    movement: Object.entries(character.movement ?? {}).map(([kind, feet]) => ({ label: movementLabel(kind), feet: feet ?? 0 })),
+    movement: Object.entries(character.movement ?? {}).map(([kind, feet]) => ({ label: movementLabel(kind),
+      feet: movementEffects.speedIsZero ? 0 : Math.max(0, (feet ?? 0) - movementEffects.speedReductionFeet - (kind === 'walk' ? equipmentEffects.speedPenalty : 0)) })),
+    attacks: character.hitPoints.current > 0 && !character.hitPoints.dead ? buildCharacterCombatant(character, index).attacks : [],
     conditions,
     resources: character.resources.map((resource) => ({ id: resource.id, name: resource.name, current: resource.current, maximum: resource.maximum,
       source: resource.source.name, isSpellSlot: resource.id.startsWith('spell-slot:') })),
@@ -152,13 +190,19 @@ export function projectCharacterSheet(character: CharacterRecord, index: Charact
 
 export function resolveCharacterSheetCheck(character: CharacterRecord, index: CharacterCatalogIndex, action: CharacterSheetCheck,
   random: AbilityTestRequest['random'] = Math.random): CheckResolution {
+  return resolveD20Test({ ...buildCharacterSheetCheckRequest(character, index, action), random });
+}
+
+/** Builds the exact typed request used by the character sheet without rolling it. */
+export function buildCharacterSheetCheckRequest(character: CharacterRecord, index: CharacterCatalogIndex,
+  action: CharacterSheetCheck): D20TestRequest {
   const derived = deriveCharacterAbilityValues(character, index);
   if (!derived || derived.proficiencyBonus === null) throw new Error('Atributos e bônus de proficiência não estão disponíveis.');
   const common = { scores: character.abilities!, proficiencyBonus: derived.proficiencyBonus, proficiencyGrants: character.proficiencies,
-    difficultyClass: action.difficultyClass, conditionState: character.conditions, random };
-  if (action.type === 'skill') return resolveD20Test({ ...common, type: 'skill', skill: action.skill as SkillTestRequest['skill'] });
-  if (action.type === 'saving-throw') return resolveD20Test({ ...common, type: 'saving-throw', ability: action.ability } as SavingThrowRequest);
-  return resolveD20Test({ ...common, type: 'ability', ability: action.ability } as AbilityTestRequest);
+    difficultyClass: action.difficultyClass, conditionState: character.conditions };
+  if (action.type === 'skill') return { ...common, type: 'skill', skill: action.skill as SkillTestRequest['skill'] };
+  if (action.type === 'saving-throw') return { ...common, type: 'saving-throw', ability: action.ability } as SavingThrowRequest;
+  return { ...common, type: 'ability', ability: action.ability } as AbilityTestRequest;
 }
 
 export function applyCharacterSheetDamage(character: CharacterRecord, amount: number, damageType: DamageType = 'bludgeoning'): { character: CharacterRecord; result: ConditionAwareDamageApplication } {
@@ -180,6 +224,100 @@ export function applyCharacterSheetTemporaryHitPoints(character: CharacterRecord
 
 export function spendCharacterSheetSpellSlot(character: CharacterRecord, circle: number, kind: SpellSlotKind = 'standard'): CharacterRecord {
   return { ...character, resources: spendSpellSlot(character.resources, circle, kind) };
+}
+
+/** Spends one non-spell resource; spell slots must go through their circle-aware engine. */
+export function spendCharacterSheetResource(character: CharacterRecord, resourceId: string): CharacterRecord {
+  const resource = character.resources.find((item) => item.id === resourceId);
+  if (!resource || resource.id.startsWith('spell-slot:')) throw new Error('Este recurso não pode ser gasto por esta ação.');
+  if (resource.current < 1) throw new Error('Este recurso está esgotado.');
+  return { ...character, resources: character.resources.map((item) => item.id === resourceId ? { ...item, current: item.current - 1 } : item) };
+}
+
+/** Removes one named condition source without silently removing other active sources. */
+export function removeCharacterSheetCondition(character: CharacterRecord, applicationId: string): CharacterRecord {
+  return { ...character, conditions: removeConditionSource(character.conditions, applicationId) };
+}
+
+/** Rolls the character's initiative with the same d20 condition rules used by checks. */
+export function rollCharacterSheetInitiative(character: CharacterRecord, index: CharacterCatalogIndex,
+  random: RandomSource = Math.random): CharacterSheetInitiativeRoll {
+  const derived = deriveCharacterAbilityValues(character, index);
+  if (!derived) throw new Error('Atributos do personagem não estão disponíveis.');
+  const effects = deriveD20ConditionEffects(character.conditions, { testType: 'ability', ability: 'dexterity' });
+  const mode: RollMode = effects.advantage.length && effects.disadvantage.length ? 'normal'
+    : effects.advantage.length ? 'advantage' : effects.disadvantage.length ? 'disadvantage' : 'normal';
+  const roll = rollDiceExpression('1d20', mode, random);
+  const modifier = derived.modifiers.dexterity + effects.modifiers.reduce((sum, item) => sum + item.amount, 0);
+  return { rolls: roll.rolls, mode, modifier, total: roll.kept[0] + modifier,
+    sources: [...effects.advantage, ...effects.disadvantage, ...effects.modifiers.flatMap((item) => item.sources)].map((source) => source.name) };
+}
+
+/** Rolls an attack bonus without claiming a hit; target, range, and target conditions belong to combat. */
+export function rollCharacterSheetAttack(character: CharacterRecord, index: CharacterCatalogIndex, attackId: string,
+  requestedMode: RollMode = 'normal', random: RandomSource = Math.random): CharacterSheetAttackRoll {
+  if (activeConditions(character.conditions).has('incapacitated')) throw new Error('Este personagem está incapacitado e não pode atacar.');
+  const attack = buildCharacterCombatant(character, index).attacks.find((item) => item.id === attackId);
+  if (!attack) throw new Error('Ataque indisponível no equipamento atual.');
+  const effects = deriveConditionAttackEffects(character.conditions, createConditionState('sheet-target-unknown'), {
+    targetId: 'sheet-target-unknown', distanceFeet: 0, ranged: !!attack.ranged, targetKnown: false,
+  });
+  const advantages = (requestedMode === 'advantage' ? 1 : 0) + effects.advantage.length;
+  const disadvantages = (requestedMode === 'disadvantage' ? 1 : 0) + (attack.disadvantageSources?.length ?? 0) + effects.disadvantage.length;
+  const mode: RollMode = advantages && disadvantages ? 'normal' : advantages ? 'advantage' : disadvantages ? 'disadvantage' : 'normal';
+  const roll = rollDiceExpression('1d20', mode, random);
+  const conditionModifier = effects.modifiers.reduce((sum, item) => sum + item.amount, 0);
+  return { attackId, attackName: attack.name, rolls: roll.rolls, mode, modifier: attack.attackBonus + conditionModifier,
+    total: roll.kept[0] + attack.attackBonus + conditionModifier,
+    staticDisadvantage: (attack.disadvantageSources ?? []).map((source) => source.name),
+    conditionSources: [...effects.advantage, ...effects.disadvantage, ...effects.modifiers.flatMap((item) => item.sources)]
+      .map((source) => source.name) };
+}
+
+/** Rolls listed damage dice only; hit resolution and damage application remain combat actions. */
+export function rollCharacterSheetDamage(character: CharacterRecord, index: CharacterCatalogIndex, attackId: string,
+  critical = false, random: RandomSource = Math.random): CharacterSheetDamageRoll {
+  const attack = buildCharacterCombatant(character, index).attacks.find((item) => item.id === attackId);
+  if (!attack) throw new Error('Ataque indisponível no equipamento atual.');
+  const components = attack.damage.map((part) => {
+    const count = part.diceCount * (critical ? 2 : 1);
+    const roll = count ? rollDiceExpression(`${count}d${part.dieSides}`, 'normal', random) : undefined;
+    const diceExpression = count ? `${count}d${part.dieSides}` : '';
+    const modifierExpression = part.modifier ? `${diceExpression && part.modifier > 0 ? '+' : ''}${part.modifier}` : '';
+    return { damageType: part.damageType, expression: `${diceExpression}${modifierExpression}` || '0',
+      rolls: roll?.rolls ?? [], total: Math.max(0, (roll?.total ?? 0) + part.modifier) };
+  });
+  return { attackId, attackName: attack.name, critical, components, total: components.reduce((sum, item) => sum + item.total, 0) };
+}
+
+/** Applies a rest to the persisted character using the existing rest and spell-resource engines. */
+export function performCharacterSheetRest(character: CharacterRecord, type: RestType, restId: string,
+  options: { minutesBefore?: number; hitDiceToSpend?: readonly import('../rules/hit-points-armor').SrdClassId[]; random?: RandomSource } = {}):
+  { character: CharacterRecord; result: RestResult } {
+  if (!character.hitPoints || !character.abilities) throw new Error('Pontos de vida e atributos são necessários para descansar.');
+  const minutesBefore = options.minutesBefore ?? 0;
+  if (!Number.isSafeInteger(minutesBefore) || minutesBefore < 0 || minutesBefore > 1_000_000) throw new Error('Tempo transcorrido inválido.');
+  const previous = character.restProgress;
+  const startedAt = (previous?.elapsedMinutes ?? 0) + minutesBefore;
+  const duration = type === 'short' ? 60 : 480;
+  const endedAt = startedAt + duration;
+  if (!Number.isSafeInteger(endedAt) || endedAt > 1_000_000_000) throw new Error('Tempo de jogo fora do limite permitido.');
+  const state = createRestState({ hitPoints: character.hitPoints, abilities: character.abilities, conditions: character.conditions,
+    resources: character.resources, abilityReductions: previous?.abilityReductions ?? [],
+    hitPointMaximumReductions: previous?.hitPointMaximumReductions ?? [],
+    lastLongRestCompletedAt: previous?.lastLongRestCompletedAt ?? null, appliedRestIds: previous?.appliedRestIds ?? [] });
+  const result = performRest(state, type === 'short'
+    ? { type, restId, startedAt, endedAt, hitDiceToSpend: options.hitDiceToSpend ?? [] }
+    : { type, restId, startedAt, endedAt, completed: true, sleepMinutes: 360, lightActivityMinutes: 120 }, options.random);
+  const expiredConditions = expireConditions(result.stateAfter.conditions, { kind: 'time', now: endedAt });
+  const restProgress: CharacterRestProgress = { elapsedMinutes: endedAt,
+    abilityReductions: result.stateAfter.abilityReductions, hitPointMaximumReductions: result.stateAfter.hitPointMaximumReductions,
+    lastLongRestCompletedAt: result.stateAfter.lastLongRestCompletedAt, appliedRestIds: result.stateAfter.appliedRestIds };
+  const spellSelections = character.spellSelections
+    ? applySpecialSpellResourceState(character.spellSelections, result.stateAfter.resources) : character.spellSelections;
+  return { character: { ...character, hitPoints: result.stateAfter.hitPoints, abilities: result.stateAfter.abilities,
+    conditions: expiredConditions, resources: result.stateAfter.resources, restProgress,
+    ...(spellSelections ? { spellSelections } : {}) }, result };
 }
 
 function durationLabel(duration: CharacterRecord['conditions']['applications'][number]['duration']): string {

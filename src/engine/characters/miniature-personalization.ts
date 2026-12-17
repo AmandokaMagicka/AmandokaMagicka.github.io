@@ -2,7 +2,7 @@ import { CharacterMiniatureAppearance, CharacterMiniatureLayer,
   MiniatureComponentType, createCharacterMiniatureAppearance, validateCharacterMiniatureAppearance } from './miniature-appearance';
 import { MiniatureCatalog, MiniatureCatalogComponent, getMiniatureComponents, isMiniatureSelectionCompatible } from './miniature-catalog';
 
-export const PERSONALIZABLE_MINIATURE_CATEGORIES = ['body', 'skin-tone', 'face', 'eyes', 'eyebrows', 'nose', 'mouth', 'hair', 'beard', 'species-trait', 'clothing', 'accessory'] as const;
+export const PERSONALIZABLE_MINIATURE_CATEGORIES = ['body', 'skin-tone', 'face', 'eyes', 'eyebrows', 'nose', 'mouth', 'makeup', 'hair', 'beard', 'species-trait', 'clothing', 'accessory'] as const;
 export type PersonalizableMiniatureCategory = typeof PERSONALIZABLE_MINIATURE_CATEGORIES[number];
 
 export class MiniatureAppearanceError extends Error {
@@ -24,12 +24,18 @@ export function getCompatibleMiniatureComponents(
   const appearance = reconcileMiniatureAppearance(appearanceValue, catalog, speciesId, requestedBodyTypeId);
   const bodyTypeId = appearance.bodyTypeId ?? catalog.bodyTypes[0]?.id;
   if (!bodyTypeId) return [];
-  const baseline = appearance.layers.filter((layer => layer.component !== category || category === 'eyebrows'
-    && getMiniatureComponents(catalog, 'eyebrows').find((component) => component.id === layer.asset.id)?.side !== side))
-    .map((layer) => layer.asset.id);
+  const bodyLayer = appearance.layers.find((layer) => layer.component === 'body');
+  const currentBody = bodyLayer && getMiniatureComponents(catalog, 'body').find((item) => item.id === bodyLayer.asset.id
+    && item.asset.path === bodyLayer.asset.path && item.availability === 'available' && item.artworkStatus === 'available'
+    && item.compatibility.bodyTypeIds.includes(bodyTypeId) && isSpeciesCompatible(item, speciesId));
+  if (category !== 'body' && bodyLayer && !currentBody) return [];
   return getMiniatureComponents(catalog, category).filter((component) => {
     if (category === 'eyebrows' && component.side !== side) return false;
     if (component.availability !== 'available' || component.artworkStatus !== 'available') return false;
+    const selectedBody = category === 'body' ? component : currentBody;
+    const baseline = appearance.layers.filter((layer) => (layer.component !== category || category === 'eyebrows'
+        && getMiniatureComponents(catalog, 'eyebrows').find((item) => item.id === layer.asset.id)?.side !== side)
+      && isCurrentlySelectableLayer(layer, catalog, speciesId, bodyTypeId, selectedBody)).map((layer) => layer.asset.id);
     const proposed = pruneMissingDependencies([...baseline, component.id], catalog);
     return proposed.includes(component.id)
       && isMiniatureSelectionCompatible(catalog, proposed, speciesId ?? '__unknown_species__', bodyTypeId);
@@ -72,7 +78,7 @@ export function selectMiniatureComponent(
     component: component.category,
     asset: { id: component.id, ...component.asset },
     order: previous?.order ?? uniqueOrder(component.order, keptLayers),
-    ...(previous?.asset.id === component.id ? { colors: allowedColors(component, previous.colors ?? {}) } : {}),
+    ...(previous?.asset.id === component.id && previous.colors ? { colors: previous.colors } : {}),
   };
   return reconcileMiniatureAppearance({ ...appearance, layers: [...keptLayers, layer] }, catalog, speciesId);
 }
@@ -123,7 +129,16 @@ export function selectMiniatureBodyType(
   if (!catalog.bodyTypes.some((bodyType) => bodyType.id === bodyTypeId)) {
     throw new MiniatureAppearanceError(`Tipo de corpo inexistente: ${bodyTypeId}.`, 'body-type-not-found');
   }
-  return reconcileMiniatureAppearance(appearanceValue, catalog, speciesId, bodyTypeId);
+  const appearance = reconcileMiniatureAppearance(appearanceValue, catalog, speciesId, bodyTypeId);
+  const bodyLayer = appearance.layers.find((layer) => layer.component === 'body');
+  const currentBody = bodyLayer && getMiniatureComponents(catalog, 'body').find((component) => component.id === bodyLayer.asset.id
+    && component.asset.path === bodyLayer.asset.path && component.availability === 'available' && component.artworkStatus === 'available'
+    && isSpeciesCompatible(component, speciesId) && component.compatibility.bodyTypeIds.includes(bodyTypeId));
+  if (!bodyLayer || currentBody) return appearance;
+  const replacement = getCompatibleMiniatureComponents(appearance, catalog, 'body', speciesId, bodyTypeId)[0];
+  // Changing body type is an explicit user replacement. If no base art is available,
+  // keep the old reference so the compositor can report it without losing its data.
+  return replacement ? selectMiniatureComponent(appearance, catalog, replacement.id, speciesId) : appearance;
 }
 
 export function restoreDefaultMiniatureAppearance(
@@ -161,85 +176,37 @@ export function reconcileMiniatureAppearance(
     throw new MiniatureAppearanceError(`Tipo de corpo inexistente: ${bodyTypeId ?? ''}.`, 'body-type-not-found');
   }
 
-  const componentIndex = new Map(getMiniatureComponents(catalog).map((component) => [component.id, component]));
-  const originalBodyIndex = appearance.layers.findIndex((layer) => layer.component === 'body');
-  const originalBody = originalBodyIndex >= 0 ? appearance.layers[originalBodyIndex] : undefined;
-  let layers = appearance.layers.flatMap((layer): CharacterMiniatureLayer[] => {
+  const layers = appearance.layers.flatMap((layer): CharacterMiniatureLayer[] => {
     if (layer.component === 'eyebrows' && layer.asset.id === 'miniature.eyebrows.angular-stern') {
       const sideComponents = getMiniatureComponents(catalog, 'eyebrows').filter((item) => item.side === 'left' || item.side === 'right');
+      if (sideComponents.length !== 2 || sideComponents.some((item) => item.availability !== 'available' || item.artworkStatus !== 'available')) return [layer];
       return sideComponents.map((item, index) => ({ id: index === 0 ? layer.id : `${layer.id}:right`, component: 'eyebrows',
-        asset: { id: item.id, ...item.asset }, order: index === 0 ? layer.order : uniqueOrder(layer.order + 1, appearance.layers) }));
+        asset: { id: item.id, ...item.asset }, order: index === 0 ? layer.order : uniqueOrder(layer.order + 1, appearance.layers),
+        ...(layer.colors ? { colors: layer.colors } : {}) }));
     }
-    const component = componentIndex.get(layer.asset.id);
-    if (!component || component.category !== layer.component || component.asset.path !== layer.asset.path
-      || component.asset.format !== layer.asset.format || component.asset.transparency !== layer.asset.transparency
-      || component.availability !== 'available' || component.artworkStatus !== 'available'
-      || !isSpeciesCompatible(component, speciesId) || !component.compatibility.bodyTypeIds.includes(bodyTypeId)) return [];
-    const colors = allowedColors(component, layer.colors ?? {});
-    return [{ ...layer, colors: Object.keys(colors).length ? colors : undefined }];
+    // Keep structurally valid references even when today's catalog cannot render them.
+    // The compositor reports the problem; a later catalog can restore the original art.
+    return [layer];
   });
-
-  if (originalBody && !layers.some((layer) => layer.id === originalBody.id)) {
-    const replacement = getMiniatureComponents(catalog, 'body').find((component) => component.availability === 'available'
-      && component.artworkStatus === 'available' && isSpeciesCompatible(component, speciesId)
-      && component.compatibility.bodyTypeIds.includes(bodyTypeId));
-    if (replacement) {
-      layers.splice(Math.min(originalBodyIndex, layers.length), 0, { id: originalBody.id, component: 'body',
-        asset: { id: replacement.id, ...replacement.asset }, order: originalBody.order });
-    }
-  }
-
-  layers = pruneIncompatibleLayers(layers, catalog, speciesId, bodyTypeId);
   return { ...appearance, bodyTypeId, layers };
 }
 
-function pruneIncompatibleLayers(
-  sourceLayers: CharacterMiniatureLayer[],
+function isCurrentlySelectableLayer(
+  layer: CharacterMiniatureLayer,
   catalog: MiniatureCatalog,
   speciesId: string | undefined,
   bodyTypeId: string,
-): CharacterMiniatureLayer[] {
-  let layers = [...sourceLayers];
-  let changed = true;
-  while (changed) {
-    changed = false;
-    const selectedIds = layers.map((layer) => layer.asset.id);
-    const duplicate = layers.find((layer, index) => selectedIds.indexOf(layer.asset.id) !== index);
-    if (duplicate) {
-      layers = layers.filter((layer) => layer.id !== duplicate.id);
-      changed = true;
-      continue;
-    }
-    const missingDependency = layers.find((layer) => {
-      const component = getMiniatureComponents(catalog).find((item) => item.id === layer.asset.id);
-      return component?.compatibility.requiresComponentIds.some((id) => !selectedIds.includes(id));
-    });
-    if (missingDependency) {
-      layers = layers.filter((layer) => layer.id !== missingDependency.id);
-      changed = true;
-      continue;
-    }
-    const incompatiblePair = catalog.incompatibilities.find(({ componentIds }) =>
-      selectedIds.includes(componentIds[0]) && selectedIds.includes(componentIds[1]));
-    if (incompatiblePair) {
-      const later = [...layers].reverse().find((layer) => incompatiblePair.componentIds.includes(layer.asset.id));
-      if (later) {
-        layers = layers.filter((layer) => layer.id !== later.id);
-        changed = true;
-        continue;
-      }
-    }
-    if (!isMiniatureSelectionCompatible(catalog, selectedIds, speciesId ?? '__unknown_species__', bodyTypeId) && layers.length) {
-      layers.pop();
-      changed = true;
-    }
-  }
-  return layers;
-}
-
-function allowedColors(component: MiniatureCatalogComponent, colors: Readonly<Record<string, string>>): Record<string, string> {
-  return Object.fromEntries(Object.entries(colors).filter(([slot, color]) => Object.hasOwn(component.colorSlots ?? {}, slot)
-    && /^#[\da-fA-F]{6}$/.test(color)));
+  body: MiniatureCatalogComponent | undefined,
+): boolean {
+  const component = getMiniatureComponents(catalog).find((item) => item.id === layer.asset.id);
+  if (!component || component.category !== layer.component || component.asset.path !== layer.asset.path
+    || component.asset.format !== layer.asset.format || component.asset.transparency !== layer.asset.transparency
+    || component.availability !== 'available' || component.artworkStatus !== 'available'
+    || !isSpeciesCompatible(component, speciesId) || !component.compatibility.bodyTypeIds.includes(bodyTypeId)) return false;
+  const adjustment = body && component.studioAdjustments?.[body.id];
+  return adjustment?.compatible !== false && adjustment?.visible !== false
+    && (!body || !component.headFits || Boolean(component.headFits[body.id])
+      || catalog.standardAnchors.some((name) => component.anchors[name] && body.anchors[name]));
 }
 
 function pruneMissingDependencies(componentIds: readonly string[], catalog: MiniatureCatalog): string[] {

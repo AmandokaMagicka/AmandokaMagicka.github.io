@@ -1,0 +1,15 @@
+{
+  "format": "amandoka-magicka.content-pack",
+  "schemaVersion": 1,
+  "kind": "content",
+  "id": "urn:amandoka:content-pack:33333333-3333-4333-8333-333333333332",
+  "version": "1.0.0",
+  "name": "IDs repetidos",
+  "authors": ["Fixture"],
+  "rulesCompatibility": { "systemId": "dnd-2024", "rulesVersion": "SRD 5.2.1", "engineApi": { "minimum": 1, "maximumExclusive": 2 } },
+  "dependencies": [],
+  "records": [
+    { "id": "same-id", "revision": 1, "category": "species", "name": "Primeiro", "mechanics": {}, "references": [], "behavior": "descriptive", "effects": [] },
+    { "id": "same-id", "revision": 1, "category": "backgrounds", "name": "Segundo", "mechanics": {}, "references": [], "behavior": "descriptive", "effects": [] }
+  ]
+}

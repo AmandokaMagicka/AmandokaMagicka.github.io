@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" fill="none">
+  <defs><radialGradient id="fate" cx="50%" cy="50%" r="55%"><stop stop-color="#8054BD" stop-opacity=".24"/><stop offset="1" stop-color="#110D1C" stop-opacity="0"/></radialGradient><linearGradient id="thread" x1="62" y1="49" x2="253" y2="271"><stop stop-color="#F2DCA8"/><stop offset=".5" stop-color="#D76B9E"/><stop offset="1" stop-color="#8054BD"/></linearGradient></defs>
+  <circle cx="160" cy="160" r="153" fill="url(#fate)"/>
+  <g stroke="url(#thread)" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="160" cy="160" r="140" stroke-width="1"/><circle cx="160" cy="160" r="121" stroke-width=".65" stroke-dasharray="1 7"/>
+    <path d="M160 35c-40 38-62 79-62 125s22 87 62 125c40-38 62-79 62-125S200 73 160 35Z" stroke-width="1.4"/>
+    <path d="M48 95c45-8 84 1 112 27 28-26 67-35 112-27-17 46-44 73-81 81 37 8 64 35 81 81-45 8-84-1-112-27-28 26-67 35-112 27 17-46 44-73 81-81-37-8-64-35-81-81Z" stroke-width="1.15"/>
+    <path d="M78 71c21 40 48 66 82 89 34-23 61-49 82-89m-164 178c21-40 48-66 82-89 34 23 61 49 82 89" stroke-width="1.1"/>
+    <path d="M160 82c23 23 31 48 0 78-31-30-23-55 0-78Zm0 156c-23-23-31-48 0-78 31 30 23 55 0 78Z" fill="#392354" fill-opacity=".44" stroke-width="1.2"/>
+    <path d="M160 113c-13 10-13 24 0 39 13-15 13-29 0-39Zm-12 48c8-7 16-7 24 0-8 8-16 8-24 0Zm-21-31 15 5m36-5-15 5m-15 54v-21" stroke-width="1.4"/>
+    <path d="M95 95c-12-11-25-11-37 0 12 12 25 12 37 0Zm130 0c12-11 25-11 37 0-12 12-25 12-37 0ZM95 225c-12 11-25 11-37 0 12-12 25-12 37 0Zm130 0c12 11 25 11 37 0-12-12-25-12-37 0Z" fill="#D76B9E" fill-opacity=".38" stroke-width="1"/>
+    <path d="m160 24 5 11-5 11-5-11 5-11Zm0 250 5 11-5 11-5-11 5-11ZM24 160l11-5 11 5-11 5-11-5Zm250 0 11-5 11 5-11 5-11-5Z" fill="#C6A570" stroke-width="1"/>
+  </g>
+  <g fill="#F1D99F"><circle cx="160" cy="160" r="3.5"/><circle cx="98" cy="160" r="2.3"/><circle cx="222" cy="160" r="2.3"/></g>
+</svg>

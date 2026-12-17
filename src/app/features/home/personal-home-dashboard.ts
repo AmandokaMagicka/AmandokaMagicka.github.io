@@ -5,21 +5,29 @@ import { DiceHistoryEntry, DiceHistoryService } from '../../core/dice/dice-histo
 import { LocalAccountService } from '../../core/profile/local-account.service';
 import { LocalProfileService } from '../../core/profile/local-profile.service';
 import { LazyImageDirective } from '../../shared/directives/lazy-image.directive';
+import { PersonalArcaneSealComponent } from '../../shared/components/personal-arcane-seal/personal-arcane-seal';
+import { ContextualGuidanceComponent } from '../../shared/components/contextual-guidance/contextual-guidance';
 
 @Component({
   selector: 'app-personal-home-dashboard',
   standalone: true,
-  imports: [RouterLink, LazyImageDirective],
+  imports: [RouterLink, LazyImageDirective, PersonalArcaneSealComponent, ContextualGuidanceComponent],
   template: `
 <div class="personal-home" aria-labelledby="personal-home-title">
         <section class="personal-hero" aria-label="Painel pessoal">
-          <img class="personal-hero-art" [appLazyImage]="'assets/scenes/astral-citadel-hero.png'" [webpSrc]="'assets/scenes/astral-citadel-hero.webp'" appImageLoading="eager" appImagePriority="high" alt="" aria-hidden="true" />
+          <img class="personal-hero-art" [appLazyImage]="'assets/artistic/personal-dashboard/personal-panel-landscape-v1.png'" [webpSrc]="'assets/artistic/personal-dashboard/personal-panel-landscape-v1.webp'" appImageLoading="eager" appImagePriority="high" alt="" aria-hidden="true" />
+          <span class="personal-hero-mist" aria-hidden="true"><img src="/assets/artistic/personal-dashboard/personal-panel-spectral-mist-v1.webp" alt="" /></span>
           <div class="personal-hero-copy">
-            <p class="eyebrow"><span aria-hidden="true">✦</span> PAINEL PESSOAL</p>
-            <h1 id="personal-home-title">Boas-vindas de volta, <em>{{ displayName }}</em></h1>
-            <p class="personal-intro">Acesse seus personagens, continue sua jornada e use as ferramentas do sistema.</p>
+            <p class="eyebrow">PAINEL PESSOAL</p>
+            <h1 id="personal-home-title">Boas-vindas, <em>{{ displayName }}</em></h1>
+            <p class="personal-intro">@if (characters()?.length === 0) { Sua conta local está pronta. Crie um personagem para começar; o perfil é opcional e pode esperar. } @else if (dashboardLoading()) { Preparando seus personagens e atividades recentes. } @else if (dashboardError()) { Não conseguimos ler sua biblioteca agora. Você pode tentar novamente ou abrir seus personagens; o perfil continua opcional. } @else { Acesse seus personagens, continue sua jornada e use as ferramentas do sistema. }</p>
+            @if (characters()?.length === 0) {
+              <app-contextual-guidance topicId="onboarding.first-character" title="Próximo passo: crie seu primeiro personagem" summary="Você pode começar sem preencher o perfil da conta." body="O personagem é a ficha que você levará para a aventura. Escolha ‘Criar seu primeiro personagem’ para montar uma ficha guiada; você pode voltar ao perfil e às configurações quando quiser." />
+            }
             <div class="personal-actions">
-              @if (latestCharacter; as character) {
+              @if (dashboardLoading()) {
+                <p class="dashboard-loading" role="status">Carregando seus personagens…</p>
+              } @else if (latestCharacter; as character) {
                 <a class="personal-primary-action" [routerLink]="['/personagens/criar']" [queryParams]="{ draft: character.id }">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7 10 17l-5-5"/><path d="M20 12v7H4V5h11"/></svg>
                   Continuar personagem
@@ -27,8 +35,13 @@ import { LazyImageDirective } from '../../shared/directives/lazy-image.directive
               } @else if (characters()?.length === 0) {
                 <a class="personal-primary-action" routerLink="/personagens/criar">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                  Criar personagem
+                  Criar seu primeiro personagem
                 </a>
+                <a class="personal-secondary-action" routerLink="/perfil">Personalizar perfil (opcional)</a>
+              } @else if (characters() === null) {
+                <a class="personal-primary-action" routerLink="/personagens">Abrir biblioteca de personagens</a>
+                <a class="personal-secondary-action" routerLink="/personagens/criar">Criar personagem</a>
+                <button class="personal-secondary-action" type="button" (click)="retryDashboard()">Tentar carregar novamente</button>
               } @else {
                 <a class="personal-primary-action" routerLink="/personagens">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -41,7 +54,7 @@ import { LazyImageDirective } from '../../shared/directives/lazy-image.directive
               </a>
             </div>
           </div>
-          <span class="personal-art-space" aria-hidden="true"></span>
+          <app-personal-arcane-seal class="personal-art-space" />
 
           <aside class="personal-summary" aria-label="Atividade recente">
             <div class="summary-row character-count-row">
@@ -119,6 +132,7 @@ export class PersonalHomeDashboard {
   readonly characters = signal<CharacterRecord[] | null>(null);
   readonly recentRolls = signal<DiceHistoryEntry[]>([]);
   readonly dashboardLoading = signal(true);
+  readonly dashboardError = signal(false);
   private loadVersion = 0;
 
   constructor() {
@@ -132,6 +146,7 @@ export class PersonalHomeDashboard {
 
   get displayName(): string { this.profiles.revision(); return this.profiles.activeProfile?.username ?? this.accounts.activeNickname ?? 'aventureiro'; }
   get latestCharacter(): CharacterRecord | null { return this.characters()?.[0] ?? null; }
+  retryDashboard(): void { const nickname = this.accounts.activeNickname; if (nickname) void this.loadDashboard(nickname); }
 
   formatDate(value: string): string {
     const date = new Date(value);
@@ -156,6 +171,7 @@ export class PersonalHomeDashboard {
     const version = ++this.loadVersion;
     this.characters.set(null);
     this.dashboardLoading.set(true);
+    this.dashboardError.set(false);
     try { this.recentRolls.set(this.diceHistory.history.slice(0, 2)); }
     catch { this.recentRolls.set([]); }
     try {
@@ -165,7 +181,7 @@ export class PersonalHomeDashboard {
         this.characters.set(characters.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
       }
     } catch {
-      if (version === this.loadVersion) this.characters.set(null);
+      if (version === this.loadVersion) { this.characters.set(null); this.dashboardError.set(true); }
     } finally {
       if (version === this.loadVersion) this.dashboardLoading.set(false);
     }
@@ -176,5 +192,6 @@ export class PersonalHomeDashboard {
     this.characters.set(null);
     this.recentRolls.set([]);
     this.dashboardLoading.set(false);
+    this.dashboardError.set(false);
   }
 }

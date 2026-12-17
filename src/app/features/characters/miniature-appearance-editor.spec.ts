@@ -28,6 +28,8 @@ const skin = visualComponent('skin.base', 'skin-tone', { colorSlots: { skin: '#f
   colorVariants: [{ id: 'skin.warm', name: 'Quente', colors: { skin: '#b9875c' } }, { id: 'skin.cool', name: 'Fria', colors: { skin: '#c8a9a0' } }] });
 const eyes = visualComponent('eyes.angular', 'eyes', { colorSlots: { iris: '#d99534' }, colorSlotModes: { iris: 'shaded-iris' },
   colorVariants: [{ id: 'iris.blue', name: 'Azul', colors: { iris: '#4b9bd3' } }] });
+const eyeliner = visualComponent('makeup.eyeliner', 'makeup', { colorSlots: { liner: '#201c23' },
+  colorVariants: [{ id: 'liner.black', name: 'Preto', colors: { liner: '#201c23' } }, { id: 'liner.blue', name: 'Azul', colors: { liner: '#5387bc' } }] });
 const hair = visualComponent('hair.short', 'hair', { colorSlots: { hair: '#00ffff' },
   colorVariants: [{ id: 'hair.silver', name: 'Prateado', colors: { hair: '#c5c3cc' } }] });
 const pendingClothes = visualComponent('clothing.travelers', 'clothing', { artworkStatus: 'pending' });
@@ -36,7 +38,7 @@ const catalog: MiniatureCatalog = {
   coordinateSystem: { canvasWidth: MINIATURE_CANVAS_SIZE, canvasHeight: MINIATURE_CANVAS_SIZE, unit: 'px', anchorUnit: 'normalized', origin: 'top-left' },
   standardAnchors: ['neck'], availableImagePaths: [body.asset.path, feminineBody.asset.path, skin.asset.path, hair.asset.path],
   bodyTypes: [{ id: 'humanoid-standard', name: 'Humanoide padrão' }],
-  categories: { ...emptyCategories, body: [body, feminineBody], 'skin-tone': [skin], eyes: [eyes], hair: [hair], clothing: [pendingClothes] }, incompatibilities: [],
+  categories: { ...emptyCategories, body: [body, feminineBody], 'skin-tone': [skin], eyes: [eyes], makeup: [eyeliner], hair: [hair], clothing: [pendingClothes] }, incompatibilities: [],
 };
 const originalAppearance: CharacterMiniatureAppearance = { formatVersion: 1, layers: [
   { id: 'layer:body', component: 'body', asset: { id: body.id, ...body.asset }, order: 10 },
@@ -76,7 +78,7 @@ describe('MiniatureAppearanceEditorComponent', () => {
     return fixture;
   }
 
-  it('shows the full-body preview, compact categories, and pending art without placeholder images', () => {
+  it('shows the full-body preview, compact categories, and a clear empty state for pending art', () => {
     const fixture = createEditor();
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('app-miniature-composition')).not.toBeNull();
@@ -86,11 +88,9 @@ describe('MiniatureAppearanceEditorComponent', () => {
     expect(element.querySelector('.preview-pending')).toBeNull();
     [...element.querySelectorAll<HTMLButtonElement>('.category-tab')].find((button) => button.textContent?.includes('Roupas'))?.click();
     fixture.detectChanges();
-    expect(fixture.componentInstance.visibleComponents.map((item) => item.id)).toContain(pendingClothes.id);
-    const pendingOption = [...element.querySelectorAll<HTMLButtonElement>('.component-option')]
-      .find((button) => button.textContent?.includes(pendingClothes.name));
-    expect(pendingOption?.disabled).toBe(true);
-    expect(pendingOption?.textContent).toContain('Arte pendente');
+    expect(fixture.componentInstance.visibleComponents.map((item) => item.id)).not.toContain(pendingClothes.id);
+    expect(element.querySelectorAll('.component-option')).toHaveLength(0);
+    expect(element.querySelector('.empty-category')?.textContent).toContain('aguardam disponibilidade ou arte');
     expect(element.querySelectorAll('.component-option img')).toHaveLength(0);
   });
 
@@ -130,6 +130,23 @@ describe('MiniatureAppearanceEditorComponent', () => {
     expect(canceled).toHaveBeenCalledOnce();
     expect(saved).not.toHaveBeenCalled();
     expect(character.miniatureAppearance).toEqual(originalAppearance);
+  });
+
+  it('recolors and removes makeup independently while preserving the structural eye layer', () => {
+    const fixture = createEditor();
+    const editor = fixture.componentInstance;
+    editor.selectCategory('eyes');
+    editor.selectComponent(eyes);
+    editor.selectCategory('makeup');
+    expect(editor.visibleComponents.map((component) => component.id)).toContain(eyeliner.id);
+    editor.selectComponent(eyeliner);
+    editor.selectColor('liner.blue');
+    expect(editor.appearance.layers.find((layer) => layer.component === 'makeup')?.colors).toEqual({ liner: '#5387bc' });
+    editor.selectCustomColor('liner', '#783f9f');
+    expect(editor.appearance.layers.find((layer) => layer.component === 'makeup')?.colors).toEqual({ liner: '#783f9f' });
+    editor.removeSelected();
+    expect(editor.appearance.layers.some((layer) => layer.component === 'makeup')).toBe(false);
+    expect(editor.appearance.layers.find((layer) => layer.component === 'eyes')?.asset.id).toBe(eyes.id);
   });
 
   it('restores catalog defaults and emits only the visual configuration on save', () => {

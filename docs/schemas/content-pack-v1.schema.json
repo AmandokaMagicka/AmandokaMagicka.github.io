@@ -1,0 +1,1302 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:amandoka-magicka:schema:content-pack:1",
+  "title": "Amandoka Magicka Content Pack",
+  "description": "Versioned, data-only package. Runtime limits and cross-record constraints are also enforced by the TypeScript validator.",
+  "$comment": "The companion validator also enforces a 3 MiB serialized limit, JSON depth/node budgets, reference resolution, package compatibility, and cross-field behavior/effect invariants.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "type": "string",
+      "const": "amandoka-magicka.content-pack"
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "content",
+        "ruleset",
+        "universe"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^urn:amandoka:content-pack:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "version": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-(?:(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "authors": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "minItems": 1,
+      "maxItems": 16
+    },
+    "rulesCompatibility": {
+      "type": "object",
+      "properties": {
+        "systemId": {
+          "type": "string",
+          "maxLength": 63,
+          "pattern": "^[a-z][a-z0-9-]{1,62}$"
+        },
+        "rulesVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "engineApi": {
+          "type": "object",
+          "properties": {
+            "minimum": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "maximumExclusive": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 1000001
+            }
+          },
+          "required": [
+            "minimum",
+            "maximumExclusive"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "systemId",
+        "rulesVersion",
+        "engineApi"
+      ],
+      "additionalProperties": false
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "packageId": {
+            "type": "string",
+            "maxLength": 128,
+            "pattern": "^urn:amandoka:content-pack:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-(?:(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+          }
+        },
+        "required": [
+          "packageId",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 64
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "packageId": {
+            "type": "string",
+            "maxLength": 128,
+            "pattern": "^urn:amandoka:content-pack:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 250
+          }
+        },
+        "required": [
+          "packageId"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 64
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 240,
+            "pattern": "^assets/(?:covers|illustrations|icons|thumbnails|creatures|maps|other)/(?!.*\\.\\.)[a-z0-9][a-z0-9._-]{0,119}\\.(?:png|webp)$"
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "image/png",
+              "image/webp"
+            ]
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16777216
+          },
+          "sha256": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "path",
+          "mediaType",
+          "sizeBytes",
+          "sha256"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 64
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "species",
+              "classes",
+              "subclasses",
+              "backgrounds",
+              "feats",
+              "skills",
+              "languages",
+              "weapons",
+              "armor",
+              "shields",
+              "tools",
+              "equipment",
+              "spells",
+              "monsters",
+              "damage-types",
+              "npcs",
+              "conditions"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "mechanics": {
+            "type": "object",
+            "maxProperties": 128,
+            "additionalProperties": {
+              "$ref": "#/$defs/JsonValue"
+            }
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "documentId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "reference": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "section": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "page": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              }
+            },
+            "required": [
+              "documentId",
+              "reference"
+            ],
+            "additionalProperties": false
+          },
+          "derivedFrom": {
+            "type": "object",
+            "properties": {
+              "packageId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "species",
+                  "classes",
+                  "subclasses",
+                  "backgrounds",
+                  "feats",
+                  "skills",
+                  "languages",
+                  "weapons",
+                  "armor",
+                  "shields",
+                  "tools",
+                  "equipment",
+                  "spells",
+                  "monsters",
+                  "damage-types",
+                  "npcs",
+                  "conditions"
+                ]
+              },
+              "recordId": {
+                "type": "string",
+                "maxLength": 64,
+                "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
+              },
+              "relation": {
+                "type": "string",
+                "enum": [
+                  "requires",
+                  "grants",
+                  "related"
+                ]
+              }
+            },
+            "required": [
+              "packageId",
+              "category",
+              "recordId",
+              "revision",
+              "relation"
+            ],
+            "additionalProperties": false
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "packageId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "species",
+                    "classes",
+                    "subclasses",
+                    "backgrounds",
+                    "feats",
+                    "skills",
+                    "languages",
+                    "weapons",
+                    "armor",
+                    "shields",
+                    "tools",
+                    "equipment",
+                    "spells",
+                    "monsters",
+                    "damage-types",
+                    "npcs",
+                    "conditions"
+                  ]
+                },
+                "recordId": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000000
+                },
+                "relation": {
+                  "type": "string",
+                  "enum": [
+                    "requires",
+                    "grants",
+                    "related"
+                  ]
+                }
+              },
+              "required": [
+                "packageId",
+                "category",
+                "recordId",
+                "revision",
+                "relation"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 128
+          },
+          "behavior": {
+            "type": "string",
+            "enum": [
+              "descriptive",
+              "declarative"
+            ]
+          },
+          "effects": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "modifier"
+                    },
+                    "target": {
+                      "type": "string",
+                      "enum": [
+                        "ability-score",
+                        "armor-class",
+                        "hit-points-maximum",
+                        "speed",
+                        "test-roll"
+                      ]
+                    },
+                    "amount": {
+                      "type": "integer",
+                      "minimum": -30,
+                      "maximum": 30
+                    },
+                    "ability": {
+                      "type": "string",
+                      "enum": [
+                        "strength",
+                        "dexterity",
+                        "constitution",
+                        "intelligence",
+                        "wisdom",
+                        "charisma"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "target",
+                    "amount"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "proficiency"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "skill",
+                        "tool",
+                        "weapon",
+                        "armor",
+                        "saving-throw"
+                      ]
+                    },
+                    "reference": {
+                      "type": "object",
+                      "properties": {
+                        "packageId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "category": {
+                          "type": "string",
+                          "enum": [
+                            "species",
+                            "classes",
+                            "subclasses",
+                            "backgrounds",
+                            "feats",
+                            "skills",
+                            "languages",
+                            "weapons",
+                            "armor",
+                            "shields",
+                            "tools",
+                            "equipment",
+                            "spells",
+                            "monsters",
+                            "damage-types",
+                            "npcs",
+                            "conditions"
+                          ]
+                        },
+                        "recordId": {
+                          "type": "string",
+                          "maxLength": 64,
+                          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000000
+                        },
+                        "relation": {
+                          "type": "string",
+                          "enum": [
+                            "requires",
+                            "grants",
+                            "related"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "packageId",
+                        "category",
+                        "recordId",
+                        "revision",
+                        "relation"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "ability": {
+                      "type": "string",
+                      "enum": [
+                        "strength",
+                        "dexterity",
+                        "constitution",
+                        "intelligence",
+                        "wisdom",
+                        "charisma"
+                      ]
+                    },
+                    "degree": {
+                      "type": "string",
+                      "enum": [
+                        "proficient",
+                        "expertise"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "kind",
+                    "degree"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "test"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "ability-check",
+                        "skill-check",
+                        "saving-throw"
+                      ]
+                    },
+                    "ability": {
+                      "type": "string",
+                      "enum": [
+                        "strength",
+                        "dexterity",
+                        "constitution",
+                        "intelligence",
+                        "wisdom",
+                        "charisma"
+                      ]
+                    },
+                    "dc": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 40
+                    },
+                    "skill": {
+                      "type": "object",
+                      "properties": {
+                        "packageId": {
+                          "type": "string",
+                          "maxLength": 128,
+                          "pattern": "^urn:amandoka:content-pack:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                        },
+                        "category": {
+                          "type": "string",
+                          "const": "skills"
+                        },
+                        "recordId": {
+                          "type": "string",
+                          "maxLength": 64,
+                          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000000
+                        },
+                        "relation": {
+                          "type": "string",
+                          "enum": [
+                            "requires",
+                            "grants",
+                            "related"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "packageId",
+                        "category",
+                        "recordId",
+                        "revision",
+                        "relation"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "target": {
+                      "type": "string",
+                      "enum": [
+                        "self",
+                        "chosen-creature",
+                        "attacked-creature"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "kind",
+                    "ability",
+                    "dc"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "damage"
+                    },
+                    "dice": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20
+                        },
+                        "faces": {
+                          "type": "integer",
+                          "enum": [
+                            4,
+                            6,
+                            8,
+                            10,
+                            12,
+                            20
+                          ]
+                        },
+                        "bonus": {
+                          "type": "integer",
+                          "minimum": -30,
+                          "maximum": 30
+                        }
+                      },
+                      "required": [
+                        "count",
+                        "faces",
+                        "bonus"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "damageType": {
+                      "type": "string",
+                      "enum": [
+                        "acid",
+                        "bludgeoning",
+                        "cold",
+                        "fire",
+                        "force",
+                        "lightning",
+                        "necrotic",
+                        "piercing",
+                        "poison",
+                        "psychic",
+                        "radiant",
+                        "slashing",
+                        "thunder"
+                      ]
+                    },
+                    "target": {
+                      "type": "string",
+                      "enum": [
+                        "self",
+                        "chosen-creature",
+                        "attacked-creature"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "dice",
+                    "damageType",
+                    "target"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "healing"
+                    },
+                    "dice": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20
+                        },
+                        "faces": {
+                          "type": "integer",
+                          "enum": [
+                            4,
+                            6,
+                            8,
+                            10,
+                            12,
+                            20
+                          ]
+                        },
+                        "bonus": {
+                          "type": "integer",
+                          "minimum": -30,
+                          "maximum": 30
+                        }
+                      },
+                      "required": [
+                        "count",
+                        "faces",
+                        "bonus"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "target": {
+                      "type": "string",
+                      "enum": [
+                        "self",
+                        "chosen-creature",
+                        "attacked-creature"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "dice",
+                    "target"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "resource"
+                    },
+                    "resourceId": {
+                      "type": "string",
+                      "maxLength": 64,
+                      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+                    },
+                    "maximum": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "recovery": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "short-rest",
+                          "long-rest"
+                        ]
+                      },
+                      "minItems": 0,
+                      "maxItems": 2,
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "resourceId",
+                    "maximum",
+                    "recovery"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "recovery"
+                    },
+                    "resourceId": {
+                      "type": "string",
+                      "maxLength": 64,
+                      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+                    },
+                    "amount": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    },
+                    "rest": {
+                      "type": "string",
+                      "enum": [
+                        "short-rest",
+                        "long-rest"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "resourceId",
+                    "amount",
+                    "rest"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "condition"
+                    },
+                    "conditionId": {
+                      "type": "string",
+                      "enum": [
+                        "blinded",
+                        "charmed",
+                        "deafened",
+                        "exhaustion",
+                        "frightened",
+                        "grappled",
+                        "incapacitated",
+                        "invisible",
+                        "paralyzed",
+                        "petrified",
+                        "poisoned",
+                        "prone",
+                        "restrained",
+                        "stunned",
+                        "unconscious"
+                      ]
+                    },
+                    "target": {
+                      "type": "string",
+                      "enum": [
+                        "self",
+                        "chosen-creature",
+                        "attacked-creature"
+                      ]
+                    },
+                    "duration": {
+                      "type": "object",
+                      "properties": {
+                        "unit": {
+                          "type": "string",
+                          "enum": [
+                            "rounds",
+                            "minutes",
+                            "hours"
+                          ]
+                        },
+                        "value": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10000
+                        }
+                      },
+                      "required": [
+                        "unit",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "conditionId",
+                    "target",
+                    "duration"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "requirement"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "level",
+                        "ability-score",
+                        "proficiency",
+                        "class"
+                      ]
+                    },
+                    "minimum": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 30
+                    },
+                    "ability": {
+                      "type": "string",
+                      "enum": [
+                        "strength",
+                        "dexterity",
+                        "constitution",
+                        "intelligence",
+                        "wisdom",
+                        "charisma"
+                      ]
+                    },
+                    "reference": {
+                      "type": "object",
+                      "properties": {
+                        "packageId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "category": {
+                          "type": "string",
+                          "enum": [
+                            "species",
+                            "classes",
+                            "subclasses",
+                            "backgrounds",
+                            "feats",
+                            "skills",
+                            "languages",
+                            "weapons",
+                            "armor",
+                            "shields",
+                            "tools",
+                            "equipment",
+                            "spells",
+                            "monsters",
+                            "damage-types",
+                            "npcs",
+                            "conditions"
+                          ]
+                        },
+                        "recordId": {
+                          "type": "string",
+                          "maxLength": 64,
+                          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000000
+                        },
+                        "relation": {
+                          "type": "string",
+                          "enum": [
+                            "requires",
+                            "grants",
+                            "related"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "packageId",
+                        "category",
+                        "recordId",
+                        "revision",
+                        "relation"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "kind",
+                    "minimum"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "choice"
+                    },
+                    "choiceId": {
+                      "type": "string",
+                      "maxLength": 64,
+                      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+                    },
+                    "minimum": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 20
+                    },
+                    "maximum": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "packageId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "category": {
+                            "type": "string",
+                            "enum": [
+                              "species",
+                              "classes",
+                              "subclasses",
+                              "backgrounds",
+                              "feats",
+                              "skills",
+                              "languages",
+                              "weapons",
+                              "armor",
+                              "shields",
+                              "tools",
+                              "equipment",
+                              "spells",
+                              "monsters",
+                              "damage-types",
+                              "npcs",
+                              "conditions"
+                            ]
+                          },
+                          "recordId": {
+                            "type": "string",
+                            "maxLength": 64,
+                            "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+                          },
+                          "revision": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 1000000
+                          },
+                          "relation": {
+                            "type": "string",
+                            "enum": [
+                              "requires",
+                              "grants",
+                              "related"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "packageId",
+                          "category",
+                          "recordId",
+                          "revision",
+                          "relation"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 1,
+                      "maxItems": 64
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "choiceId",
+                    "minimum",
+                    "maximum",
+                    "options"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "progression"
+                    },
+                    "level": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20
+                    },
+                    "grants": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "packageId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "category": {
+                            "type": "string",
+                            "enum": [
+                              "species",
+                              "classes",
+                              "subclasses",
+                              "backgrounds",
+                              "feats",
+                              "skills",
+                              "languages",
+                              "weapons",
+                              "armor",
+                              "shields",
+                              "tools",
+                              "equipment",
+                              "spells",
+                              "monsters",
+                              "damage-types",
+                              "npcs",
+                              "conditions"
+                            ]
+                          },
+                          "recordId": {
+                            "type": "string",
+                            "maxLength": 64,
+                            "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+                          },
+                          "revision": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 1000000
+                          },
+                          "relation": {
+                            "type": "string",
+                            "enum": [
+                              "requires",
+                              "grants",
+                              "related"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "packageId",
+                          "category",
+                          "recordId",
+                          "revision",
+                          "relation"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 1,
+                      "maxItems": 64
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "level",
+                    "grants"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "const": "action"
+                    },
+                    "actionCost": {
+                      "type": "string",
+                      "enum": [
+                        "action",
+                        "bonus-action",
+                        "reaction",
+                        "free"
+                      ]
+                    },
+                    "target": {
+                      "type": "string",
+                      "enum": [
+                        "self",
+                        "chosen-creature",
+                        "attacked-creature"
+                      ]
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 1000
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "actionCost",
+                    "target"
+                  ],
+                  "additionalProperties": false
+                }
+              ],
+              "discriminator": {
+                "propertyName": "op"
+              }
+            },
+            "maxItems": 32
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "category",
+          "name",
+          "mechanics",
+          "references",
+          "behavior",
+          "effects"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "license": {
+      "type": "object",
+      "properties": {
+        "spdxId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]{0,63}$"
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^https://"
+        },
+        "attribution": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "metadata": {
+      "type": "object",
+      "maxProperties": 128,
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      }
+    }
+  },
+  "required": [
+    "format",
+    "schemaVersion",
+    "kind",
+    "id",
+    "version",
+    "name",
+    "authors",
+    "rulesCompatibility",
+    "dependencies",
+    "records"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "JsonValue": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "number",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        },
+        {
+          "type": "string",
+          "maxLength": 16000
+        },
+        {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "$ref": "#/$defs/JsonValue"
+          }
+        },
+        {
+          "type": "object",
+          "maxProperties": 128,
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          }
+        }
+      ]
+    }
+  }
+}

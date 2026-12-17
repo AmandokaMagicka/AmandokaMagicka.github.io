@@ -111,7 +111,7 @@ describe('ProfilePage', () => {
     expect(localStorage.getItem('amandoka-magicka.local-profile')).toBe('{broken');
   });
 
-  it('does not show creation automatically and requires a zodiac sign before creating', async () => {
+  it('keeps profile creation explicit and still requires a zodiac to save a full symbolic profile', async () => {
     const fixture = TestBed.createComponent(ProfilePage);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('form')).toBeNull();
@@ -126,6 +126,83 @@ describe('ProfilePage', () => {
     expect(TestBed.inject(LocalProfileService).profile?.zodiacId).toBe('zodiac-leo');
   });
 
+  it('shows a signed-in player an optional profile state and an actionable character next step', async () => {
+    const accounts = TestBed.inject(LocalAccountService);
+    await accounts.register('OptionalProfile', 'a long test passphrase');
+    const fixture = TestBed.createComponent(ProfilePage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const rendered = fixture.nativeElement as HTMLElement;
+    expect(fixture.componentInstance.mode).toBe('view');
+    expect(rendered.querySelector('.profile-empty-state')).not.toBeNull();
+    expect(rendered.textContent).toContain('Seu perfil pode esperar');
+    expect(rendered.textContent).toContain('criar um personagem e começar a aventura sem escolher signo');
+    expect(rendered.querySelector<HTMLAnchorElement>('.profile-empty-actions a.primary-button')).not.toBeNull();
+    expect(rendered.querySelector('form')).toBeNull();
+  });
+
+  it('lets a player leave profile personalization and preserves the account draft', async () => {
+    const accounts = TestBed.inject(LocalAccountService);
+    await accounts.register('SkipProfile', 'a long test passphrase');
+    accounts.updateProfileDraft({ zodiacId: 'zodiac-leo' });
+    const navigate = TestBed.inject(Router).navigate as ReturnType<typeof vi.fn>;
+    queryParams.next(convertToParamMap({ mode: 'create' }));
+    const fixture = TestBed.createComponent(ProfilePage);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.mode).toBe('create');
+    expect(fixture.componentInstance.visibleCreationSteps).toHaveLength(3);
+    expect(fixture.nativeElement.querySelector('.creation-progress')?.textContent).toContain('Foto e capa');
+    fixture.componentInstance.leaveProfileSetup();
+
+    expect(navigate).toHaveBeenCalledWith(['/']);
+    expect(accounts.profileDraft?.zodiacId).toBe('zodiac-leo');
+    expect(TestBed.inject(LocalProfileService).profile).toBeNull();
+  });
+
+  it('lets a signed-in player switch the presentation mode from account settings', async () => {
+    const accounts = TestBed.inject(LocalAccountService);
+    await accounts.register('ModeSettings', 'a long test passphrase');
+    TestBed.inject(LocalProfileService).save('ModeSettings', 'neutral', undefined, { zodiacId: 'zodiac-leo' });
+    const fixture = TestBed.createComponent(ProfilePage);
+    fixture.componentInstance.activeTab = 'settings';
+    fixture.detectChanges();
+
+    const rendered = fixture.nativeElement as HTMLElement;
+    const standard = rendered.querySelector<HTMLInputElement>('.experience-mode-selector input[value="standard"]');
+    const advanced = rendered.querySelector<HTMLInputElement>('.experience-mode-selector input[value="advanced"]');
+    expect(standard?.checked).toBe(true);
+    expect(advanced?.checked).toBe(false);
+
+    advanced?.click();
+    fixture.detectChanges();
+    expect(accounts.experienceMode).toBe('advanced');
+    expect(rendered.querySelector('.experience-mode-message')?.textContent).toContain('Modo avançado salvo');
+
+    standard?.click();
+    fixture.detectChanges();
+    expect(accounts.experienceMode).toBe('standard');
+  });
+
+  it('opens account mode settings for a signed-in player who has not created a profile', async () => {
+    const accounts = TestBed.inject(LocalAccountService);
+    await accounts.register('NoProfileMode', 'a long test passphrase');
+    queryParams.next(convertToParamMap({ tab: 'settings' }));
+    const fixture = TestBed.createComponent(ProfilePage);
+    fixture.detectChanges();
+
+    const rendered = fixture.nativeElement as HTMLElement;
+    expect(fixture.componentInstance.mode).toBe('view');
+    expect(rendered.querySelector('.account-preferences-without-profile')).not.toBeNull();
+    expect(rendered.querySelector('form')).toBeNull();
+    const advanced = rendered.querySelector<HTMLInputElement>('.experience-mode-selector input[value="advanced"]');
+    advanced?.click();
+    fixture.detectChanges();
+    expect(accounts.experienceMode).toBe('advanced');
+  });
+
   it('keeps direct creation access on the profile when a saved profile is active', () => {
     TestBed.inject(LocalStorageService).set('amandoka-magicka.local-profile', {
       username: 'Morgana', avatar: 'neutral', createdAt: '2025-04-03T12:00:00.000Z',
@@ -133,15 +210,15 @@ describe('ProfilePage', () => {
     const profiles = TestBed.inject(LocalProfileService);
     profiles.activate();
     vi.spyOn(TestBed.inject(LocalAccountService), 'signedIn', 'get').mockReturnValue(true);
+    queryParams.next(convertToParamMap({ mode: 'create' }));
 
     const fixture = TestBed.createComponent(ProfilePage);
-    fixture.detectChanges();
-    queryParams.next(convertToParamMap({ mode: 'create' }));
     fixture.detectChanges();
 
     expect(fixture.componentInstance.mode).toBe('view');
     expect(fixture.componentInstance.profile?.username).toBe('Morgana');
-    expect(fixture.nativeElement.textContent).toContain('Perfil incompleto');
+    expect(fixture.nativeElement.textContent).toContain('Identidade simbólica não finalizada');
+    expect(fixture.nativeElement.textContent).not.toContain('Perfil incompleto');
     expect(fixture.nativeElement.querySelector('form')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('Personalização do perfil');
   });
@@ -181,12 +258,11 @@ describe('ProfilePage', () => {
     expect(fixture.nativeElement.querySelector('form')).toBeNull();
   });
 
-  it('keeps the four-step initial flow for a signed-in account with no saved profile', () => {
-    vi.spyOn(TestBed.inject(LocalAccountService), 'signedIn', 'get').mockReturnValue(true);
+  it('keeps the four-step initial flow for a signed-in account with no saved profile', async () => {
+    await TestBed.inject(LocalAccountService).register('FlowUser', 'a long test passphrase');
+    queryParams.next(convertToParamMap({ mode: 'create' }));
 
     const fixture = TestBed.createComponent(ProfilePage);
-    fixture.detectChanges();
-    queryParams.next(convertToParamMap({ mode: 'create' }));
     fixture.detectChanges();
 
     expect(fixture.componentInstance.mode).toBe('create');

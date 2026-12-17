@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 300" fill="none">
+  <defs><linearGradient id="gold" x1="26" y1="20" x2="411" y2="280"><stop stop-color="#EEDAA5"/><stop offset=".52" stop-color="#C6A570"/><stop offset="1" stop-color="#8054BD"/></linearGradient><radialGradient id="gem"><stop stop-color="#F5DFA5"/><stop offset=".42" stop-color="#D76B9E"/><stop offset="1" stop-color="#8054BD"/></radialGradient></defs>
+  <path d="M35 27h370l-13 15v216l13 15H35l13-15V42L35 27Z" stroke="url(#gold)" stroke-width="2"/><path d="M49 41h342v218H49V41Z" stroke="#8054BD" stroke-width="1"/><path d="M59 51h322v198H59V51Z" stroke="#C6A570" stroke-opacity=".45" stroke-width=".8" stroke-dasharray="2 5"/>
+  <g stroke="url(#gold)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M35 27c23 0 34 16 26 32-7 14-22 18-37 9 12-2 18-9 19-18-10 6-21 4-28-6 4-9 10-15 20-17Zm370 0c-23 0-34 16-26 32 7 14 22 18 37 9-12-2-18-9-19-18 10 6 21 4 28-6-4-9-10-15-20-17ZM35 273c23 0 34-16 26-32-7-14-22-18-37-9 12 2 18 9 19 18-10-6-21-4-28 6 4 9 10 15 20 17Zm370 0c-23 0-34-16-26-32 7-14 22-18 37-9-12 2-18 9-19 18 10-6 21-4 28 6-4 9-10 15-20 17Z" fill="#392354" fill-opacity=".5" stroke-width="1.4"/>
+    <path d="M43 36c12 5 18 14 18 26m336-26c-12 5-18 14-18 26M43 264c12-5 18-14 18-26m336 26c-12-5-18-14-18-26" stroke-width="1"/>
+    <path d="M55 77c12-8 23-8 34 0-11 9-22 9-34 0Zm330 0c-12-8-23-8-34 0 11 9 22 9 34 0ZM55 223c12 8 23 8 34 0-11-9-22-9-34 0Zm330 0c-12 8-23 8-34 0 11-9 22-9 34 0Z" fill="#8054BD" fill-opacity=".4" stroke-width="1.1"/>
+    <path d="M220 17c-14 15-14 27 0 40 14-13 14-25 0-40Zm0 266c14-15 14-27 0-40-14 13-14 25 0 40Z" fill="url(#gem)" stroke-width="1.4"/>
+    <path d="M209 54c4 9 8 14 11 18 3-4 7-9 11-18m-22 192c4-9 8-14 11-18 3 4 7 9 11 18" stroke-width="1"/>
+    <path d="M81 55c-7 13-5 23 8 30 11-12 8-23-8-30Zm278 0c7 13 5 23-8 30-11-12-8-23 8-30ZM81 245c-7-13-5-23 8-30 11 12 8 23-8 30Zm278 0c7-13 5-23-8-30-11 12-8 23 8 30Z" fill="#D76B9E" fill-opacity=".52" stroke-width="1.2"/>
+  </g>
+  <path d="m220 10 4 9-4 9-4-9 4-9Zm0 262 4 9-4 9-4-9 4-9Z" fill="#EBD49E" stroke="#8054BD"/>
+</svg>

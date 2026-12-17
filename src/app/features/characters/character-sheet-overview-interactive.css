@@ -1,0 +1,270 @@
+/* Interactive values stay inside the established nine-panel overview. */
+.ability-list { grid-template-columns:minmax(0,1fr); gap:.02rem; }
+.ability-score { display:grid; grid-template-columns:minmax(0,1fr); gap:.2rem; padding:.3rem .08rem; }
+.ability-value { display:grid; grid-template-columns:54px minmax(0,1fr) 44px; align-items:center; gap:.35rem; min-width:0; }
+.ability-roll-actions { display:flex; gap:.3rem; min-width:0; }
+.roll-action { min-width:54px; min-height:32px; padding:.3rem .42rem; border:1px solid rgba(212,180,119,.35); border-radius:4px; background:#211c28; color:#f1dfbb; font:600 .66rem/1.2 system-ui,sans-serif; cursor:pointer; }
+.roll-action:hover:not(:disabled) { border-color:#e3bd79; background:#33283a; }
+.roll-action:focus-visible { outline:2px solid #f0d596; outline-offset:2px; }
+.roll-action:disabled { opacity:.48; cursor:not-allowed; }
+.ability-roll-actions .roll-action { flex:1 1 0; min-width:0; }
+.skill-column .compact-list li { align-items:center; }
+.skill-column .skill-roll { flex:none; }
+.initiative-metric .roll-action { justify-self:center; }
+.weapon-line { display:grid; grid-template-columns:auto minmax(0,1fr); }
+.weapon-line>span:nth-child(2) { display:grid; gap:.1rem; min-width:0; }
+.weapon-actions { display:flex; grid-column:2; gap:.3rem; }
+.initiative-metric { min-width:100px!important; }
+@media(max-width:760px) {
+  .ability-list { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.18rem .45rem; }
+  .ability-score { min-width:0; padding:.25rem .06rem; }
+  .ability-value { grid-template-columns:42px minmax(0,1fr) 40px; gap:.22rem; }
+  .ability-roll-actions .roll-action { padding:.28rem .2rem; font-size:.61rem; }
+}
+@media(max-width:390px) {
+  .ability-list { grid-template-columns:minmax(0,1fr); }
+  .ability-roll-actions .roll-action { min-height:36px; font-size:.68rem; }
+  .skill-column .compact-list li { flex-wrap:wrap; }
+  .initiative-metric { min-width:88px!important; }
+}
+
+.roll-action { font-size:.82rem; }
+.initiative-metric { min-width:0!important; }
+@media(max-width:760px) {
+  .ability-roll-actions .roll-action { min-height:38px; font-size:.78rem; }
+  .skill-column .skill-roll { min-height:38px; font-size:.8rem; }
+}
+
+/* Arcano Onírico sheet composition: identity, resource strip, mechanics, narrative. */
+.sheet-board {
+  grid-template-columns:minmax(0,1fr);
+  grid-template-areas:"identity" "metrics" "main" "narrative";
+  gap:clamp(.55rem,1vw,.9rem);
+}
+.sheet-profile {
+  grid-area:identity;
+  display:grid;
+  grid-template-columns:minmax(150px,185px) minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr);
+  grid-template-areas:"portrait title" "portrait details";
+  align-items:start;
+  gap:.35rem clamp(.75rem,1.5vw,1.25rem);
+  padding:clamp(.6rem,1.1vw,.9rem);
+  border:1px solid color-mix(in srgb,var(--arcano-gold,#c6a570) 40%,transparent);
+  border-radius:8px;
+  background:radial-gradient(ellipse at 7% 50%,rgba(128,84,189,.13),transparent 34%),linear-gradient(130deg,rgba(57,35,84,.14),rgba(17,13,28,.28));
+}
+.overview-portrait {
+  grid-area:portrait;
+  width:100%;
+  max-width:185px;
+  min-height:0;
+  aspect-ratio:3/4;
+  align-self:center;
+  border-color:rgba(198,165,112,.62);
+  box-shadow:0 0 0 3px rgba(128,84,189,.1),0 12px 28px rgba(5,4,10,.34);
+}
+.profile-heading {
+  grid-area:title;
+  align-self:end;
+  padding:.18rem .12rem .62rem;
+  border-bottom-color:rgba(198,165,112,.34);
+  text-align:left;
+}
+.profile-title-row { justify-content:flex-start; }
+.profile-heading h2 { color:var(--arcano-ivory,#eee5dc); }
+.profile-details {
+  grid-area:details;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-content:start;
+  gap:.12rem .8rem;
+}
+.profile-details p {
+  min-height:2.35rem;
+  align-content:center;
+  border-bottom-color:rgba(198,165,112,.16);
+  color:var(--arcano-ivory,#eee5dc);
+  font-size:.88rem;
+}
+.profile-details p svg { color:var(--arcano-gold,#c6a570); }
+.sheet-main { grid-area:main; }
+.combat-band {
+  position:relative;
+  isolation:isolate;
+  grid-area:metrics;
+  display:grid;
+  grid-template-columns:repeat(10,minmax(0,1fr));
+  align-items:stretch;
+  gap:.42rem;
+  min-width:0;
+  overflow:hidden;
+  padding:.7rem;
+  border:1px solid rgba(198,165,112,.5);
+  border-radius:9px;
+  background:radial-gradient(ellipse at 3% 0%,rgba(142,40,74,.16),transparent 32%),linear-gradient(130deg,rgba(57,35,84,.3),rgba(17,13,28,.96) 44%,rgba(17,13,28,.9));
+  box-shadow:inset 0 0 0 1px rgba(128,84,189,.08),0 8px 24px rgba(0,0,0,.18);
+}
+.combat-band > .resource-card,
+.combat-metrics > span { position:relative; z-index:1; min-width:0; }
+.resource-card {
+  grid-column:span 2;
+  display:grid;
+  align-content:center;
+  gap:.4rem;
+  min-height:90px;
+  padding:.58rem .65rem;
+  border:1px solid rgba(198,165,112,.3);
+  border-radius:7px;
+  background:linear-gradient(145deg,rgba(26,19,31,.92),rgba(17,13,28,.93));
+  box-shadow:inset 0 1px rgba(255,255,255,.035);
+}
+.health-resource { border-color:rgba(176,76,87,.48); background:linear-gradient(145deg,rgba(91,35,49,.28),rgba(17,13,28,.95) 75%); }
+.mana-resource { border-color:rgba(128,84,189,.52); background:linear-gradient(145deg,rgba(57,35,84,.34),rgba(17,13,28,.95) 75%); }
+.resource-heading { display:flex; justify-content:space-between; gap:.55rem; min-width:0; }
+.resource-name { display:inline-flex; align-items:center; gap:.4rem; min-width:0; color:var(--arcano-ivory,#eee5dc); }
+.resource-name app-arcano-icon { width:1.35rem; height:1.35rem; }
+.health-resource .resource-name app-arcano-icon { color:#d87577; }
+.mana-resource .resource-name app-arcano-icon { color:#a58be5; }
+.metric-label { color:#e0d2bd; font-size:.76rem; font-weight:700; letter-spacing:.055em; text-transform:uppercase; }
+.resource-value { color:var(--arcano-ivory,#eee5dc); font:500 clamp(1.14rem,1.55vw,1.48rem)/1.08 var(--font-display,Georgia,serif); white-space:nowrap; }
+.resource-value small { color:#c9bdca; font:400 .78rem/1.1 var(--font-body,'Segoe UI',sans-serif); }
+.resource-value.pending-number { color:#aaa0b2!important; }
+.health-resource .resource-value[data-zero="true"] { color:#e08a8d; }
+.resource-track {
+  position:relative;
+  display:block;
+  width:100%;
+  height:12px;
+  overflow:hidden;
+  border:1px solid rgba(198,165,112,.38);
+  border-radius:5px;
+  background:#100c15;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.6);
+}
+.resource-track span { display:block; width:0; height:100%; transition:none; }
+.hp-track span { border-radius:3px; background:linear-gradient(90deg,#71323b,#a94352,#d46c6c); box-shadow:0 0 10px rgba(203,95,85,.28); }
+.mana-track { border-color:rgba(150,121,212,.5); }
+.mana-track span { background:linear-gradient(90deg,#514196,#795cc5,#a48be8); box-shadow:0 0 10px rgba(128,84,189,.32); }
+.health-resource[data-resource-state="undefined"] .resource-track,
+.mana-resource[data-resource-state="undefined"] .resource-track {
+  border-style:dashed;
+  background:repeating-linear-gradient(135deg,rgba(128,84,189,.1) 0 5px,rgba(16,12,21,.85) 5px 10px);
+}
+.resource-support { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .6rem; min-width:0; }
+.resource-support small,.resource-unavailable { color:#c8b9ca; font-size:.72rem; line-height:1.3; }
+.resource-unavailable { color:#b8abc1; }
+.combat-metrics { display:contents; }
+.combat-metrics > span {
+  grid-column:span 1;
+  display:grid;
+  align-content:center;
+  justify-items:center;
+  gap:.18rem;
+  min-height:90px;
+  padding:.45rem .35rem;
+  border:1px solid rgba(198,165,112,.27);
+  border-radius:7px;
+  background:linear-gradient(145deg,rgba(29,23,35,.92),rgba(17,13,28,.94));
+  text-align:center;
+}
+.combat-metrics > span b { color:#ddd1df; font-size:.74rem; font-weight:500; line-height:1.2; overflow-wrap:anywhere; }
+.combat-metrics > span strong { color:#f0ddb6; font:500 clamp(1.14rem,1.45vw,1.4rem)/1.1 var(--font-display,Georgia,serif); overflow-wrap:anywhere; }
+.metric-icon { display:grid; place-items:center; color:var(--arcano-gold,#c6a570); }
+.metric-icon svg,.metric-icon app-arcano-icon { display:block; width:1.22rem; height:1.22rem; }
+.metric-icon svg { fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+.combat-metrics > .armor-class {
+  width:92px;
+  height:112px;
+  min-height:0;
+  aspect-ratio:.82;
+  justify-self:center;
+  overflow:visible;
+  border:0;
+  border-radius:0;
+  background:transparent;
+}
+.combat-metrics > .armor-class::before,
+.combat-metrics > .armor-class::after {
+  position:absolute;
+  inset:0;
+  z-index:0;
+  content:'';
+  clip-path:polygon(50% 0,94% 16%,91% 73%,50% 100%,9% 73%,6% 16%);
+}
+.combat-metrics > .armor-class::before { background:linear-gradient(145deg,#e1c38b,#7e6038 56%,#c6a570); }
+.combat-metrics > .armor-class::after { inset:2px; background:radial-gradient(ellipse at 50% 22%,#392354,#17121f 76%); }
+.combat-metrics > .armor-class .metric-icon { position:absolute; inset:18% 20% 21%; z-index:1; color:#d6b77a; opacity:.18; }
+.combat-metrics > .armor-class .metric-icon app-arcano-icon { width:100%; height:100%; }
+.combat-metrics > .armor-class > b,
+.combat-metrics > .armor-class > strong { position:relative; z-index:2; }
+.combat-metrics > .armor-class b { color:#f0dcae; font-size:.7rem; }
+.combat-metrics > .armor-class strong { font-size:1.6rem; }
+.combat-metrics > .initiative-metric { min-width:0!important; }
+.combat-metrics > .initiative-metric .roll-action { min-height:44px; }
+.combat-metrics > .xp-metric {
+  grid-column:span 2;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  grid-template-areas:"icon label" "value track" "note note";
+  align-items:center;
+  gap:.25rem .45rem;
+  min-height:48px;
+  padding:.38rem .62rem;
+  text-align:left;
+}
+.combat-metrics > .xp-metric .metric-icon { grid-area:icon; }
+.combat-metrics > .xp-metric > b { grid-area:label; justify-self:start; }
+.combat-metrics > .xp-metric > strong { grid-area:value; justify-self:start; }
+.combat-metrics > .xp-metric .xp-track { grid-area:track; width:100%; }
+.combat-metrics > .xp-metric > small { grid-area:note; white-space:normal; }
+.combat-metrics > .xp-metric .metric-icon app-arcano-icon { width:1.05rem; height:1.05rem; }
+.combat-metrics > .xp-metric strong { font-size:1.1rem; }
+.combat-metrics .xp-track { height:6px; border-radius:4px; }
+.combat-metrics > span small { color:#d0c2d5; font-size:.7rem; }
+.narrative-panel { grid-area:narrative; width:100%; min-width:0; }
+
+@media(max-width:1100px) {
+  .combat-band { grid-template-columns:repeat(6,minmax(0,1fr)); }
+  .resource-card { grid-column:span 3; }
+  .combat-metrics > span { grid-column:span 2; }
+  .combat-metrics > .xp-metric { grid-column:span 3; }
+}
+@media(max-width:760px) {
+  .sheet-profile { grid-template-columns:minmax(138px,160px) minmax(0,1fr); grid-template-areas:"portrait title" "portrait details"; }
+  .overview-portrait { grid-column:1; grid-row:1/3; max-width:160px; }
+  .profile-heading { grid-column:2; grid-row:1; text-align:left; }
+  .profile-title-row { justify-content:flex-start; }
+  .profile-details { grid-column:2; grid-row:2; grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:560px) {
+  .sheet-profile { grid-template-columns:minmax(88px,112px) minmax(0,1fr); gap:.3rem .55rem; padding:.48rem; }
+  .overview-portrait { max-width:112px; }
+  .profile-heading { padding-bottom:.42rem; }
+  .profile-heading h2 { font-size:clamp(1.08rem,5vw,1.35rem); }
+  .profile-details { grid-template-columns:minmax(0,1fr); gap:.02rem; }
+  .profile-details p { min-height:0; padding:.22rem .06rem; font-size:.78rem; }
+  .combat-band { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.36rem; padding:.5rem; }
+  .resource-card { grid-column:span 2; min-height:84px; padding:.5rem .55rem; }
+  .combat-metrics > span { grid-column:span 1; min-height:76px; padding:.38rem .28rem; }
+  .combat-metrics > .armor-class { grid-column:span 1; width:84px; height:104px; min-width:0; min-height:0; }
+  .combat-metrics > .xp-metric { grid-column:span 2; min-height:48px; }
+  .combat-metrics > span b { font-size:.72rem; }
+  .combat-metrics > span strong { font-size:1.16rem; }
+  .resource-value { font-size:1.18rem; }
+  .metric-label { font-size:.72rem; }
+}
+@media(max-width:390px) {
+  .sheet-profile { grid-template-columns:84px minmax(0,1fr); padding:.38rem; }
+  .overview-portrait { max-width:84px; }
+  .profile-heading h2 { font-size:1.05rem; }
+  .profile-details p { font-size:.75rem; }
+  .combat-band { gap:.3rem; padding:.42rem; }
+  .resource-card { padding:.45rem; }
+  .resource-name { gap:.28rem; }
+  .resource-name app-arcano-icon { width:1.15rem; height:1.15rem; }
+  .metric-label { font-size:.68rem; }
+  .combat-metrics > span { min-height:72px; }
+}
+.combat-metrics > span:nth-child(4) { width:auto; min-width:0; max-width:100%; flex:initial; }
+.combat-metrics > span:nth-child(4) strong { font-size:.92rem; line-height:1.15; white-space:normal; overflow-wrap:normal; word-break:normal; }
+.combat-metrics > .armor-class .metric-icon { opacity:.08; }

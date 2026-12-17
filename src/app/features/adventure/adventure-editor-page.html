@@ -1,0 +1,75 @@
+<section class="adventure-editor" aria-labelledby="editor-title">
+  <header class="editor-topbar">
+    <a class="back-link" routerLink="/aventuras" aria-label="Voltar à biblioteca de aventuras">← <span>Aventuras</span></a>
+    <div class="topbar-title"><small>EDITOR DE AVENTURA</small><strong>{{ adventure?.title || 'Rascunho' }}</strong></div>
+    <div class="topbar-actions">
+      <span class="save-indicator" role="status">{{ message || (validationIssues.length ? 'Revisão necessária' : 'Salvamento automático') }}</span>
+      <button class="quiet-action" type="button" (click)="export()" [disabled]="!adventure || validationIssues.length > 0">Exportar</button>
+      <button class="primary-action" type="button" (click)="saveDraft()" [disabled]="!adventure">Salvar rascunho</button>
+    </div>
+  </header>
+  <app-contextual-guidance topicId="adventure-editor-recovery" title="Salvar e continuar depois" summary="Este rascunho é salvo automaticamente e pode ser reaberto pela biblioteca de aventuras." body="Associe mapas, cenas, diálogos e objetivos usando os seletores. Quando as referências estiverem válidas, abra uma sessão local para revisar o conteúdo. A sessão não executa combate, magia nem recompensas." />
+  @if (error) { <p class="editor-feedback error" role="alert">{{ error }}</p> }
+  @if (adventure; as draft) {
+    <div class="editor-workspace">
+      <aside class="editor-side-rail" aria-label="Seções da aventura">
+        <strong>ESTRUTURA</strong>
+        <a href="#general">Informações gerais</a><a href="#introduction">Introdução</a><a href="#chapters">Cenas e capítulos</a>
+        <a href="#dialogues">Diálogos</a><a href="#objectives">Objetivos</a>
+        <div class="side-rail-note"><b>Estado do conteúdo</b><span>{{ validationIssues.length ? validationIssues.length + ' apontamento(s)' : 'Estrutura válida' }}</span><small>Teste narrativo local</small></div>
+      </aside>
+
+      <section class="editor-sections" aria-label="Conteúdo editável da aventura">
+        <header class="content-editor-heading"><div><p class="eyebrow">AUTORIA LOCAL</p><h1 id="editor-title">{{ draft.title || 'Nova aventura' }}</h1><p>Altere cenas, mapas, diálogos e objetivos sem programar.</p></div><button class="danger-action" type="button" (click)="delete()">Excluir rascunho</button></header>
+
+        @if (validationIssues.length) { <section class="validation-panel" aria-label="Itens para revisar"><strong>Revise estes itens</strong><ul>@for (issue of validationIssues; track issue) { <li>{{ issue }}</li> }</ul></section> }
+
+        <details id="general" class="editor-section-panel" open>
+          <summary><span class="section-number">01</span><span><strong>Informações gerais</strong><small>Título, descrição e capa</small></span></summary>
+          <div class="section-fields">
+            <label>Título<input type="text" maxlength="120" [(ngModel)]="draft.title" (ngModelChange)="scheduleSave()" /></label>
+            <label>Descrição<textarea rows="3" maxlength="4000" [(ngModel)]="draft.description" (ngModelChange)="scheduleSave()"></textarea></label>
+            <div class="cover-row"><div class="cover-preview" [class.empty-cover]="!draft.coverImage" [style.background-image]="draft.coverImage ? 'url(' + draft.coverImage + ')' : null" aria-label="Prévia da capa">@if (!draft.coverImage) { <span>Prévia da capa</span> }</div><div><strong>Capa da aventura</strong><p>Imagem otimizada no dispositivo. Até 850 KB depois da compressão.</p><label class="file-action">{{ imageBusy ? 'Preparando imagem…' : 'Escolher imagem' }}<input type="file" accept="image/*" (change)="selectCover($event)" [disabled]="imageBusy" /></label>@if (draft.coverImage) { <button class="text-action" type="button" (click)="removeCover()">Remover capa</button> }</div></div>
+          </div>
+        </details>
+
+        <details id="introduction" class="editor-section-panel">
+          <summary><span class="section-number">02</span><span><strong>Introdução narrativa</strong><small>Texto apresentado no começo</small></span></summary>
+          <div class="section-fields"><label>Introdução<textarea rows="7" maxlength="12000" [(ngModel)]="draft.introduction" (ngModelChange)="scheduleSave()" placeholder="Apresente o cenário, o momento inicial e o contexto para os jogadores."></textarea></label><p class="field-note">Texto narrativo. Ele não dispara ações ou efeitos mecânicos.</p></div>
+        </details>
+
+        <details id="chapters" class="editor-section-panel" open>
+          <summary><span class="section-number">03</span><span><strong>Cenas e capítulos</strong><small>{{ draft.chapters.length }} capítulo(s) · mapas reutilizáveis</small></span></summary>
+          <div class="section-fields">
+            @for (chapter of draft.chapters; track chapter.id; let index = $index) {
+              <article class="authored-item chapter-item"><header><strong>Capítulo {{ index + 1 }}</strong><div class="item-actions"><button type="button" aria-label="Mover capítulo para cima" [disabled]="index===0" (click)="moveChapter(index,-1)">↑</button><button type="button" aria-label="Mover capítulo para baixo" [disabled]="index===draft.chapters.length-1" (click)="moveChapter(index,1)">↓</button><button type="button" class="remove-action" aria-label="Remover capítulo" [disabled]="draft.chapters.length<=1" (click)="removeChapter(index)">×</button></div></header>
+                <label>Título<input type="text" maxlength="120" [(ngModel)]="chapter.title" (ngModelChange)="scheduleSave()" /></label>
+                <label>Introdução da cena<textarea rows="3" maxlength="12000" [(ngModel)]="chapter.introduction" (ngModelChange)="scheduleSave()"></textarea></label>
+                <label>Mapa associado<select [ngModel]="chapter.mapId" (ngModelChange)="selectChapterMap(chapter.id,$event)"><option [ngValue]="null">Sem mapa</option>@for (map of maps; track map.id) { <option [ngValue]="map.id">{{ map.scene.name }}{{ map.readOnly ? ' · oficial' : '' }}</option> }</select></label>
+                @if (chapter.mapId) { @if (isOfficialMap(chapter.mapId)) { <span class="map-edit-link official-map-note">Mapa oficial associado · somente leitura</span> } @else { <a class="map-edit-link" [routerLink]="['/mapas', chapter.mapId, 'editar']">Editar mapa associado</a> } }
+              </article>
+            }
+            <button class="add-action" type="button" (click)="addChapter()">＋ Adicionar capítulo</button>
+          </div>
+        </details>
+
+        <details id="dialogues" class="editor-section-panel">
+          <summary><span class="section-number">04</span><span><strong>Diálogos</strong><small>Texto ligado a uma cena e, quando aplicável, a um NPC do mapa</small></span></summary>
+          <div class="section-fields"><button class="add-action" type="button" (click)="addEntry('dialogues')">＋ Adicionar diálogo</button>
+            @for (dialogue of draft.dialogues; track dialogue.id) { <article class="authored-item"><header><strong>{{ dialogue.title || 'Diálogo' }}</strong><button class="remove-action" type="button" (click)="removeEntry('dialogues',dialogue.id)">Remover</button></header><label>Título<input type="text" maxlength="160" [(ngModel)]="dialogue.title" (ngModelChange)="scheduleSave()" /></label><label>Cena<select [ngModel]="dialogue.chapterId ?? null" (ngModelChange)="selectDialogueChapter(dialogue,$event)"><option [ngValue]="null">Narrativa geral</option>@for (chapter of draft.chapters; track chapter.id) { <option [ngValue]="chapter.id">{{ chapter.title }}</option> }</select></label><label>Falante<select [ngModel]="dialogue.speakerId ?? null" (ngModelChange)="selectDialogueSpeaker(dialogue,$event)"><option [ngValue]="null">Narração</option>@for (speaker of dialogueNpcOptions(dialogue); track speaker.id) { <option [ngValue]="speaker.id">{{ speaker.name }}</option> }</select></label><label>Contexto<textarea rows="2" maxlength="8000" [(ngModel)]="dialogue.description" (ngModelChange)="scheduleSave()"></textarea></label><label>Falas<textarea rows="5" maxlength="12000" [(ngModel)]="dialogue.lines" (ngModelChange)="scheduleSave()" placeholder="Uma fala por parágrafo"></textarea></label></article> }
+            <p class="field-note">As falas são texto narrativo. Escolhas com consequências, gatilhos, combate e efeitos não fazem parte deste editor.</p>
+          </div>
+        </details>
+
+        <details id="objectives" class="editor-section-panel">
+          <summary><span class="section-number">05</span><span><strong>Objetivos</strong><small>Etapas descritivas associadas à aventura ou a uma cena</small></span></summary>
+          <div class="section-fields"><button class="add-action" type="button" (click)="addEntry('objectives')">＋ Adicionar objetivo</button>
+            @for (objective of draft.objectives; track objective.id) { <article class="authored-item"><header><strong>{{ objective.title || 'Objetivo' }}</strong><button class="remove-action" type="button" (click)="removeEntry('objectives',objective.id)">Remover</button></header><label>Título<input type="text" maxlength="160" [(ngModel)]="objective.title" (ngModelChange)="scheduleSave()" /></label><label>Cena associada<select [(ngModel)]="objective.chapterId" (ngModelChange)="scheduleSave()"><option [ngValue]="null">Aventura inteira</option>@for (chapter of draft.chapters; track chapter.id) { <option [ngValue]="chapter.id">{{ chapter.title }}</option> }</select></label><label>Descrição<textarea rows="3" maxlength="8000" [(ngModel)]="objective.description" (ngModelChange)="scheduleSave()"></textarea></label></article> }
+          </div>
+        </details>
+
+        <footer class="editor-footer"><div><strong>Prévia local disponível quando o conteúdo estiver válido.</strong><span>A sessão de teste apresenta cenas, objetos, diálogos e objetivos. Combate, magias e recompensas não são executados.</span></div><div class="editor-footer-actions"><button class="quiet-action" type="button" [disabled]="!canOpenTest" (click)="openTest()">Abrir sessão de teste</button><button class="primary-action" type="button" (click)="saveDraft()">Salvar rascunho</button></div></footer>
+      </section>
+    </div>
+  } @else if (!error) { <p class="editor-loading" role="status">Carregando rascunho…</p> }
+</section>

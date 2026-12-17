@@ -85,7 +85,13 @@
     "assets/miniatures/components/nose/straight-androgynous.png",
     "assets/miniatures/components/nose/straight-feminine.png",
     "assets/miniatures/components/nose/straight-masculine.png",
-    "assets/miniatures/components/nose/three-quarter.png"
+    "assets/miniatures/components/nose/three-quarter.png",
+    "assets/miniatures/components/eyes/f5d-masculine-structural.png",
+    "assets/miniatures/components/masks/f5d/iris-masculine.png",
+    "assets/miniatures/components/mouth/f5d-masculine-natural.png",
+    "assets/miniatures/components/masks/f5d/lipstick-masculine.png",
+    "assets/miniatures/components/makeup/f5d-masculine-eyeliner.png",
+    "assets/miniatures/components/masks/f5d/eyeliner-masculine.png"
   ],
   "bodyTypes": [
     {
@@ -1762,6 +1768,96 @@
             }
           }
         }
+      },
+      {
+        "id": "miniature.eyes.f5d.masculine-structural",
+        "name": "Olhos estruturais masculinos — Fase 5D",
+        "category": "eyes",
+        "asset": {
+          "path": "assets/miniatures/components/eyes/f5d-masculine-structural.png",
+          "format": "png",
+          "transparency": "alpha"
+        },
+        "order": 41,
+        "availability": "available",
+        "artworkStatus": "available",
+        "dimensions": {
+          "width": 1024,
+          "height": 1024
+        },
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "anchors": {
+          "eyes": {
+            "x": 0.526,
+            "y": 0.105
+          }
+        },
+        "headFits": {
+          "miniature.body.humanoid-masculine": {
+            "anchor": "eyes",
+            "scale": 1,
+            "offsetX": 0,
+            "offsetY": 0,
+            "perspective": "three-quarter-right"
+          }
+        },
+        "compatibility": {
+          "speciesIds": [
+            "species.human"
+          ],
+          "bodyTypeIds": [
+            "humanoid-standard"
+          ],
+          "requiresComponentIds": [
+            "miniature.body.humanoid-masculine"
+          ]
+        },
+        "colorSlots": {
+          "iris": "#d99534"
+        },
+        "colorMasks": {
+          "iris": "assets/miniatures/components/masks/f5d/iris-masculine.png"
+        },
+        "colorVariants": [
+          {
+            "id": "miniature.color.iris.f5d.amber",
+            "name": "Âmbar",
+            "colors": {
+              "iris": "#d99534"
+            }
+          },
+          {
+            "id": "miniature.color.iris.f5d.blue",
+            "name": "Azul",
+            "colors": {
+              "iris": "#4b9bd3"
+            }
+          },
+          {
+            "id": "miniature.color.iris.f5d.green",
+            "name": "Verde",
+            "colors": {
+              "iris": "#55a879"
+            }
+          },
+          {
+            "id": "miniature.color.iris.f5d.violet",
+            "name": "Violeta",
+            "colors": {
+              "iris": "#9a6ac0"
+            }
+          },
+          {
+            "id": "miniature.color.iris.f5d.crimson",
+            "name": "Carmesim",
+            "colors": {
+              "iris": "#bd4c54"
+            }
+          }
+        ]
       }
     ],
     "eyebrows": [
@@ -2080,6 +2176,96 @@
             "assetPath": "assets/miniatures/components/mouth/neutral-androgynous.png"
           }
         }
+      },
+      {
+        "id": "miniature.mouth.f5d.masculine-natural",
+        "name": "Boca natural masculina — Fase 5D",
+        "category": "mouth",
+        "asset": {
+          "path": "assets/miniatures/components/mouth/f5d-masculine-natural.png",
+          "format": "png",
+          "transparency": "alpha"
+        },
+        "order": 56,
+        "availability": "available",
+        "artworkStatus": "available",
+        "dimensions": {
+          "width": 1024,
+          "height": 1024
+        },
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "anchors": {
+          "mouth": {
+            "x": 0.535,
+            "y": 0.148
+          }
+        },
+        "headFits": {
+          "miniature.body.humanoid-masculine": {
+            "anchor": "mouth",
+            "scale": 1,
+            "offsetX": 0,
+            "offsetY": 0,
+            "perspective": "three-quarter-right"
+          }
+        },
+        "compatibility": {
+          "speciesIds": [
+            "species.human"
+          ],
+          "bodyTypeIds": [
+            "humanoid-standard"
+          ],
+          "requiresComponentIds": [
+            "miniature.body.humanoid-masculine"
+          ]
+        },
+        "colorSlots": {
+          "lipstick": "#ab6d5a"
+        },
+        "colorMasks": {
+          "lipstick": "assets/miniatures/components/masks/f5d/lipstick-masculine.png"
+        },
+        "colorVariants": [
+          {
+            "id": "miniature.color.lipstick.f5d.natural",
+            "name": "Natural",
+            "colors": {
+              "lipstick": "#ab6d5a"
+            }
+          },
+          {
+            "id": "miniature.color.lipstick.f5d.red",
+            "name": "Vermelho",
+            "colors": {
+              "lipstick": "#c92843"
+            }
+          },
+          {
+            "id": "miniature.color.lipstick.f5d.pink",
+            "name": "Rosa",
+            "colors": {
+              "lipstick": "#df7896"
+            }
+          },
+          {
+            "id": "miniature.color.lipstick.f5d.purple",
+            "name": "Roxo",
+            "colors": {
+              "lipstick": "#783f9f"
+            }
+          },
+          {
+            "id": "miniature.color.lipstick.f5d.black",
+            "name": "Preto",
+            "colors": {
+              "lipstick": "#201c23"
+            }
+          }
+        ]
       }
     ],
     "hair": [
@@ -2748,6 +2934,91 @@
             "colors": {
               "metal": "#d4af37",
               "gem": "#684c82"
+            }
+          }
+        ]
+      }
+    ],
+    "makeup": [
+      {
+        "id": "miniature.makeup.f5d.masculine-eyeliner",
+        "name": "Delineador masculino — Fase 5D",
+        "category": "makeup",
+        "asset": {
+          "path": "assets/miniatures/components/makeup/f5d-masculine-eyeliner.png",
+          "format": "png",
+          "transparency": "alpha"
+        },
+        "order": 58,
+        "availability": "available",
+        "artworkStatus": "available",
+        "dimensions": {
+          "width": 1024,
+          "height": 1024
+        },
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "anchors": {
+          "eyes": {
+            "x": 0.526,
+            "y": 0.105
+          }
+        },
+        "headFits": {
+          "miniature.body.humanoid-masculine": {
+            "anchor": "eyes",
+            "scale": 1,
+            "offsetX": 0,
+            "offsetY": 0,
+            "perspective": "three-quarter-right"
+          }
+        },
+        "compatibility": {
+          "speciesIds": [
+            "species.human"
+          ],
+          "bodyTypeIds": [
+            "humanoid-standard"
+          ],
+          "requiresComponentIds": [
+            "miniature.body.humanoid-masculine"
+          ]
+        },
+        "colorSlots": {
+          "liner": "#201c23"
+        },
+        "colorMasks": {
+          "liner": "assets/miniatures/components/masks/f5d/eyeliner-masculine.png"
+        },
+        "colorVariants": [
+          {
+            "id": "miniature.color.makeup.f5d.eyeliner.black",
+            "name": "Preto",
+            "colors": {
+              "liner": "#201c23"
+            }
+          },
+          {
+            "id": "miniature.color.makeup.f5d.eyeliner.blue",
+            "name": "Azul",
+            "colors": {
+              "liner": "#5387bc"
+            }
+          },
+          {
+            "id": "miniature.color.makeup.f5d.eyeliner.wine",
+            "name": "Vinho",
+            "colors": {
+              "liner": "#c92843"
+            }
+          },
+          {
+            "id": "miniature.color.makeup.f5d.eyeliner.violet",
+            "name": "Violeta",
+            "colors": {
+              "liner": "#783f9f"
             }
           }
         ]

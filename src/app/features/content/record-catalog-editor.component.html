@@ -1,0 +1,229 @@
+<section class="record-editor" aria-labelledby="record-editor-title">
+  <div class="record-heading">
+    <div>
+      <p class="section-eyebrow">CONTEÚDO TIPADO</p>
+      <h2 id="record-editor-title">Registros do pacote</h2>
+      <p>{{ recordCountLabel }} · as versões salvas continuam preservadas.</p>
+    </div>
+    <div class="record-tools">
+      <button class="record-primary" type="button" (click)="createRecord()">Criar registro</button>
+      <label class="record-import" [class.record-import--busy]="importing">
+        <span>{{ importing ? 'Lendo pacote…' : 'Importar registros' }}</span>
+        <input type="file" accept="application/json,.json" [disabled]="importing" (change)="handleImportFile($event)"
+          aria-label="Importar registros de um pacote Homebrew exportado" />
+      </label>
+    </div>
+  </div>
+
+  @if (message) { <p class="record-message" role="status">{{ message }}</p> }
+  @if (error) { <p class="record-error" role="alert">{{ error }}</p> }
+
+  <div class="record-library-tools" aria-label="Pesquisar e filtrar registros">
+    <label class="record-search" for="record-search">Pesquisar
+      <input id="record-search" type="search" [(ngModel)]="search" [ngModelOptions]="{standalone:true}"
+        placeholder="Nome, identificador ou descrição" />
+    </label>
+    <label class="record-filter" for="record-category-filter">Categoria
+      <select id="record-category-filter" [(ngModel)]="categoryFilter" [ngModelOptions]="{standalone:true}">
+        <option value="all">Todas as categorias</option>
+        @for (category of categories; track category) { <option [value]="category">{{ categoryName(category) }}</option> }
+      </select>
+    </label>
+    <span class="record-result-count">{{ visibleRecords.length }} encontrados</span>
+  </div>
+
+  @if (visibleRecords.length) {
+    <div class="record-list" aria-label="Registros deste pacote">
+      @for (record of visibleRecords; track trackRecord($index, record)) {
+        <article class="record-card" [class.record-card--pending-delete]="pendingDeleteId === record.id">
+          <div class="record-card__topline">
+            <span class="record-category">{{ categoryName(record.category) }}</span>
+            @if (advanced) { <span class="record-identity">{{ record.id }} · revisão {{ record.revision }}</span> }
+          </div>
+          <h3>{{ record.name }}</h3>
+          @if (record.description) { <p class="record-description">{{ record.description }}</p> }
+          <dl class="record-facts">
+            <div><dt>Campos de mecânica</dt><dd>{{ objectFieldCount(record.mechanics) }}</dd></div>
+            <div><dt>Relações</dt><dd>{{ record.references.length }} · {{ record.derivedFrom ? 'derivado' : 'criado' }}</dd></div>
+            @if (record.effects.length) { <div><dt>Efeitos declarados</dt><dd>{{ record.effects.length }} · preservados</dd></div> }
+          </dl>
+          @if (record.effects.length) {
+            <p class="record-limitation">Os efeitos existentes são preservados. A edição visual da DSL pertence à etapa V04-03.</p>
+          }
+          @if (pendingDeleteId === record.id) {
+            <div class="record-confirm" role="group" [attr.aria-label]="'Confirmar exclusão de ' + record.name">
+              @if (referencesTo(record).length) {
+                <p>Este registro ainda tem {{ referencesTo(record).length }} referência(s) interna(s). Ajuste-as antes de excluir.</p>
+              } @else { <p>Excluir “{{ record.name }}” deste rascunho? A remoção só será salva na nova versão do pacote.</p> }
+              <button class="record-danger" type="button" (click)="confirmDelete(record)" [disabled]="referencesTo(record).length > 0">Excluir registro</button>
+              <button class="record-quiet" type="button" (click)="cancelDelete()">Manter registro</button>
+            </div>
+          } @else {
+            <div class="record-actions">
+              <button class="record-quiet" type="button" (click)="editRecord(record)">Editar</button>
+              <button class="record-danger" type="button" (click)="beginDelete(record)">Excluir</button>
+            </div>
+          }
+        </article>
+      }
+    </div>
+  } @else {
+    <div class="record-empty">
+      <h3>{{ pack.records.length ? 'Nenhum registro encontrado' : 'Este pacote ainda não tem registros' }}</h3>
+      <p>{{ pack.records.length ? 'Altere a pesquisa ou o filtro de categoria.' : 'Crie um registro ou importe conteúdo de outro pacote Homebrew.' }}</p>
+    </div>
+  }
+
+  @if (draft; as item) {
+    <section class="record-form" aria-labelledby="record-form-title">
+      <div class="record-form-heading">
+        <div>
+          <p class="section-eyebrow">{{ item.original ? 'NOVA REVISÃO' : 'NOVO CONTEÚDO' }}</p>
+          <h3 id="record-form-title">{{ item.original ? 'Editar registro' : 'Criar registro' }}</h3>
+        </div>
+        @if (item.original) { <span class="record-revision">Próxima revisão {{ item.revision + 1 }}</span> }
+      </div>
+
+      <div class="record-form-grid">
+        <label class="record-field" for="record-category">Categoria
+          <select id="record-category" [ngModel]="item.category" (ngModelChange)="setDraftCategory($event)" [ngModelOptions]="{standalone:true}" [disabled]="!!item.original">
+            @for (category of categories; track category) { <option [value]="category">{{ categoryName(category) }}</option> }
+          </select>
+          @if (item.original) { <small>A categoria e o identificador fazem parte da identidade deste registro.</small> }
+        </label>
+        <label class="record-field" for="record-name">Nome
+          <input id="record-name" [ngModel]="item.name" (ngModelChange)="setDraftText('name', $event)" [ngModelOptions]="{standalone:true}" maxlength="120" required autocomplete="off" />
+        </label>
+        @if (advanced) {
+          <label class="record-field" for="record-id">Identificador local
+            <input id="record-id" [ngModel]="item.id" (ngModelChange)="setDraftText('id', $event)" [ngModelOptions]="{standalone:true}" maxlength="64" pattern="[a-z0-9][a-z0-9._-]{0,63}" [disabled]="!!item.original" />
+          </label>
+        } @else if (!item.original) {
+          <p class="record-id-preview">Identificador criado a partir do nome: <strong>{{ generatedId }}</strong></p>
+        }
+        @if (advanced && item.original) { <p class="record-id-preview">Revisão atual: <strong>{{ item.revision }}</strong> · a edição criará a próxima revisão.</p> }
+        <label class="record-field record-field--wide" for="record-description">Descrição
+          <textarea id="record-description" [ngModel]="item.description" (ngModelChange)="setDraftText('description', $event)" [ngModelOptions]="{standalone:true}" maxlength="4000" rows="3"></textarea>
+        </label>
+      </div>
+
+      <fieldset class="record-group">
+        <legend>Campos do catálogo</legend>
+        <p class="record-help">Adicione valores tipados, listas e grupos. Campos gerais de mecânicas são dados do catálogo; declarações Homebrew usam a DSL própria e só executam quando a origem e a capacidade forem autorizadas.</p>
+        <app-record-json-node label="Mecânicas" [value]="item.mechanics" [depth]="0" [lockKind]="true"
+          (valueChange)="setMechanics($event)" />
+      </fieldset>
+
+      <fieldset class="record-group">
+        <legend>Proveniência do registro <span>opcional</span></legend>
+        <div class="record-form-grid">
+          <label class="record-field" for="record-source-document">Documento ou origem
+            <input id="record-source-document" [ngModel]="item.sourceDocumentId" (ngModelChange)="setDraftText('sourceDocumentId', $event)" [ngModelOptions]="{standalone:true}" maxlength="128" />
+          </label>
+          <label class="record-field" for="record-source-reference">Referência
+            <input id="record-source-reference" [ngModel]="item.sourceReference" (ngModelChange)="setDraftText('sourceReference', $event)" [ngModelOptions]="{standalone:true}" maxlength="500" />
+          </label>
+          <label class="record-field" for="record-source-section">Seção
+            <input id="record-source-section" [ngModel]="item.sourceSection" (ngModelChange)="setDraftText('sourceSection', $event)" [ngModelOptions]="{standalone:true}" maxlength="200" />
+          </label>
+          <label class="record-field" for="record-source-page">Página
+            <input id="record-source-page" type="number" min="1" max="100000" step="1" [ngModel]="item.sourcePage" (ngModelChange)="setDraftPage($event)" [ngModelOptions]="{standalone:true}" />
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset class="record-group">
+        <legend>Referências qualificadas</legend>
+        <p class="record-help">Escolha um registro da própria versão ou de uma dependência declarada. Endereços e revisões são preenchidos pela interface.</p>
+        @for (reference of item.references; track $index) {
+          <div class="record-reference" [attr.aria-label]="'Relação ' + ($index + 1)">
+            <div class="record-reference-grid">
+              <label class="record-field" [for]="'record-ref-package-' + $index">Pacote
+                <select [id]="'record-ref-package-' + $index" [ngModel]="reference.packageChoice" [ngModelOptions]="{standalone:true}"
+                  (ngModelChange)="setReferencePackage(reference, $event)">
+                  @for (choice of referencePackageChoices; track choice.key) { <option [value]="choice.key">{{ choice.name }}{{ choice.version ? ' · ' + choice.version : '' }}</option> }
+                </select>
+              </label>
+              <label class="record-field" [for]="'record-ref-category-' + $index">Categoria
+                <select [id]="'record-ref-category-' + $index" [ngModel]="reference.category" [ngModelOptions]="{standalone:true}"
+                  (ngModelChange)="setReferenceCategory(reference, $event)">
+                  @for (category of referenceCategories(reference); track category) { <option [value]="category">{{ categoryName(category) }}</option> }
+                </select>
+              </label>
+              <label class="record-field record-field--wide" [for]="'record-ref-search-' + $index">Localizar registro
+                <input [id]="'record-ref-search-' + $index" type="search" [(ngModel)]="reference.search" [ngModelOptions]="{standalone:true}" placeholder="Pesquisar por nome ou identificador" />
+              </label>
+              <label class="record-field record-field--wide" [for]="'record-ref-record-' + $index">Registro e revisão
+                <select [id]="'record-ref-record-' + $index" [ngModel]="reference.recordId + '@' + reference.revision" [ngModelOptions]="{standalone:true}"
+                  (ngModelChange)="setReferenceRecord(reference, $event)">
+                  <option value="">Escolha um registro</option>
+                  @if (reference.recordId && !hasReferenceTarget(reference)) {
+                    <option [value]="reference.recordId + '@' + reference.revision">Indisponível · {{ reference.recordId }} · revisão {{ reference.revision }}</option>
+                  }
+                  @for (target of referenceRecordChoices(reference); track recordChoice(target)) {
+                    <option [value]="recordChoice(target)">{{ target.name }} · {{ target.id }} · revisão {{ target.revision }}</option>
+                  }
+                </select>
+              </label>
+              <label class="record-field" [for]="'record-ref-relation-' + $index">Relação
+                <select [id]="'record-ref-relation-' + $index" [(ngModel)]="reference.relation" [ngModelOptions]="{standalone:true}">
+                  @for (relation of relations; track relation.value) { <option [value]="relation.value">{{ relation.label }}</option> }
+                </select>
+              </label>
+            </div>
+            <button class="record-danger" type="button" (click)="removeReference($index)">Remover relação</button>
+          </div>
+        }
+        @if (!item.references.length) { <p class="record-help">Nenhuma relação declarada.</p> }
+        <button class="record-quiet" type="button" (click)="addReference()">Adicionar referência</button>
+
+        <div class="record-derivation">
+          <div><strong>Derivado de</strong><p>Opcional · o registro de origem permanece intacto.</p></div>
+          @if (!item.derivedFrom) {
+            <button class="record-quiet" type="button" (click)="addDerivation()">Escolher origem</button>
+          } @else {
+            <div class="record-reference-grid">
+              <label class="record-field" for="record-derived-package">Pacote
+                <select id="record-derived-package" [ngModel]="item.derivedFrom.packageChoice" [ngModelOptions]="{standalone:true}"
+                  (ngModelChange)="setReferencePackage(item.derivedFrom!, $event)">
+                  @for (choice of referencePackageChoices; track choice.key) { <option [value]="choice.key">{{ choice.name }}{{ choice.version ? ' · ' + choice.version : '' }}</option> }
+                </select>
+              </label>
+              <label class="record-field" for="record-derived-category">Categoria
+                <select id="record-derived-category" [ngModel]="item.derivedFrom.category" [ngModelOptions]="{standalone:true}"
+                  (ngModelChange)="setReferenceCategory(item.derivedFrom!, $event)">
+                  @for (category of referenceCategories(item.derivedFrom); track category) { <option [value]="category">{{ categoryName(category) }}</option> }
+                </select>
+              </label>
+              <label class="record-field record-field--wide" for="record-derived-search">Localizar origem
+                <input id="record-derived-search" type="search" [(ngModel)]="item.derivedFrom.search" [ngModelOptions]="{standalone:true}" placeholder="Pesquisar por nome ou identificador" />
+              </label>
+              <label class="record-field record-field--wide" for="record-derived-record">Registro e revisão
+                <select id="record-derived-record" [ngModel]="item.derivedFrom.recordId + '@' + item.derivedFrom.revision" [ngModelOptions]="{standalone:true}"
+                  (ngModelChange)="setReferenceRecord(item.derivedFrom!, $event)">
+                  <option value="">Escolha um registro</option>
+                  @for (target of referenceRecordChoices(item.derivedFrom); track recordChoice(target)) {
+                    <option [value]="recordChoice(target)">{{ target.name }} · {{ target.id }} · revisão {{ target.revision }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+            <button class="record-danger" type="button" (click)="removeDerivation()">Remover origem</button>
+          }
+        </div>
+      </fieldset>
+
+      @if (item.effects.length) {
+        <section class="record-preserved-effects" aria-label="Efeitos existentes preservados">
+          <strong>{{ item.effects.length }} efeito(s) declarativo(s) preservados</strong>
+          <p>A lista legada V02 <code>effects</code> e o campo <code>behavior</code> são preservados. Declarações DSL ficam separadas em <code>mechanics.homebrewEffects</code> e são editadas no editor de efeitos.</p>
+        </section>
+      }
+
+      <div class="record-form-actions">
+        <button class="record-primary" type="button" (click)="saveRecord()">{{ item.original ? 'Salvar registro' : 'Adicionar ao pacote' }}</button>
+        <button class="record-quiet" type="button" (click)="cancelRecord()">Cancelar</button>
+      </div>
+    </section>
+  }
+</section>

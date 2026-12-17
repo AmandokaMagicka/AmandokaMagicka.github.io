@@ -1,0 +1,15 @@
+{
+  "format": "amandoka-magicka.content-pack",
+  "schemaVersion": 1,
+  "kind": "content",
+  "id": "urn:amandoka:content-pack:33333333-3333-4333-8333-333333333333",
+  "version": "1.0.0",
+  "name": "Efeito não suportado",
+  "authors": ["Fixture"],
+  "rulesCompatibility": { "systemId": "dnd-2024", "rulesVersion": "SRD 5.2.1", "engineApi": { "minimum": 1, "maximumExclusive": 2 } },
+  "dependencies": [],
+  "records": [{
+    "id": "unsafe", "revision": 1, "category": "feats", "name": "Efeito não suportado", "mechanics": {}, "references": [],
+    "behavior": "declarative", "effects": [{ "op": "javascript", "code": "globalThis.alert(1)" }]
+  }]
+}
